@@ -37,7 +37,7 @@ public class MediaService {
         data.remember(c);
         var n=data.read(c); boolean document=c.kind.equals("documents"); String mime;
         if(document) {
-            if(bytes.length>20*1024*1024||bytes.length<5||!new String(bytes,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) throw ApiErrors.bad("Cần tệp PDF tối đa 20 MB");
+            if(bytes.length>50*1024*1024||bytes.length<5||!new String(bytes,0,5,java.nio.charset.StandardCharsets.US_ASCII).equals("%PDF-")) throw ApiErrors.bad("Cần tệp PDF tối đa 50 MB");
             mime="application/pdf";
         } else mime=imageMime(bytes);
         // ponytail: replacing an asset can leave an unreferenced object; add a bucket cleanup job when storage grows.
@@ -47,7 +47,8 @@ public class MediaService {
     @Transactional
     public Map<String,Object> upload(UUID id,MultipartFile file) throws IOException {
         var c=contents.findById(id).orElseThrow(ApiErrors::missing);
-        if(file.isEmpty()||file.getSize()>20*1024*1024) throw ApiErrors.bad("Tệp trống hoặc quá lớn");
+        long maxSize=c.kind.equals("documents")?50L:5L;
+        if(file.isEmpty()||file.getSize()>maxSize*1024*1024) throw ApiErrors.bad("Tệp trống hoặc vượt giới hạn "+maxSize+" MB");
         attach(c,file.getBytes());
         if(c.kind.equals("documents")) {
             var n=data.read(c);
@@ -75,7 +76,7 @@ public class MediaService {
         if(replacements==null) replacements=Map.of();
         if(replacements.size()>1000||replacements.values().stream().anyMatch(v->v==null||v<0)) throw ApiErrors.bad("Xác nhận thay ảnh không hợp lệ");
         if(!Set.of("signs","questions").contains(kind)) throw ApiErrors.bad("ZIP chỉ dùng cho biển báo/câu hỏi");
-        if(file.isEmpty()||file.getSize()>20*1024*1024) throw ApiErrors.bad("ZIP tối đa 20 MB");
+        if(file.isEmpty()||file.getSize()>100L*1024*1024) throw ApiErrors.bad("ZIP tối đa 100 MB");
         var matched=new ArrayList<String>(); var unmatched=new ArrayList<String>(); var seen=new HashSet<String>();
         var kept=new ArrayList<String>();
         long total=0; int count=0;
@@ -92,7 +93,7 @@ public class MediaService {
                 String name=path.substring(path.lastIndexOf('/')+1);
                 if(!name.toLowerCase(Locale.ROOT).matches(".+\\.(png|jpe?g)")) throw ApiErrors.bad("ZIP chỉ chứa PNG/JPEG");
                 byte[] bytes=zip.readNBytes(5*1024*1024+1); total+=bytes.length;
-                if(bytes.length>5*1024*1024||total>50*1024*1024) throw ApiErrors.bad("ZIP giải nén vượt giới hạn");
+                if(bytes.length>5*1024*1024||total>200L*1024*1024) throw ApiErrors.bad("ZIP giải nén vượt giới hạn");
                 imageMime(bytes);
                 String code=name.substring(0,name.lastIndexOf('.'));
                 if(!seen.add(code.toUpperCase(Locale.ROOT))) throw ApiErrors.bad("Trùng tên ảnh: "+code);

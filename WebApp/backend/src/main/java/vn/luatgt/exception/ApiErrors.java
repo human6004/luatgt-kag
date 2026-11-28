@@ -22,5 +22,5 @@ public class ApiErrors {
     @ExceptionHandler({DataIntegrityViolationException.class,ObjectOptimisticLockingFailureException.class})
     ResponseEntity<?> conflict(Exception e) { return ResponseEntity.status(409).body(Map.of("message","Dữ liệu đã tồn tại hoặc vừa được thay đổi. Hãy tải lại.")); }
     @ExceptionHandler(MaxUploadSizeExceededException.class)
-    ResponseEntity<?> size(Exception e) { return ResponseEntity.status(413).body(Map.of("message","Tệp vượt giới hạn 20 MB")); }
+    ResponseEntity<?> size(Exception e) { return ResponseEntity.status(413).body(Map.of("message","Tệp vượt giới hạn 50 MB")); }
 }

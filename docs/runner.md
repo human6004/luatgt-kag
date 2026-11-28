@@ -129,7 +129,7 @@ Preview cũ, graph thay đổi, thiếu quyền hoặc model/index không khớp
 
 Bấm **Dừng**, chờ **Đã dừng an toàn**. Tiến độ và dữ liệu được giữ để **Tiếp tục** sau. Đóng trang hoặc dừng theo dõi log không dừng Worker.
 
-Tiếp tục dùng cùng phiên, nguồn, đích, model, batch và hạn mức cũ; số request đã dùng không được đặt lại. Sau Worker restart, dùng **Tải lại danh sách**, kiểm thông báo rồi bấm **Tiếp tục**; UI tự kiểm sẵn sàng trước khi Resume. Nếu lần ghi bị gián đoạn và **Tiếp tục** khả dụng, xác nhận để Builder đọc lại đợt ghi dở. Nếu nguồn cần chuẩn bị lại hoặc cấu hình không còn khớp, nhờ người vận hành xử lý. Không sửa cấu hình hoặc xóa khóa để ép tiếp tục.
+**Tiếp tục** dùng checkpoint của cùng phiên, nguồn, đích, model, batch và hạn mức. Builder giữ số request đã dùng và dùng lại phần vectơ đã hoàn tất. Sau khi Worker khởi động lại, tải lại danh sách rồi bấm **Tiếp tục**. Nếu lần ghi bị gián đoạn, xác nhận để Builder đọc lại đợt ghi dở. Khi nguồn hoặc cấu hình không còn khớp, Builder chặn lần chạy để người vận hành đối soát.
 
 ### Chấm dứt phiên qua API quản trị
 
@@ -205,8 +205,10 @@ Replay kiểm model/dimension/provenance; không tự chuyển sang provider khi
 
 Worker dùng `builder-control-v3`; Java/frontend nhận v1/v2/v3. V1 chỉ có tiến độ stage hiện tại; v2 thêm tiến trình/kết quả gắn run/target; v3 thêm `ABANDONED`/`CLEARED`. Khi nâng từng phần, cập nhật clients tương thích v3 trước Worker v3.
 
-Build/Resume/`abandon` dùng revision cấu hình; stale request bị từ chối. Poll chỉ đọc trạng thái; không gọi provider hoặc quét graph. Kết quả hoàn tất vẫn xem được sau restart, nhưng cần kiểm lại nguồn/sẵn sàng trước thao tác ghi mới.
+Build/Resume/`abandon` yêu cầu đúng revision cấu hình. Poll chỉ đọc trạng thái. Build mới kiểm sẵn sàng trước khi chạy. Resume xác thực quyền với đồ thị và chuyển thẳng vào Runner để khôi phục checkpoint. Kết quả hoàn tất vẫn xem được sau khi Worker khởi động lại.
 
-Run giữ ledger SQLite (sổ tiến độ), checkpoint, artifacts và kết quả xác minh. Batch đã xác nhận được kiểm lại khi Resume. Batch ghi chưa rõ kết quả được đọc lại theo ID trên đúng database. Nếu đủ và khớp, Builder xác nhận batch. Nếu toàn bộ vắng mặt, Builder mới gửi lại. Nếu chỉ có một phần, payload khác hoặc đọc thất bại, Builder dừng và giữ khóa. Lỗi kết nối trước lần gửi đầu để lại batch chưa gửi, có thể thử lại bằng **Tiếp tục**. Resume giữ nguyên nguồn/schema/target/model/phạm vi/batch/hạn mức.
+Run giữ ledger SQLite (sổ tiến độ), checkpoint, artifacts và kết quả xác minh. Resume dùng ledger để bỏ qua các batch đã xác nhận. Batch ghi chưa rõ kết quả được đọc lại theo ID trên đúng database. Nếu đủ và khớp, Builder xác nhận batch. Nếu toàn bộ vắng mặt, Builder mới gửi lại. Nếu chỉ có một phần, payload khác hoặc đọc thất bại, Builder dừng và giữ khóa. Runner vẫn đối chiếu nội dung trước khi ghi liên kết và xác minh toàn bộ đồ thị trước khi công bố kết quả.
+
+Khi API đọc thông tin project OpenSPG trả lỗi HTTP tạm thời, Runner thử lại một lần. Nếu vẫn lỗi, Runner báo `TRANSPORT` để có thể tiếp tục từ checkpoint. Với phiên cũ dừng ở `RUNTIME` khi ghi liên kết, **Tiếp tục** khả dụng nếu đã xác minh nội dung, ledger chỉ có một batch liên kết dang dở chưa được gửi và khóa ghi đang rảnh.
 
 GraphLock khóa theo **physical database ID**: hai tên trỏ cùng database dùng chung khóa OS trên cùng named volume; không thay volume hoặc xóa file khóa để né xung đột. Khi holder chết, khóa OS tự nhả và metadata cũ hợp lệ cho phép lấy khóa lần sau. Lần ghi chưa xác định kết quả được đánh dấu `retained: UNCERTAIN_WRITE`. Chỉ Resume đúng run trên cùng database sau khi lấy được khóa OS mới được đối soát batch. Dựng mới và thao tác khác vẫn bị chặn. Khi nâng cấp từ khóa file cũ, dừng mọi writer cũ trước khi dùng writer mới; receipt không cấp quyền ghi hoặc phục vụ Chat.

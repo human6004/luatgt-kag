@@ -11,7 +11,7 @@ Mở [WebApp](http://127.0.0.1:8081) hoặc địa chỉ người vận hành c�
 1. Người dùng mới chọn **Chưa có tài khoản? Đăng ký**, nhập họ tên, email và mật khẩu từ 12 ký tự, tối đa 72 byte UTF-8.
 2. Bấm **Tạo tài khoản**, hoặc đăng nhập bằng tài khoản có sẵn. Tài khoản quản trị do người vận hành cấp; không đăng ký ADMIN công khai.
 
-USER vào trang chat; ADMIN vào tổng quan. Khi phiên hết hạn, đăng nhập lại. Đăng xuất qua menu tài khoản.
+USER vào trang chat; ADMIN vào tổng quan. Phiên hết hạn sau 5 giờ không hoạt động. Phiên được gia hạn khi bạn thao tác trên WebApp hoặc khi trang Đồ thị đang cập nhật tiến độ của lượt dựng KAG còn chạy. Khi phiên hết hạn, đăng nhập lại. Đăng xuất qua menu tài khoản.
 
 ## USER — Hỏi luật
 
@@ -45,7 +45,7 @@ Danh sách lấy từ nội dung đã xuất bản. Danh sách rỗng không kh�
 
 **Bước 2:** tại `/exam`, chọn bộ, hạng và quy tắc đang hiệu lực rồi **Bắt đầu thi**. Số câu, thời gian, ngưỡng đạt và điều kiện điểm liệt lấy từ cấu hình đã duyệt. Backend chỉ dùng câu đã xuất bản trong đúng bộ. Thi thử không thay kỳ sát hạch chính thức.
 
-**Bước 3:** chọn đáp án, điều hướng theo số câu, **Nộp bài** và xác nhận; hết giờ server kiểm thời hạn. Xem điểm, lời giải, lọc câu sai và **Lịch sử thi**; bài cũ có thể mở lại bằng **Xem bài**.
+**Bước 3:** chọn đáp án, điều hướng theo số câu rồi bấm **Nộp bài** và xác nhận. Khi rời bài thi để chuyển sang trang khác trong WebApp, chọn **Làm tiếp** hoặc **Bỏ bài và rời**. Xác nhận bỏ bài sẽ xóa các đáp án và bài thi đang làm. Mở bài đã hết giờ hoặc đã nộp bằng **Xem bài** trong **Lịch sử thi** để xem điểm và lời giải.
 
 
 ## ADMIN/POLICE — Nội dung
@@ -53,7 +53,7 @@ Danh sách lấy từ nội dung đã xuất bản. Danh sách rỗng không kh�
 ### Nhập, kiểm duyệt và xuất bản
 
 1. Mở **Nội dung luật**, **Đơn vị pháp lý**, **Ngân hàng câu hỏi** hoặc **Biển báo**; thêm/sửa bản nháp, giữ đúng mã nguồn và cây văn bản/đơn vị. Tệp văn bản nhận PDF; ảnh nhận PNG/JPEG.
-2. Đối chiếu nguồn, nội dung, ngày áp dụng; với câu hỏi, kiểm thêm đáp án, điểm liệt và ảnh. Lưu xác nhận kiểm duyệt.
+2. Đính kèm PDF nguồn cho văn bản trước khi xuất bản. Đối chiếu nguồn, nội dung và ngày áp dụng. Với câu hỏi, kiểm thêm đáp án, điểm liệt và ảnh. Lưu xác nhận kiểm duyệt.
 3. Chọn **Duyệt/Xuất bản** hoặc **Duyệt và xuất bản các câu đã chọn**. Chỉ xuất bản bản ghi đã kiểm; dùng nút ngừng xuất bản khi cần gỡ khỏi phạm vi người dùng thấy.
 
 Xuất bản trên WebApp không tự cập nhật graph KAG. Nguồn chatbot phải khớp bộ nguồn phục vụ đã cấu hình.
@@ -62,8 +62,8 @@ Xuất bản trên WebApp không tự cập nhật graph KAG. Nguồn chatbot ph
 
 1. Với câu hỏi, vào **Ngân hàng câu hỏi → Bộ câu hỏi và quy tắc đề thi** để tạo bộ riêng cho 250 và 600 câu. Ngày ban hành/hiệu lực chưa xác minh có thể để trống. Mở **Nhập hàng loạt**, chọn loại dữ liệu và bộ đích trước khi chọn JSON/CSV/XLSX; xem trước dòng hợp lệ/lỗi và chọn có cập nhật mã đã tồn tại hay không. Hai bộ có thể cùng mã nguồn `Q001` mà không ghi đè nhau.
 2. Với đơn vị pháp lý, chọn loại **Đơn vị pháp lý** trong **Nhập hàng loạt**. Nhập văn bản nguồn trước; `doc_id` phải khớp văn bản đã có và đơn vị cha phải thuộc cùng văn bản. Xem trước dữ liệu trước khi xác nhận.
-3. Chọn **Xác nhận nhập bản nháp**. Kết quả báo số thêm/cập nhật/bỏ qua; bản ghi được lưu ở dạng nháp và cần kiểm duyệt trước khi xuất bản.
-4. Với câu hỏi/biển báo, ghép ZIP ảnh PNG/JPEG theo mã sau khi nhập bản ghi rồi kiểm ảnh chưa ghép được. Câu hỏi ghép ảnh vào bộ đã chọn; biển báo ghép ảnh trong màn nhập. Đáp án JSON bắt đầu từ 0; CSV/XLSX dùng 1–4. Ngân hàng nháp đi kèm: [250 câu](../WebApp/docs/250/) và [600 câu](../WebApp/docs/600/); mỗi bộ 250/600 có `questions-draft.json` và `question-images.zip`.
+3. Chọn **Nhập bản nháp**. Kết quả báo số bản ghi thêm, cập nhật và bỏ qua. Kiểm duyệt bản nháp trước khi xuất bản.
+4. Với câu hỏi hoặc biển báo, chọn ZIP chứa ảnh PNG/JPEG rồi bấm **Ghép ảnh** ở khung bên cạnh. Nếu bản ghi chưa có, nhập bản nháp trước. Cả hai khung câu hỏi dùng chung ô **Bộ câu hỏi nhận dữ liệu và ảnh**. Kết quả ghép báo số ảnh vừa ghép, số ảnh đã có được giữ lại và những ảnh chưa khớp. Đáp án JSON bắt đầu từ 0, còn CSV/XLSX dùng 1–4. Mỗi bộ [250 câu](../WebApp/docs/250/) và [600 câu](../WebApp/docs/600/) có `questions-draft.json` và `question-images.zip`.
 5. Nhập quy tắc đề theo hạng, bộ và thời kỳ trong **Ngân hàng câu hỏi**. Sáu quota là số câu thường từng chương; cộng số câu điểm liệt phải bằng tổng câu. Không tự lấy quy tắc hạng B áp dụng cho A/A1. Muốn đổi thời kỳ, kết thúc hiệu lực quy tắc cũ vào ngày tương lai và tạo quy tắc mới từ ngày đó; điểm bài cũ không bị chấm lại.
 
 Câu/đáp án đã có lượt luyện hoặc thi được giữ nguyên theo phiên bản. Khi sửa nội dung đó, chọn bộ mới trong màn chỉnh sửa trước khi xuất bản. Lượt luyện lưu phương án đã chọn và phiên bản câu; tiến độ được lọc theo bộ. Dữ liệu thi/luyện cũ vẫn đọc được, không tự suy đoán phương án mà lịch sử cũ không lưu.

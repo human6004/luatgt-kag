@@ -510,7 +510,7 @@ class NativeIntegerKGWriter(KGWriter):
             host_addr=config.host_addr, project_id=config.project_id)
         if graph_client is None:
             from kag.backend_identity import bound_sdk_requests
-            bound_sdk_requests(self.client)
+            bound_sdk_requests(self.client, read_timeout=180)
         _check_client_target(self.client, config, 'GraphClient')
         self._identity_client = self.client
         self._client_route = client_route(self.client, config.host_addr)

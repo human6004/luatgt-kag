@@ -80,6 +80,7 @@ export default function AdminContent() {
 
       {showImport && (
         <ImportPanel
+          key={tab}
           kind={tab}
           onImported={() => setRefreshKey((k) => k + 1)}
           onClose={() => updateParams({ import: null })}

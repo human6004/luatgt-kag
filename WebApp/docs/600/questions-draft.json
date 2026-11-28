@@ -4938,7 +4938,9 @@
     "number": 204,
     "text": "Khi phát hiện thấy có ngọn lửa, khói hoặc nhiệt độ cao bất thường từ phương tiện giao thông do mình điều khiển người lái xe phải làm gì trước tiên?",
     "chapter": 2,
-    "answerCandidates": [],
+    "answerCandidates": [
+      0
+    ],
     "correctAnswer": 0,
     "critical": false,
     "source": "600-cau-hoi-thi-ly-thuyet-lai-xe_hoclaixehcm.vn.pdf",

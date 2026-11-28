@@ -17,6 +17,7 @@ import {
 } from "../../admin/ui";
 
 import { Notice, useData, useTask } from "./shared";
+import { useAdmin } from "../../admin/store";
 import ChapterSettings from "./ChapterSettings";
 
 export type QuestionSet = {
@@ -99,6 +100,7 @@ export default function QuestionBankSettings({
   onTabChange?: (tab: QuestionBankTab) => void;
 } = {}) {
   const [localTab, setLocalTab] = useState<QuestionBankTab>("sets");
+  const { notify } = useAdmin();
   const sets = useData<QuestionSet[]>("/admin/questions/sets"),
     rules = useData<ExamRule[]>("/admin/questions/rules"),
     task = useTask();
@@ -672,6 +674,7 @@ export default function QuestionBankSettings({
                 editingSet ? `/admin/questions/sets/${editingSet.set_id}` : "/admin/questions/sets",
                 send(editingSet ? "PUT" : "POST", body),
               );
+              notify(editingSet ? "Đã cập nhật bộ câu hỏi." : "Đã tạo bộ câu hỏi.");
 
               sets.reload();
               setSet((current) => ({
@@ -820,6 +823,7 @@ export default function QuestionBankSettings({
                   : "/admin/questions/rules",
                 send(editingRule ? "PUT" : "POST", body),
               );
+              notify(editingRule ? "Đã cập nhật quy tắc đề thi." : "Đã tạo quy tắc đề thi.");
 
               rules.reload();
               setRule(emptyRule());
@@ -1055,6 +1059,7 @@ export default function QuestionBankSettings({
                   `/admin/questions/rules/${endingRule.rule_id}/end`,
                   send("POST", { validTo: endDate }),
                 );
+                notify("Đã lưu ngày kết thúc hiệu lực của quy tắc đề thi.");
 
                 rules.reload();
 
@@ -1108,6 +1113,7 @@ export default function QuestionBankSettings({
                       : "/admin/questions/rules/deletion-batch",
                     send("DELETE", { ids: pendingDelete.ids }),
                   );
+                  notify(`Đã xóa ${pendingDelete.ids.length} ${pendingDelete.kind === "set" ? "bộ câu hỏi" : "quy tắc đề thi"}.`);
                   setChecked(new Set());
                   sets.reload();
                   rules.reload();

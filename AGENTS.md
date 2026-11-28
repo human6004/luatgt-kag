@@ -53,6 +53,7 @@ Giữ kiến trúc KAG upstream đang pin và chỉ tùy chỉnh cần thiết c
 1. Đọc yêu cầu và đúng phần code liên quan; tìm callers/dependencies thực tế. Không bắt đầu bằng một đợt audit toàn repo nếu task nhỏ.
 2. Nêu giải pháp **đơn giản nhất**, ưu tiên sửa tại chỗ; triển khai tối thiểu đúng phạm vi.
 3. Chạy kiểm tra mục tiêu cần thiết bằng công cụ/tests có sẵn; logs nằm ngoài repo. Không tự chạy toàn bộ suite nếu không cần.
-4. Kết thúc bằng câu trả lời ngắn: **đã sửa gì, vì sao, kiểm tra gì, còn hạn chế gì**. Không tự sinh thêm report Markdown trừ khi task yêu cầu.
+4. Không tự chạy build Docker (`docker compose build` / `docker compose up --build`); gửi lệnh build để chủ dự án tự chạy.
+5. Kết thúc bằng câu trả lời ngắn: **đã sửa gì, vì sao, kiểm tra gì, còn hạn chế gì**. Không tự sinh thêm report Markdown trừ khi task yêu cầu.
 
 **Quy tắc cuối:** Phần mềm phải đơn giản hơn sau mỗi thay đổi, hoặc ít nhất không phức tạp hơn một cách không có lý do. Nếu không chứng minh được giá trị của code/cơ chế mới, đừng thêm nó.

@@ -16,18 +16,28 @@ export async function apiResponse(path: string, init: RequestInit = {}): Promise
   let response: Response;
   try {
     response = await fetch(`/api${path}`, { ...init, headers });
-  } catch {
+  } catch (error) {
+    if (init.signal?.aborted) throw error;
     throw new ApiError("Không kết nối được máy chủ. Vui lòng kiểm tra dịch vụ và thử lại.");
   }
   if (response.status === 401 && !path.startsWith("/auth/login")) {
-    sessionStorage.removeItem(tokenKey);
-    window.dispatchEvent(new Event("luatgt-session-expired"));
+    if (sessionStorage.getItem(tokenKey) === token) {
+      sessionStorage.removeItem(tokenKey);
+      window.dispatchEvent(new Event("luatgt-session-expired"));
+    }
     throw new ApiError("Phiên đã hết hạn. Vui lòng đăng nhập lại.", 401);
+  }
+  const renewedToken = response.headers.get("X-LuatGT-Access-Token");
+  if (response.ok && renewedToken && token && sessionStorage.getItem(tokenKey) === token) {
+    sessionStorage.setItem(tokenKey, renewedToken);
   }
   return response;
 }
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await apiResponse(path, init);
+  if (response.status === 413) {
+    throw new ApiError("Tệp hoặc yêu cầu tải lên vượt giới hạn. Kiểm tra dung lượng cho phép ở ô chọn tệp.", 413);
+  }
   let text: string;
   try {
     text = await response.text();
@@ -62,8 +72,8 @@ export type ContentRecord = {
   version: number;
   data: Record<string, unknown>;
 };
-export async function media(id: string, path?: string): Promise<string> {
-  const response = await apiResponse(path || `/content/${id}/media`);
+export async function media(id: string, path?: string, signal?: AbortSignal): Promise<string> {
+  const response = await apiResponse(path || `/content/${id}/media`, { signal });
   if (!response.ok) throw new ApiError("Không tải được ảnh/tài liệu nguồn.", response.status);
   return URL.createObjectURL(await response.blob());
 }

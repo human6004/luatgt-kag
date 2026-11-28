@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
+import { NotificationToast } from "./store";
 
 const pageLoaders = new Set<string>();
 const loadingListeners = new Set<() => void>();
@@ -14,10 +15,12 @@ const subscribeLoading = (listener: () => void) => {
 export function LoadingIndicator({
   label = "Đang tải dữ liệu…",
   inline = false,
+  compact = inline,
   className = "",
 }: {
   label?: string;
   inline?: boolean;
+  compact?: boolean;
   className?: string;
 }) {
   const id = useId();
@@ -38,7 +41,7 @@ export function LoadingIndicator({
       role="status"
       className={`${inline ? "flex items-center justify-center" : "fixed inset-0 z-[80] grid place-items-center bg-surface/85"} ${className}`}
     >
-      <span aria-hidden="true" className={`traffic-loader ${inline ? "traffic-loader--compact" : ""}`}>
+      <span aria-hidden="true" className={`traffic-loader ${compact ? "traffic-loader--compact" : ""}`}>
         <svg
           className="traffic-loader__art"
           viewBox="0 0 260 112"
@@ -325,6 +328,8 @@ export function FilePicker({
   accept,
   multiple,
   disabled,
+  required,
+  selectionText,
   onChange,
 }: {
   title: string;
@@ -332,9 +337,12 @@ export function FilePicker({
   accept: string;
   multiple?: boolean;
   disabled?: boolean;
+  required?: boolean;
+  selectionText?: string;
   onChange: React.ChangeEventHandler<HTMLInputElement>;
 }) {
   const [selection, setSelection] = useState("");
+  const displayedSelection = selectionText ?? selection;
   return (
     <label
       className={`relative flex min-w-0 flex-col items-center gap-2 rounded-xl border border-dashed border-accent-strong/45 bg-bg px-4 py-5 text-center focus-within:ring-2 focus-within:ring-accent-strong ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:bg-sidebar"}`}
@@ -351,6 +359,7 @@ export function FilePicker({
         accept={accept}
         multiple={multiple}
         disabled={disabled}
+        aria-required={required}
         onChange={(event) => {
           const input = event.currentTarget;
           onChange(event);
@@ -364,7 +373,7 @@ export function FilePicker({
           );
         }}
       />
-      {selection && <span className="max-w-full break-all text-xs text-muted">{selection}</span>}
+      {displayedSelection && <span className="max-w-full break-all text-xs text-muted">{displayedSelection}</span>}
     </label>
   );
 }
@@ -473,6 +482,7 @@ export function Modal({
           </div>
         )}
       </div>
+      <NotificationToast inDialog />
     </dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Button, Card, Field, Modal, Page, inputCls } from "../admin/ui";
+import { useAdmin } from "../admin/store";
 import { ApiError } from "../api";
 import { Notice, useData } from "./shared/shared";
 import type { SchemaResponse } from "./shared/KagSchemaPage";
@@ -42,12 +43,17 @@ const modelErrors: Record<string, string> = {
 };
 
 export default function AdminChatbot() {
+  const { notify } = useAdmin();
   const config = useInspection(loadKagConfiguration);
   const schema = useData<SchemaResponse>("/admin/kag/schema");
   const builderInputs = useInspection(loadBuilderInputs);
   const retrieval = useInspection(loadChatRetrieval);
   const models = useInspection(loadLLMCredentials);
-  const serving = useInspection(loadServing, (value) => value.busy);
+  const serving = useInspection(loadServing, (value) => value.busy, (value) => {
+    if (value.operation?.state === "COMPLETE") notify("Đã chuyển đồ thị dùng cho trợ lý.");
+    if (value.operation?.state === "FAILED" || value.operation?.state === "INTERRUPTED")
+      notify("Chưa chuyển được đồ thị dùng cho trợ lý. Xem trạng thái đồ thị để kiểm tra.", "error");
+  });
   const activeRun = serving.value?.runs.find(
     (run) =>
       run.project_id === serving.value?.active?.project_id &&
@@ -139,16 +145,16 @@ export default function AdminChatbot() {
       form.querySelectorAll<HTMLInputElement>("input[type=password]").forEach((field) => {
         field.value = "";
       });
-      setModelsMessage(
-        `${key ? "Khóa API đã lưu thành công" : "Đã lưu cấu hình"} (${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}). Cần kiểm tra trước khi áp dụng.`,
-      );
+      const message = `Đã lưu cấu hình ${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}. Cần kiểm tra trước khi áp dụng.`;
+      setModelsMessage(message);
+      notify(message);
       setModelsDirty((current) => ({ ...current, [role]: false }));
     } catch (error) {
-      setModelsError(
-        error instanceof ApiError
-          ? error.message
-          : "Không lưu được cấu hình mô hình. Hãy tải lại trước khi thử lại.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không lưu được cấu hình mô hình. Hãy tải lại trước khi thử lại.";
+      setModelsError(message);
+      notify(message, "error");
     } finally {
       setModelsSaving(false);
     }
@@ -164,16 +170,26 @@ export default function AdminChatbot() {
     try {
       const result = await changeLLMModel(role, action, revision);
       models.setValue(result);
-      setModelsMessage(
-        `Đã cập nhật trạng thái ${action === "test" ? "kiểm tra" : "áp dụng"} ${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}. Xem kết quả bên dưới.`,
-      );
+      const model = result.roles[role];
+      const applied = model.status === "APPLIED" && model.active_revision === model.saved_revision;
+      if (action === "test" ? model.test?.status === "PASS" : applied) {
+        const message = action === "test" ? "Kiểm tra kết nối mô hình thành công." : "Đã áp dụng mô hình.";
+        setModelsMessage(message);
+        notify(message);
+      } else {
+        const code = action === "test" ? model.test?.code ?? model.blocker : model.blocker;
+        const message = (code && modelErrors[code]) ||
+          (action === "test" ? "Kiểm tra kết nối mô hình chưa thành công." : "Chưa áp dụng được mô hình.");
+        setModelsError(message);
+        notify(message, "error");
+      }
       serving.reload();
     } catch (error) {
-      setModelsError(
-        error instanceof ApiError
-          ? error.message
-          : "Không thực hiện được thao tác. Tải lại trạng thái trước khi thử tiếp.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không thực hiện được thao tác. Tải lại trạng thái trước khi thử tiếp.";
+      setModelsError(message);
+      notify(message, "error");
     } finally {
       setModelRunning(false);
     }
@@ -191,20 +207,20 @@ export default function AdminChatbot() {
     setCopied(false);
     try {
       await changeChatRetrieval(action, revision, values);
-      setChangeMessage(
-        action === "save"
-          ? "Đã lưu bền vững; chưa tự áp dụng."
+      const message = action === "save"
+          ? "Đã lưu cấu hình. Bấm Áp dụng để dùng cho trợ lý."
           : action === "apply"
             ? "Đã áp dụng vào cấu hình hệ thống đang chạy."
-            : "Đã khôi phục bản trước vào cấu hình đã lưu và hệ thống đang chạy.",
-      );
+            : "Đã khôi phục cấu hình trước.";
+      setChangeMessage(message);
+      notify(message);
       retrieval.reload();
     } catch (error) {
-      setChangeError(
-        error instanceof ApiError
-          ? error.message
-          : "Không cập nhật được cấu hình. Hãy tải lại trạng thái trước khi thử lại.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không cập nhật được cấu hình. Hãy tải lại trạng thái trước khi thử lại.";
+      setChangeError(message);
+      notify(message, "error");
     } finally {
       setChanging(false);
     }

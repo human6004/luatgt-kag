@@ -1,5 +1,6 @@
 import { useLocation, useSearchParams } from "react-router-dom";
 import { api, send as request } from "../api";
+import { useAdmin } from "../admin/store";
 import { Notice, useTask } from "./shared/shared";
 import {
   citationAnswerPrefix,
@@ -68,6 +69,7 @@ export default function ChatPage() {
   const [chat] = useState(createChat);
   const data = useSyncExternalStore(chat.subscribe, chat.getSnapshot);
   const task = useTask();
+  const { notify } = useAdmin();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
 
@@ -77,7 +79,6 @@ export default function ChatPage() {
   const citeMatch = rawCite?.match(/^(?:([^:]+):)?(\d+)$/);
   const citeIndex = citeMatch ? Number(citeMatch[2]) : null;
 
-  const [notice, setNotice] = useState("");
   const [deleting, setDeleting] = useState<Session | null>(null);
   const [renaming, setRenaming] = useState<Session | null>(null);
   const [title, setTitle] = useState("");
@@ -339,13 +340,13 @@ export default function ChatPage() {
     if (action === "Sao chép") {
       void navigator.clipboard
         .writeText(message.text)
-        .then(() => setNotice("Đã sao chép"))
-        .catch(() => setNotice("Không sao chép được"));
+        .then(() => notify("Đã sao chép."))
+        .catch(() => notify("Không sao chép được.", "error"));
       return;
     }
     if (action === "Tạo lại") {
       setInput(question);
-      setNotice("Câu hỏi đã đưa vào ô nhập. Gửi để tạo lượt hỏi mới.");
+      notify("Đã đưa câu hỏi vào ô nhập.");
       return;
     }
     if (active) {
@@ -354,7 +355,7 @@ export default function ChatPage() {
           `/chat/${message.turnId}/feedback`,
           request("POST", { feedback: action === "Hữu ích" ? "HELPFUL" : action, note: "" }),
         );
-        setNotice("Đã lưu phản hồi");
+        notify("Đã lưu phản hồi.");
       });
     }
   }
@@ -563,7 +564,7 @@ export default function ChatPage() {
             void task.run(async () => {
               await chat.renameConversation(renaming.id, title);
               setRenaming(null);
-              setNotice("Đã đổi tên cuộc trò chuyện.");
+              notify("Đã đổi tên cuộc trò chuyện.");
             });
           }}
         >
@@ -614,7 +615,7 @@ export default function ChatPage() {
                   setInput("");
                 }
                 setDeleting(null);
-                setNotice("Đã xóa cuộc trò chuyện khỏi lịch sử.");
+                notify("Đã xóa cuộc trò chuyện khỏi lịch sử.");
               })}
             >
               Xóa cuộc trò chuyện
@@ -655,11 +656,6 @@ export default function ChatPage() {
         <div className="px-4">
           <Notice error={data.requestError || (!deleting && !renaming ? task.error : undefined)} />
           <Notice error={data.error} retry={chat.load} />
-          {notice && (
-            <p role="status" className="py-2 text-xs text-muted">
-              {notice}
-            </p>
-          )}
         </div>
         {!active ? (
           /* Empty state */

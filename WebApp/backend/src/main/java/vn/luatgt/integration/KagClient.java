@@ -251,7 +251,7 @@ public class KagClient {
             boolean inputs="inputs".equals(action)||"check-inputs".equals(action);
             boolean configuration=Set.of("configuration","save-configuration","preflight").contains(action==null?"":action);
             String path=action==null?"status":inputs?"inputs":action.equals("save-configuration")?"configuration":structure||clear?action.replace('-', '/'):action;
-            var transport=graph||sources||structure||clear||packages||Set.of("save-configuration","projects","selection","abandon").contains(action==null?"":action)?builderConfigurationClient:builderClient;
+            var transport=graph||sources||structure||clear||packages||Set.of("save-configuration","projects","selection","abandon","resume").contains(action==null?"":action)?builderConfigurationClient:builderClient;
             RestClient.RequestHeadersSpec<?> request=read?transport.get().uri("/v1/builder/"+path):
                 transport.post().uri("/v1/builder/"+path).contentType(MediaType.APPLICATION_JSON).body(payload==null?Map.of():payload);
             if(revision!=null)request.header(HttpHeaders.IF_MATCH,revision);

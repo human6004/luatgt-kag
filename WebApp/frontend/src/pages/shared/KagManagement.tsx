@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { Button, Card, Field, Modal, Td, Th, inputCls } from "../../admin/ui";
+import { useAdmin } from "../../admin/store";
 import { Notice } from "./shared";
 import { ApiError } from "../../api";
 import {
@@ -11,7 +12,6 @@ import {
   builderStateLabel,
   loadBuilderInputs,
   loadBuilderConfiguration,
-  checkBuilderReadiness,
   loadBuilderProjects,
   builderNeo4jLink,
   previewBuilderSelection,
@@ -43,7 +43,7 @@ import { servingReasons } from "./kag-inspection";
 export function useInspection<T>(
   load: (signal?: AbortSignal) => Promise<T>,
   active?: (value: T) => boolean,
-  onSettled?: () => void,
+  onSettled?: (value: T) => void,
 ) {
   const [value, setValue] = useState<T>(),
     [error, setError] = useState(""),
@@ -58,7 +58,7 @@ export function useInspection<T>(
       .then((result) => {
         if (controller.signal.aborted) return;
         setValue(result);
-        if (value !== undefined && active?.(value) && !active(result)) onSettled?.();
+        if (value !== undefined && active?.(value) && !active(result)) onSettled?.(result);
       })
       .catch((failure) => {
         if (!controller.signal.aborted) {
@@ -91,22 +91,38 @@ export function GraphLibrary({
   serving: ReturnType<typeof useInspection<ServingCatalog>>;
 }) {
   const [parameters, setParameters] = useSearchParams();
+  const { notify } = useAdmin();
   const projects = useInspection(loadBuilderProjects);
   const configuration = useInspection(loadBuilderConfiguration);
   const build = useInspection(
     loadBuilderStatus,
     (value) => ["RUNNING", "STOPPING"].includes(value.state),
-    library.reload,
+    (result) => {
+      library.reload();
+      if (result.state === "COMPLETE") notify("Đã dựng đồ thị.");
+      if (result.state === "BLOCKED") notify(builderIssue(result.error_code), "error");
+      if (result.state === "STOPPED") notify("Đã dừng dựng đồ thị. Có thể tiếp tục từ điểm lưu.");
+    },
   );
-  const exporting = useInspection(loadBuilderPackageExport, (value) => value.state === "RUNNING");
+  const exporting = useInspection(
+    loadBuilderPackageExport,
+    (value) => value.state === "RUNNING",
+    (result) => {
+      if (result.state === "COMPLETE") notify("Đã xuất gói đồ thị.");
+      if (result.state === "FAILED") notify(packageReason(result.code ?? ""), "error");
+    },
+  );
   const clearingData = useInspection(
     loadBuilderClear,
     (value) => value.state === "APPLYING",
-    () => {
+    (result) => {
       library.reload();
       projects.reload();
       build.reload();
       configuration.reload();
+      if (result.state === "COMPLETE") notify("Đã xóa dữ liệu đồ thị.");
+      if (result.state === "PARTIAL" || result.state === "INTERRUPTED")
+        notify("Xóa dữ liệu đồ thị chưa hoàn tất. Xem tiến độ để kiểm tra.", "error");
     },
   );
   const { value: serving, error: libraryError, loading: libraryLoading } = library;
@@ -305,11 +321,11 @@ export function GraphLibrary({
     try {
       await operation();
     } catch (failure) {
-      setError(
-        failure instanceof ApiError
-          ? failure.message
-          : "Thao tác chưa hoàn tất. Tải lại trạng thái trước khi thử tiếp.",
-      );
+      const message = failure instanceof ApiError
+        ? failure.message
+        : "Thao tác chưa hoàn tất. Tải lại trạng thái trước khi thử tiếp.";
+      setError(message);
+      notify(message, "error");
       setDetailError(inspectionError(failure));
     } finally {
       acting.current = false;
@@ -363,21 +379,7 @@ export function GraphLibrary({
     )
       return;
     await act(async () => {
-      let checked = await checkBuilderReadiness();
-      while (checked.readiness.state === "CHECKING") {
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        checked = await loadBuilderConfiguration();
-      }
-      if (checked.readiness.state !== "READY") {
-        const issue = checked.readiness.checks.find((row) => row.state === "BLOCKED");
-        throw new Error(builderIssue(issue?.code ?? "CONFIG"));
-      }
-      if (
-        checked.target?.project_id !== status.target?.project_id ||
-        checked.revision !== config.revision
-      )
-        throw new Error("Cấu hình đã đổi");
-      setStatus(await runBuilderAction("resume", status.run_id!, checked.revision));
+      setStatus(await runBuilderAction("resume", status.run_id!, config.revision));
     });
   }
   const clearReport = catalog?.projects.some(

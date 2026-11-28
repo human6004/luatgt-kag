@@ -307,6 +307,17 @@ def _builder_runner(model):
 STOPPED_ERRORS = ('INTERRUPTED', 'TRANSPORT', 'VECTORS', 'VECTORS_KEY')
 
 
+def _recoverable_edge_runtime(db, status):
+    # Older Runners recorded pre-dispatch project lookup failures as RUNTIME.
+    if ((status['state'], status['stage'], status['error_code']) != ('ERROR', 'write-edges', 'RUNTIME')
+            or not 0 <= status['done'] < status['total']):
+        return False
+    intents = db.execute("SELECT stage,result FROM run_batches WHERE state='INTENT' "
+                         "AND stage IN ('write-nodes','write-edges') LIMIT 2").fetchall()
+    return (intents == [('write-edges', None)] and db.execute(
+        "SELECT 1 FROM run_stages WHERE stage='verify-nodes'").fetchone() is not None)
+
+
 class BuilderControl:
     def __init__(self, config, *, runner=run):
         self.config = _config(config)
@@ -344,7 +355,7 @@ class BuilderControl:
             if records:
                 self.run_id = max(records, key=lambda row: row[0][0]['updated_at'])[1]
                 self.failed = any(not (
-                    status['state'] in ('ABANDONED','CLEARED')
+                    status['state'] in ('ABANDONED','CLEARED','STOPPED')
                     or
                     status['state'] == 'PASS' and status['stage'] == 'release'
                     or status['state'] == 'ERROR' and (status['error_code'] in ('INTERRUPTED', 'TRANSPORT')
@@ -370,6 +381,7 @@ class BuilderControl:
                     "AND json_extract(result,'$.graph_writes') > 0 LIMIT 1").fetchone() is not None
                 stages = {name:json.loads(result) for name,result in db.execute('SELECT stage,result FROM run_stages')}
                 exported = db.execute("SELECT COUNT(*) FROM run_batches WHERE stage='export-artifact' AND state='CONFIRMED'").fetchone()[0]
+                retryable_runtime = _recoverable_edge_runtime(db, status)
             if (identity['config_hash'] != _spec_hash(self.config) or identity['run_id'] != run_id
                     or any(identity[key]!=self.config[key] for key in ('scope','project_id','database','namespace','model_identity'))
                     or not isinstance(identity['database_id'], str) or not re.fullmatch(r'[A-Za-z0-9._:-]{1,128}',identity['database_id'])
@@ -388,12 +400,15 @@ class BuilderControl:
                     status=dict(status,state='ERROR',error_code='INTERRUPTED')
                 elif status['state']=='BLOCKED' and status['stage']=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY'):
                     status=dict(status,state='ERROR')
+                elif retryable_runtime:
+                    status=dict(status,state='STOPPED')
             rows = []
             for name in STAGES:
                 done = total = None
                 code = None
                 if name==status['stage'] and status['error_code']:
-                    state = 'STOPPED' if status['error_code'] in ('INTERRUPTED', 'TRANSPORT') or name=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY') else 'BLOCKED'
+                    state = 'STOPPED' if (status['state']=='STOPPED' or status['error_code'] in ('INTERRUPTED', 'TRANSPORT')
+                        or name=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY')) else 'BLOCKED'
                     done,total,code = status['done'],status['total'],status['error_code']
                 elif name in stages:
                     state = 'COMPLETE'
@@ -476,7 +491,7 @@ class BuilderControl:
                         code = durable['error_code']
                         if uncertain:
                             raise RunBlocked(uncertain)
-                        stopped = durable['state'] == 'ERROR' and code in STOPPED_ERRORS
+                        stopped = durable['state'] == 'STOPPED' or durable['state'] == 'ERROR' and code in STOPPED_ERRORS
                         if self.failed and not stopped:
                             raise RunBlocked(code or 'INTEGRITY')
                         if (self.result is not None and durable == self.previous_status
@@ -562,7 +577,8 @@ class BuilderControl:
                     if (json.loads(meta['identity'])['config_hash']!=_spec_hash(self.config)
                             or not (durable['state']=='RUNNING'
                                 or durable['state']=='ERROR' and durable['error_code'] in ('INTERRUPTED', 'TRANSPORT')
-                                or durable['state']=='BLOCKED' and durable['stage']=='vectorize' and durable['error_code'] in ('VECTORS','VECTORS_KEY'))
+                                or durable['state']=='BLOCKED' and durable['stage']=='vectorize' and durable['error_code'] in ('VECTORS','VECTORS_KEY')
+                                or _recoverable_edge_runtime(db, durable))
                             or db.execute("SELECT 1 FROM run_batches WHERE state='INTENT' AND stage IN ('write-nodes','write-edges') "
                                       "AND json_extract(result,'$.graph_writes') > 0 LIMIT 1").fetchone()):
                         raise HTTPException(409,'BUILDER_ABANDON_BLOCKED')
@@ -677,7 +693,7 @@ def create_app(*, control=None, token=None, state_dir=None):
             setup=updated
         clear_result=value
 
-    def binding(session=None):
+    def target_model(session=None):
         model = _builder_model(secrets)
         if (not setup or (configuration['vector_policy']=='provider'
                 and model['config']['base_url'].rstrip('/')+'|'+model['config']['model']!=configuration['model_identity'])
@@ -693,6 +709,10 @@ def create_app(*, control=None, token=None, state_dir=None):
                 or not model['test'] or model['test']['status']!='PASS'
                 or model['test']['dimension']!=configuration['vector_dimensions']):
             raise RunBlocked('CONFIG')
+        return model
+
+    def binding(session=None):
+        model = target_model(session)
         if not checked_files or any(_input_version(path)!=version for path,version in checked_files):
             raise RunBlocked('INTEGRITY')
         return (_spec_hash(configuration), model['revision'], model['test'],
@@ -1435,7 +1455,7 @@ def create_app(*, control=None, token=None, state_dir=None):
             raise HTTPException(404, 'UNKNOWN_ACTION')
         if action != 'stop' and source_task is not None and not source_task.done():
             raise HTTPException(409, 'SOURCE_CHECK_BLOCKED')
-        if state_dir and action != 'stop':
+        if state_dir and action not in ('stop','resume'):
             await inputs(request)
         try:
             body = json.loads(await bounded_body(request))
@@ -1459,12 +1479,18 @@ def create_app(*, control=None, token=None, state_dir=None):
             except (RunBlocked,ProjectCatalogError) as error:raise HTTPException(409,error.code) from None
         else:
             if state_dir:
-                if configuration_view()['readiness']['state']!='READY':
+                if action=='build' and configuration_view()['readiness']['state']!='READY':
                     raise HTTPException(409,'BUILDER_PREFLIGHT_REQUIRED')
                 try:
-                    if await asyncio.to_thread(binding,session_token(request))!=ready_binding:raise ValueError
-                    model = _builder_model(secrets)
-                    if model['revision']!=ready_binding[1]:raise ValueError
+                    if action=='resume':
+                        current_setup = setup
+                        if clear_result['state'] in ('APPLYING','PARTIAL','INTERRUPTED'):raise ValueError
+                        model = await asyncio.to_thread(target_model,session_token(request))
+                        if setup is not current_setup or (source_task is not None and not source_task.done()):raise ValueError
+                    else:
+                        if await asyncio.to_thread(binding,session_token(request))!=ready_binding:raise ValueError
+                        model = _builder_model(secrets)
+                        if model['revision']!=ready_binding[1]:raise ValueError
                     control.runner = _builder_runner(model) if configuration['vector_policy']=='provider' else run
                 except (OSError,ValueError,KeyError,TypeError):
                     raise HTTPException(409,'BUILDER_CONFIGURATION_CHANGED') from None

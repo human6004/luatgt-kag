@@ -177,7 +177,7 @@ def main():
             existing = api("GET", f"/content/{row['id']}/media", raw=True)
             require(existing.content == PDF.read_bytes(), "Văn bản đang có PDF khác. Dừng trước khi ghi đè.")
             return
-        require(5 <= PDF.stat().st_size <= 20 * 1024 * 1024, "PDF nguồn sai kích thước")
+        require(5 <= PDF.stat().st_size <= 50 * 1024 * 1024, "PDF nguồn sai kích thước")
         with PDF.open("rb") as file:
             api("POST", f"/admin/content/{row['id']}/media",
                 files={"file": (PDF.name, file, "application/pdf")})

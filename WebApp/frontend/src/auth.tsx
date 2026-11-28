@@ -8,7 +8,8 @@ import {
   type ServerRole,
   type Session,
 } from "./auth-policy";
-import { ApiError, api, send, tokenKey } from "./api";
+import { ApiError, api, apiResponse, send, tokenKey } from "./api";
+const activityRenewalIntervalMs = 60_000;
 type User = { email: string; name: string; role: ServerRole };
 const profile = (u: User): Session => ({
   email: u.email,
@@ -65,6 +66,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("luatgt-session-expired", expire);
     };
   }, [checkAttempt]);
+  useEffect(() => {
+    if (!session) return;
+    let lastRenewal = -Infinity;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const renew = () => {
+      timer = undefined;
+      if (!sessionStorage.getItem(tokenKey)) return;
+      lastRenewal = performance.now();
+      void apiResponse("/auth/refresh", send("POST")).catch(() => {
+        // A temporary connection loss leaves the current token available for the next request.
+      });
+    };
+    const onActivity = (event: Event) => {
+      if (!event.isTrusted || timer !== undefined) return;
+      const remaining = activityRenewalIntervalMs - (performance.now() - lastRenewal);
+      if (remaining > 0) timer = setTimeout(renew, remaining);
+      else renew();
+    };
+    const events = ["pointerdown", "keydown", "wheel"];
+    for (const event of events) window.addEventListener(event, onActivity, { capture: true, passive: true });
+    return () => {
+      clearTimeout(timer);
+      for (const event of events) window.removeEventListener(event, onActivity, true);
+    };
+  }, [session]);
   const retryCheck = () => {
     setCheckError("");
     setReady(false);
