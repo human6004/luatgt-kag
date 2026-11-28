@@ -60,9 +60,9 @@ docker compose ps -a
 
 Compose build lại images ứng dụng và cập nhật containers cần thiết, dùng lại storage hiện có. Không cần tự chọn từng service. Đợi đủ 12 services chạy; các service có healthcheck cần chuyển sang `healthy`.
 
-3. Nếu schema KAG đổi, trên UI phiên bản mới: lưu/kiểm Embedding, tạo project/database **rỗng, riêng** trong OpenSPG rồi mở **Chatbot → Đồ thị → + Dựng đồ thị mới**. Chọn **Đồ thị trống**, phạm vi và **Xác nhận dựng**; ứng dụng tự chuẩn bị cấu trúc trước Build. Sau khi dựng/xác minh xong, chọn **Dùng cho Chat → Xác nhận dùng cho Chat**; hệ thống xác minh, đóng gói release (seal) nếu cần rồi mới kích hoạt graph. Không có nút seal riêng. Chờ **Đang dùng cho Chat** và hết thông báo chưa sẵn sàng trước khi kết thúc bảo trì. Nếu schema không đổi, chuyển sang mục 5 để kiểm chức năng đã cấu hình.
+3. Nếu schema KAG đổi, tạo project/database **rỗng, riêng** và dựng lại trong **Trợ lý → Đồ thị → + Dựng đồ thị mới**. Chọn **Dùng cho trợ lý** sau khi xác minh và đợi hệ thống báo sẵn sàng. Nếu schema giữ nguyên, sang mục 5 để kiểm chức năng đã cấu hình. [Dựng và kích hoạt đồ thị](runner.md)
 
-Trong suốt bước 2–3, Chat chưa phục vụ; giữ graph/release/image cũ để quay lại khi còn tương thích. Thực hiện theo [hướng dẫn runner](runner.md); không bỏ hoặc nới hash guard. Không chuẩn bị schema mới trên database chứa graph cũ.
+Khi schema đổi, Chat gián đoạn đến khi release mới sẵn sàng. Giữ graph, release và image cũ để quay lại khi còn tương thích. Chỉ chuẩn bị schema mới trên đích rỗng.
 
 Nếu có lỗi, đọc log service liên quan theo [Docker](../docker/README.md#vận-hành); không xóa volume hoặc đổi credentials để thử lại. Builder không tự Resume sau cập nhật.
 
@@ -70,7 +70,7 @@ Nếu có lỗi, đọc log service liên quan theo [Docker](../docker/README.md
 
 1. Mở WebApp ở cổng đang dùng, nhấn **Ctrl+F5** để tải assets mới.
 2. Đăng nhập tài khoản cũ; kiểm nội dung, ảnh/tệp, lịch sử chat/thi và cấu hình đã lưu.
-3. ADMIN kiểm **Kết nối & chẩn đoán** và **Chatbot → Đồ thị**. Phiên đã dừng phải giữ tiến độ; muốn tiếp tục, kiểm lại nguồn/sẵn sàng rồi tự bấm tiếp tục theo [runner](runner.md#dừng-và-tiếp-tục).
+3. ADMIN kiểm **Kết nối & chẩn đoán** và **Trợ lý → Đồ thị**. Phiên đã dừng phải giữ tiến độ; muốn tiếp tục, kiểm lại nguồn/sẵn sàng rồi tự bấm tiếp tục theo [runner](runner.md#dừng-và-tiếp-tục).
 4. Nếu Chat đã được cấu hình, kiểm readiness. Chỉ chủ động gửi câu hỏi thử khi chấp nhận phí provider; `healthy` chưa chứng minh Chat trả lời được.
 
 Thiếu model/target/release ở một installation mới không phải lý do tự tạo graph, bỏ kiểm tra hoặc đổi serving binding. Xem [cấu hình chatbot](../docker/README.md#cấu-hình-chatbot) và [hướng dẫn sử dụng](USER-GUIDE.md).

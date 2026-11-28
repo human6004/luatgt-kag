@@ -127,7 +127,7 @@ public class ChatService {
             "question",c.question,"answer",c.answer==null?"":c.answer,"citations",parse(c.citations),"state",c.state,"createdAt",c.createdAt));
         if(c.mode!=null) result.put(Set.of("reply","answer","cases","related").contains(c.mode)?"mode":"reason",c.mode);
         if(c.understoodQuestion!=null&&!"PROCESSING".equals(c.state)) result.put("understoodQuestion",c.understoodQuestion);
-        if("UNAVAILABLE".equals(c.state)) result.put("reason","technical");
+        if("UNAVAILABLE".equals(c.state)) result.put("reason",Objects.toString(c.mode,"technical"));
         return result;
     }
     private JsonNode parse(String value) { try { return data.mapper().readTree(value); } catch(Exception e) { throw new IllegalStateException(e); } }
@@ -163,7 +163,12 @@ public class ChatService {
                 synchronized(job) {unavailable(job);job.call.cancel(true);}
                 throw e;
             } catch(ExecutionException|RuntimeException e) {
-                synchronized(job) {unavailable(job);emit(output,job.chat.state.equals("CANCELLED")?"done":"error",view(job.chat));}
+                synchronized(job) {
+                    if(job.chat.state.equals("PROCESSING")&&e.getCause() instanceof ResponseStatusException failure&&
+                        failure.getBody().getProperties()!=null&&failure.getBody().getProperties().get("code") instanceof String code)
+                        job.chat.mode=code.equals("EMBEDDING_PROXY_POLICY_UNVERIFIED")?"EMBEDDING_PROXY_UNVERIFIED":code;
+                    unavailable(job);emit(output,job.chat.state.equals("CANCELLED")?"done":"error",view(job.chat));
+                }
             } catch(InterruptedException e) {
                 Thread.currentThread().interrupt();
                 synchronized(job) {unavailable(job);job.call.cancel(true);}

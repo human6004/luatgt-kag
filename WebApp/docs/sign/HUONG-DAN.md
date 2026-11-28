@@ -1,32 +1,25 @@
-# Xuất bản 58 biển báo giống máy Nhân
+# Xuất bản gói 58 biển báo
 
-Cần: đã `git pull` bản mới nhất, `docker compose up -d --build` chạy đủ 12 service, đăng nhập được WebApp bằng tài khoản ADMIN trong `.env`.
+Cần WebApp đang chạy, tài khoản ADMIN và môi trường Python có `requests` và `python-dotenv`. Gói dành cho hệ thống chưa có biển báo xuất bản.
 
-## 1. Nhập dữ liệu (WebApp → Nội dung luật → Nhập hàng loạt)
+## 1. Nhập bản nháp
 
-Làm đúng thứ tự, mỗi lần bấm **Xác nhận nhập bản nháp**:
+Trong **Văn bản quy định**, lần lượt mở các tab dưới đây rồi bấm **Nhập hàng loạt**. Xem trước và xác nhận lưu nháp.
 
-1. Tab **Văn bản**: chọn `1-van-ban.json` (2 văn bản).
-2. Tab **Điều khoản**: chọn `2-dieu-khoan.json` (211 điều khoản).
-3. Tab **Biển báo**: nếu chưa có 453 biển, chọn `data/processed/signs/signs_app.json` trong repo.
-
-Chỉ nhập, **không** tự bấm xuất bản.
+1. **Văn bản** dùng [1-van-ban.json](1-van-ban.json).
+2. **Điều khoản** dùng [2-dieu-khoan.json](2-dieu-khoan.json).
+3. **Biển báo** dùng [signs_app.json](../../../data/processed/signs/signs_app.json) nếu chưa nhập.
 
 ## 2. Chạy script xuất bản
 
-Mở PowerShell tại **root repo luatgt-kag** (thư mục có `.env`):
+Chép [publish-60.py](publish-60.py) và [2-dieu-khoan.json](2-dieu-khoan.json) vào cùng thư mục ngoài repo để log ghi ở đó. Chạy từ root repo có `.env`, dùng đường dẫn bản sao.
 
 ```powershell
-pip install requests python-dotenv
-python <đường-dẫn-thư-mục-này>\publish-60.py --preflight
-python <đường-dẫn-thư-mục-này>\publish-60.py
+python "D:/study/caoDATA-workspace/publish-60.py" --preflight
 ```
 
-- `--preflight` chỉ kiểm tra, không ghi gì. Phải thấy dòng `Bước 0: đạt 58/60. Loại: IE.469-1 ..., IE.469-2 ...`.
-- Lệnh thứ hai: upload PDF `data/raw/pdf/51_2024_TT_BGTVT.pdf`, xuất bản văn bản 51/2024, điều khoản D47 + D32, rồi 58 biển.
-- Script tự dừng nếu dữ liệu khác dự kiến (ví dụ đã có biển xuất bản từ trước). Khi đó gửi file `publish-60.log` cho Nhân.
+Lệnh kiểm tra chưa xuất bản nội dung. Chỉ chạy lại lệnh bỏ `--preflight` khi báo **đạt 58/60**, loại `IE.469-1` và `IE.469-2`. Script đính kèm PDF, xuất bản văn bản nguồn và điều khoản D47/D32 rồi xuất bản nhóm biển đã đối chiếu.
 
-## Kết quả đúng
+## Kiểm kết quả
 
-Tab Biển báo: **Đã xuất bản = 58** (57 biển cao tốc + R.412p).
-391 biển còn lại chưa xuất bản vì đang trỏ sai căn cứ (Điều 84), sẽ sửa sau.
+Tab **Biển báo** hiển thị 58 biển đã xuất bản. Nếu script báo dừng, đọc `publish-60.log` và kiểm trạng thái trước khi thử lại.

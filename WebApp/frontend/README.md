@@ -37,6 +37,6 @@ Kết quả kiểm hợp đồng frontend, kiểu và bundle; không xác nhận
 - [admin/](src/admin/): UI primitive, store và parser nhập dữ liệu dùng chung cho các trang.
 - [tests/](tests/): auth/import/API/chat/inspection. API lỗi phải hiện lỗi, không thay bằng dữ liệu mẫu.
 
-Nhập dùng preview/confirm backend, giữ nháp; JSON đáp án từ 0, CSV/XLSX 1–4. Chat UI dùng SSE `/chat/stream?progress=true` ([chat-state.ts](src/pages/shared/chat-state.ts)); backend gọi KAG `/v1/query`. Browser không điều khiển Docker/Python.
+Nhập dữ liệu qua bước xem trước và xác nhận lưu nháp. Chat dùng SSE `/api/chat/stream?progress=true`. Trình xem trích dẫn tải toàn văn qua backend khi có và hiện đoạn đã lưu khi không định vị được. [chat-state.ts](src/pages/shared/chat-state.ts)
 
 Phạm vi và các giới hạn chức năng chỉ duy trì tại [USER-GUIDE](../../docs/USER-GUIDE.md). Hợp đồng KAG: [kiến trúc](../../docs/architecture.md#hợp-đồng-http-và-chính-sách-tương-thích).

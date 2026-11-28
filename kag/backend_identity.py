@@ -30,7 +30,8 @@ class BackendIdentityError(ValueError):
 
 
 class BackendIdentityTransportError(RuntimeError):
-    def __init__(self):
+    def __init__(self, dependency=None):
+        self.dependency = dependency
         super().__init__('Graph transport unavailable.')
 
 
@@ -151,6 +152,7 @@ class BackendIdentitySession:
         self._active, self._issued, self._snapshot = True, None, None
 
     def _read(self):
+        dependency = 'OpenSPG'
         try:
             if not self._active or self._project_client._host_addr != self._endpoint:
                 raise BackendIdentityError()
@@ -167,6 +169,7 @@ class BackendIdentitySession:
             store, endpoint = _store(record)
             listed_store, _ = _store(ids[0])
             if store != listed_store: raise BackendIdentityError()
+            dependency = 'Neo4j'
             backend, runtime = self._transport.read(store, self._verifier)
             verified = self._verifier.database_metadata()
             identity = _metadata(backend, store['database'])
@@ -177,7 +180,7 @@ class BackendIdentitySession:
             return BackendIdentityProof(1, *self._target, self._endpoint, 'neo4j', endpoint,
                 identity[0], identity[1], identity[1], identity[1], (identity[2], *runtime))
         except (TimeoutError, ConnectionError, RuntimeError):
-            raise BackendIdentityTransportError() from None
+            raise BackendIdentityTransportError(dependency) from None
         except Exception:
             raise BackendIdentityError() from None
 

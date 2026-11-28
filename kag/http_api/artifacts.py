@@ -297,7 +297,7 @@ def _catalog(value, descriptor, contract, *, entries=None):
     _binding(value,descriptor)
     if value['schema'] != 'h1-source-catalog-1.0' or type(value['records']) is not list:
         _invalid()
-    records, seen, entities = [], set(), {}
+    records, seen, entities, relations = [], set(), {}, {}
     for entry in value['records'] if entries is None else entries:
         _keys(entry, SourceRecord.__dataclass_fields__)
         kind = entry['entity_type'].removeprefix(descriptor['namespace']+'.')
@@ -332,7 +332,7 @@ def _catalog(value, descriptor, contract, *, entries=None):
             _invalid()
         if type(entry['graph_context']) is not list:
             _invalid()
-        relation_keys = set()
+        relation_keys, context = set(), []
         for relation in entry['graph_context']:
             _keys(relation, ('from','predicate','to','properties'))
             rule = contract['relations'].get(relation['predicate'])
@@ -358,17 +358,19 @@ def _catalog(value, descriptor, contract, *, entries=None):
                 for r in relation_rows if r['logical_name'] in relation['properties']}
             if decode_properties(encoded,relation_rows) != relation['properties']:
                 _invalid()
-        record = SourceRecord(**{**entry,'source_text':metadata[row['logical_name']],
-                                 'metadata':_freeze(metadata),
-                                 'graph_context':_freeze(entry['graph_context'])})
+            frozen = _freeze(relation)
+            shared = relations.setdefault(relation_key,frozen)
+            context.append(shared if shared==frozen else frozen)
+        key = entry['entity_type'],entry['entity_id']
+        identity = _freeze(metadata),tuple(context)
+        shared = entities.setdefault(key,identity)
+        if shared != identity:
+            _invalid()
+        record = SourceRecord(**{**entry,'source_text':shared[0][row['logical_name']],
+                                 'metadata':shared[0],'graph_context':shared[1]})
         if record.evidence_id in seen:
             _invalid()
         seen.add(record.evidence_id)
-        key = record.entity_type,record.entity_id
-        identity = record.metadata,record.graph_context
-        if key in entities and entities[key] != identity:
-            _invalid()
-        entities[key] = identity
         records.append(record)
     for record in records:
         if (descriptor['namespace']+'.LegalDocument',record.doc_id) not in entities:

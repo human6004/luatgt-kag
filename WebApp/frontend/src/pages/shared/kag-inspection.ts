@@ -29,7 +29,7 @@ export type ServingOperation = {
   project_id: number | null;
   run_id: string | null;
   code: string | null;
-  result: ServingPreview | null;
+  result: { status: "ACTIVE"; project_id: number; run_id: string; preview_id: string } | null;
 };
 export type ServingCatalog = {
   contract_version: "builder-serving-v1";
@@ -39,26 +39,6 @@ export type ServingCatalog = {
   runtime_ready: boolean;
   chat_blockers: string[];
   operation?: ServingOperation | null;
-};
-export type ServingPreview = {
-  release_id: string;
-  project_id: number;
-  project_name: string;
-  database: string;
-  database_id: string;
-  namespace: string;
-  run_id: string;
-  preview_id: string;
-  counts: { nodes: number; edges: number; vectors: number };
-  dimension: number;
-  partial: boolean;
-  embedding: { base_url: string; model: string };
-  chat: { base_url: string; model: string } | null;
-  previous: ServingSelection | null;
-  chat_ready: boolean;
-  chat_blockers: string[];
-  preparation_required?: boolean;
-  status?: "ACTIVE";
 };
 function validateServingOperation(value: ServingOperation): ServingOperation {
   if (
@@ -73,7 +53,7 @@ function validateServingOperation(value: ServingOperation): ServingOperation {
         !/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(value.run_id)) ||
     (["FAILED", "INTERRUPTED"].includes(value.state)
       ? typeof value.code !== "string" || !/^[A-Z_]{1,64}$/.test(value.code)
-      : value.code !== null) ||
+      : value.code !== null && !(value.state === "PREPARING" && value.code === "EMBEDDING_CHECK")) ||
     (value.state === "COMPLETE"
       ? value.result?.status !== "ACTIVE" ||
         value.result.project_id !== value.project_id ||
@@ -81,7 +61,7 @@ function validateServingOperation(value: ServingOperation): ServingOperation {
         !/^[0-9a-f]{64}$/.test(value.result.preview_id)
       : value.result !== null)
   )
-    throw new ApiError("Trạng thái chuẩn bị đồ thị không hợp lệ", 502);
+    throw new ApiError("kag-builder trả trạng thái chuyển đồ thị không hợp lệ. Kiểm tra log kag-builder.", 502, "SERVING_OPERATION_INVALID");
   return value;
 }
 export const servingReasons: Record<string, string> = {
@@ -94,10 +74,38 @@ export const servingReasons: Record<string, string> = {
     "Nội dung hoặc ngày hiệu lực khác nguồn dựng đồ thị. Kiểm tra và nhập lại đúng nguồn.",
   SOURCE_NOT_EFFECTIVE:
     "Nguồn chưa có hiệu lực, đã hết hiệu lực hoặc đã bị thay thế; chưa đủ điều kiện trợ lý.",
-  CHAT_MODEL_REQUIRED:
-    "Chưa có mô hình trả lời đã kiểm tra. Lưu và kiểm tra tại Mô hình & khóa API rồi thử lại.",
-  CHAT_MODEL_NOT_APPLIED:
-    "Mô hình trả lời chưa áp dụng cho đồ thị này. Bấm Dùng cho trợ lý rồi xác nhận để dùng.",
+  EMBEDDING_MODEL_REQUIRED: "Chưa cấu hình model Embedding. Lưu model đã dùng để dựng đồ thị rồi bấm lại.",
+  RELEASE_MISMATCH: "Tên model Embedding khác lúc dựng đồ thị. Đổi về đúng model rồi bấm lại.",
+  EMBEDDING_VECTOR_SIZE_MISMATCH: "Số chiều Embedding hiện tại khác lúc dựng đồ thị. Đổi model Embedding rồi bấm lại.",
+  CONFIG_BUSY: "kag-builder đang dựng, nhập hoặc chuyển đồ thị. Chờ thao tác xong rồi bấm lại.",
+  CONFIG_CONFLICT: "Cấu hình model hoặc đồ thị vừa đổi. Bấm lại Dùng cho trợ lý.",
+  CONFIG_INVALID: "Tệp cấu hình model không hợp lệ. Kiểm tra cấu hình đã lưu của kag-api.",
+  CONFIG_STORAGE_UNAVAILABLE: "Không đọc hoặc ghi được cấu hình model. Kiểm tra quyền tệp và dung lượng lưu trữ.",
+  SCOPE_DENIED: "Tài khoản OpenSPG không sở hữu đồ thị. Đăng nhập bằng tài khoản chủ project.",
+  GRAPH_RUN_UNAVAILABLE: "Không còn phiên dựng của đồ thị. Chọn một đồ thị đã dựng hoặc nhập xong.",
+  GRAPH_CHANGED: "Dữ liệu đồ thị đã đổi sau khi dựng. Kiểm tra đồ thị trong Neo4j.",
+  GRAPH_CONNECTION_MISSING: "Project chưa trỏ đến Neo4j của hệ thống. Kiểm tra kết nối trong OpenSPG.",
+  GRAPH_IDENTITY_MISMATCH: "Project hiện trỏ đến cơ sở dữ liệu khác lúc dựng. Kiểm tra kết nối trong OpenSPG.",
+  GRAPH_TRANSPORT: "Không đọc được đồ thị từ Neo4j hoặc xác minh project OpenSPG. Kiểm tra hai dịch vụ rồi thử lại.",
+  OPENSPG_UNAVAILABLE: "OpenSPG không phản hồi. Kiểm tra openspg-server rồi thử lại.",
+  NEO4J_UNAVAILABLE: "Neo4j không phản hồi. Kiểm tra openspg-neo4j và kết nối của project.",
+  SOURCE_VALIDATION_FAILED: "Nguồn hoặc chỉ mục đồ thị khác bản đã dựng. Kiểm tra dữ liệu và chỉ mục Neo4j.",
+  SERVING_INTERRUPTED: "kag-builder bị dừng khi chuyển đồ thị. Kiểm tra dịch vụ rồi bấm lại.",
+  SERVING_STATUS_UNAVAILABLE: "kag-builder không ghi được trạng thái. Kiểm tra dung lượng và quyền ghi.",
+  SERVING_INTERNAL_ERROR: "kag-builder gặp lỗi khi chuẩn bị đồ thị. Kiểm tra log kag-builder.",
+  SERVING_RUNTIME_FAILED: "kag-api không nạp được đồ thị đã chọn. Kiểm tra log kag-api rồi bấm lại.",
+  NOT_READY: "Phiên chuyển đồ thị cũ chưa hoàn tất. Kiểm tra log kag-builder rồi bấm lại.",
+  INTEGRITY: "Tệp trạng thái chuyển đồ thị không hợp lệ. Kiểm tra log và vùng lưu trữ của kag-builder.",
+  EMBEDDING_AUTH_FAILED: "Nhà cung cấp Embedding từ chối khóa API. Kiểm tra khóa và quyền truy cập.",
+  EMBEDDING_MODEL_NOT_FOUND: "Nhà cung cấp không tìm thấy model Embedding. Kiểm tra tên model.",
+  EMBEDDING_RATE_LIMITED: "Nhà cung cấp Embedding giới hạn lượt gọi. Chờ rồi bấm lại.",
+  EMBEDDING_PROVIDER_ERROR: "Nhà cung cấp Embedding trả lỗi dịch vụ. Kiểm tra trạng thái nhà cung cấp rồi thử lại.",
+  EMBEDDING_INVALID_RESPONSE: "Nhà cung cấp trả phản hồi Embedding không hợp lệ. Kiểm tra địa chỉ kết nối và model.",
+  EMBEDDING_DIMENSION_MISMATCH: "Nhà cung cấp trả vector có số chiều không hợp lệ. Kiểm tra model Embedding.",
+  EMBEDDING_TIMEOUT: "Nhà cung cấp Embedding không phản hồi kịp. Kiểm tra kết nối rồi bấm lại.",
+  EMBEDDING_NETWORK_ERROR: "Không kết nối được nhà cung cấp Embedding. Kiểm tra địa chỉ và mạng.",
+  EMBEDDING_BLOCKED: "Địa chỉ Embedding bị chặn. Kiểm tra địa chỉ và quyền kết nối trong kag-api.",
+  EMBEDDING_PROXY_POLICY_UNVERIFIED: "Máy chủ trung gian Embedding chưa bảo đảm giới hạn lượt gọi. Kiểm tra cấu hình kết nối.",
 };
 export async function loadServing(signal?: AbortSignal): Promise<ServingCatalog> {
   const value = await api<ServingCatalog>("/admin/kag/serving", { signal, cache: "no-store" });
@@ -324,51 +332,21 @@ export async function exportBuilderPackage(
     ),
   );
 }
-export function changeServing(
-  action: "preview",
-  project_id: number,
-  run_id: string,
-): Promise<ServingPreview>;
-export function changeServing(
-  action: "activate",
-  project_id: number,
-  run_id: string,
-  preview_id: string,
-): Promise<ServingPreview | ServingOperation>;
 export async function changeServing(
-  action: "preview" | "activate",
   project_id: number,
   run_id: string,
-  preview_id?: string,
-): Promise<ServingPreview | ServingOperation> {
-  const raw = await api<ServingPreview | ServingOperation>(
-    `/admin/kag/serving/${action}`,
-    send("POST", { project_id, run_id, ...(action === "activate" ? { preview_id } : {}) }),
-  );
-  if ("contract_version" in raw && raw.contract_version === "builder-serving-operation-v1") {
-    const operation = validateServingOperation(raw);
-    if (
-      action !== "activate" ||
-      operation.project_id !== project_id ||
-      operation.run_id !== run_id ||
-      operation.state !== "PREPARING"
-    )
-      throw new ApiError("Thao tác không thuộc đồ thị đang chọn", 502);
-    return operation;
-  }
-  const value = raw as ServingPreview;
+): Promise<ServingOperation> {
+  const operation = validateServingOperation(await api<ServingOperation>(
+    "/admin/kag/serving/activate",
+    send("POST", { project_id, run_id }),
+  ));
   if (
-    value.project_id !== project_id ||
-    value.run_id !== run_id ||
-    !/^[0-9a-f]{64}$/.test(value.preview_id) ||
-    !Array.isArray(value.chat_blockers) ||
-    (action === "activate" && value.status !== "ACTIVE")
+    operation.project_id !== project_id ||
+    operation.run_id !== run_id ||
+    operation.state !== "PREPARING"
   )
-    throw new ApiError(
-      "Chưa xác nhận được kết quả; tải lại trạng thái trước khi thao tác tiếp",
-      502,
-    );
-  return value;
+    throw new ApiError("kag-builder trả trạng thái khác đồ thị đang chọn. Kiểm tra log kag-builder.", 502, "SERVING_TARGET_MISMATCH");
+  return operation;
 }
 
 export type KagCheck = {
@@ -2246,6 +2224,7 @@ const states = [
   "RELEASE_UNAVAILABLE",
 ];
 export function inspectionError(error: unknown) {
+  if (error instanceof ApiError && error.code) return error.message + " (" + error.code + ")";
   const status = error instanceof ApiError ? error.status : -1;
   if (status === 504 || (error instanceof Error && /\bQUERY_TIMEOUT\b/.test(error.message)))
     return "Chưa kiểm tra xong. Hãy thử lại; chưa có kết luận về đồ thị hoặc mô hình.";

@@ -34,7 +34,6 @@ import type {
   SelectionRequest,
   BuilderPackages,
   ServingCatalog,
-  ServingPreview,
   GraphRetrieval,
   GraphProject,
 } from "./kag-inspection";
@@ -86,9 +85,11 @@ type LibraryRun = ServingCatalog["runs"][number];
 export function GraphLibrary({
   searchOptions,
   serving: library,
+  embedding,
 }: {
   searchOptions: ReactNode;
   serving: ReturnType<typeof useInspection<ServingCatalog>>;
+  embedding?: { model: string; dimension?: number | null };
 }) {
   const [parameters, setParameters] = useSearchParams();
   const { notify } = useAdmin();
@@ -154,8 +155,7 @@ export function GraphLibrary({
     [sourceLoading, setSourceLoading] = useState(false);
   const [sourcePreparing, setSourcePreparing] = useState(false);
   const [waitSeconds, setWaitSeconds] = useState(0);
-  const [progress, setProgress] = useState(""),
-    [preview, setPreview] = useState<ServingPreview>();
+  const [progress, setProgress] = useState("");
   const [view, setView] = useState<LibraryRun>();
   const acting = useRef(false),
     choosing = useRef(0);
@@ -332,6 +332,21 @@ export function GraphLibrary({
       setBusy(false);
     }
   }
+  function servingIssue(code: string, run?: LibraryRun) {
+    if (["RELEASE_MISMATCH", "EMBEDDING_VECTOR_SIZE_MISMATCH"].includes(code) && run) {
+      const builtModel = run.model_identity.split("|").at(-1);
+      const currentModel = embedding
+        ? embedding.model + (embedding.dimension ? " (" + embedding.dimension + " chiều)" : "")
+        : "Embedding hiện tại";
+      const dimensionMismatch = code === "EMBEDDING_VECTOR_SIZE_MISMATCH" && !embedding?.dimension;
+      return "Đồ thị dựng bằng " + builtModel + " (" + run.dimension + " chiều), đang cấu hình " +
+        currentModel + ". " +
+        (dimensionMismatch ? "Số chiều trả về khác số chiều lúc dựng. " : "") +
+        "Đổi cấu hình Embedding về bản đã dùng để dựng đồ thị rồi bấm lại. (" + code + ")";
+    }
+    return (servingReasons[code] ?? "kag-builder trả mã lỗi chưa nhận diện. Kiểm tra log kag-builder.") +
+      " (" + code + ")";
+  }
   function openFlow(next: "build" | "import") {
     setMode(next);
     setProgress("");
@@ -480,7 +495,7 @@ export function GraphLibrary({
             .filter((code) => code !== "GRAPH_REQUIRED")
             .map((code) => (
               <p key={code}>
-                {servingReasons[code] ?? "Đồ thị chưa sẵn sàng. Mở Xem để kiểm tra."}
+                {servingIssue(code)}
               </p>
             ))}
           <details>
@@ -518,18 +533,19 @@ export function GraphLibrary({
         </div>
       )}
       {serving?.operation?.state === "PREPARING" && (
-        <p role="status">Đang chuẩn bị đồ thị cho trợ lý…</p>
+        <p role="status">{serving.operation.code === "EMBEDDING_CHECK"
+          ? "Đang kiểm tra Embedding (1 lượt gọi)…"
+          : "Đang chuẩn bị đồ thị cho trợ lý…"}</p>
       )}
       {serving?.operation && ["FAILED", "INTERRUPTED"].includes(serving.operation.state) && (
         <div role="alert">
           <p>
-            {(serving.operation.code && servingReasons[serving.operation.code]) ||
-              "Chưa dùng được đồ thị cho trợ lý. Tải lại trạng thái trước khi thử tiếp."}
+            {serving.operation.state === "INTERRUPTED" && serving.operation.code === "SERVING_RUNTIME_FAILED"
+              ? "kag-api đã dừng trong lúc nạp. Đồ thị trước vẫn được dùng. Kiểm tra RAM và log kag-api rồi thử lại. (SERVING_RUNTIME_FAILED)"
+              : servingIssue(serving.operation.code!, serving.runs.find(
+              (row) => row.project_id === serving.operation?.project_id && row.run_id === serving.operation?.run_id,
+            ))}
           </p>
-          <details>
-            <summary className="underline cursor-pointer">Chi tiết kỹ thuật</summary>
-            <pre>{serving.operation.code}</pre>
-          </details>
         </div>
       )}
       <div
@@ -616,14 +632,23 @@ export function GraphLibrary({
                         busy ||
                         !!libraryError ||
                         serving?.busy ||
-                        serving?.active?.database === row.database ||
                         (!!clearing && clearReport?.target.database === row.database)
                       }
-                      onClick={() =>
-                        void act(async () =>
-                          setPreview(await changeServing("preview", row.project_id, row.run_id)),
-                        )
-                      }
+                      onClick={() => void act(async () => {
+                        try {
+                          const operation = await changeServing(row.project_id, row.run_id);
+                          library.setValue((current) => current && { ...current, busy: true, operation });
+                          library.reload();
+                        } catch (failure) {
+                          if (!(failure instanceof ApiError)) {
+                            setError("WebApp không đọc được trạng thái chuyển đồ thị. Kiểm tra log backend.");
+                          } else if (failure.code && ["RELEASE_MISMATCH", "EMBEDDING_VECTOR_SIZE_MISMATCH"].includes(failure.code)) {
+                            setError(servingIssue(failure.code, row));
+                          } else {
+                            setError(failure.message + (failure.code ? " (" + failure.code + ")" : ""));
+                          }
+                        }
+                      })}
                     >
                       Dùng cho trợ lý
                     </Button>
@@ -967,72 +992,6 @@ export function GraphLibrary({
           )}
         </div>
       </Modal>
-      {preview && (
-        <Modal
-          open
-          title="Dùng đồ thị cho trợ lý"
-          onClose={() => {
-            if (!busy) setPreview(undefined);
-          }}
-          footer={
-            <>
-              <Button disabled={busy} onClick={() => setPreview(undefined)}>
-                Hủy
-              </Button>
-              <Button
-                variant="primary"
-                disabled={
-                  busy ||
-                  libraryLoading ||
-                  !serving ||
-                  !!libraryError ||
-                  serving.busy ||
-                  !preview.chat_ready
-                }
-                onClick={() =>
-                  void act(async () => {
-                    await changeServing(
-                      "activate",
-                      preview.project_id,
-                      preview.run_id,
-                      preview.preview_id,
-                    );
-                    library.reload();
-                    setPreview(undefined);
-                  })
-                }
-              >
-                Xác nhận dùng cho trợ lý
-              </Button>
-            </>
-          }
-        >
-          <div className="space-y-3 text-sm">
-            <p>
-              Chuyển từ {preview.previous?.project_name ?? "chưa chọn"} sang {preview.project_name}.
-            </p>
-            <p>
-              {preview.counts.nodes.toLocaleString("vi-VN")} nội dung ·{" "}
-              {preview.counts.edges.toLocaleString("vi-VN")} liên kết.
-            </p>
-            {preview.preparation_required && (
-              <p>Cần chuẩn bị lần đầu. Đồ thị sẽ được xác minh ở nền sau khi xác nhận.</p>
-            )}
-            {preview.chat_blockers.map((code) => (
-              <p key={code}>
-                {servingReasons[code] ?? "Chưa thể dùng đồ thị. Kiểm tra mô hình và dữ liệu."}
-              </p>
-            ))}
-            <details>
-              <summary className="underline cursor-pointer">Chi tiết kỹ thuật</summary>
-              <pre className="whitespace-pre-wrap break-all">
-                {JSON.stringify(preview, null, 2)}
-              </pre>
-            </details>
-            {(error || libraryError) && <p role="alert">{error || libraryError}</p>}
-          </div>
-        </Modal>
-      )}
       {view && (
         <Modal open title={view.project_name} onClose={closeView}>
           <div className="space-y-5">

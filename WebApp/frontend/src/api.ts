@@ -1,10 +1,12 @@
 export const tokenKey = "luatgt-access-token";
 export class ApiError extends Error {
   status: number;
-  constructor(message: string, status = 0) {
+  code?: string;
+  constructor(message: string, status = 0, code?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
   }
 }
 export async function apiResponse(path: string, init: RequestInit = {}): Promise<Response> {
@@ -18,6 +20,8 @@ export async function apiResponse(path: string, init: RequestInit = {}): Promise
     response = await fetch(`/api${path}`, { ...init, headers });
   } catch (error) {
     if (init.signal?.aborted) throw error;
+    if (path.startsWith("/admin/kag/"))
+      throw new ApiError("Không kết nối được WebApp. Kiểm tra kết nối tới máy chủ WebApp rồi thử lại.", 0, "WEBAPP_UNAVAILABLE");
     throw new ApiError("Không kết nối được máy chủ. Vui lòng kiểm tra dịch vụ và thử lại.");
   }
   if (response.status === 401 && !path.startsWith("/auth/login")) {
@@ -48,6 +52,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   try {
     data = text ? JSON.parse(text) : undefined;
   } catch {
+    if (path.startsWith("/admin/kag/") && [502, 504].includes(response.status))
+      throw new ApiError("Máy chủ WebApp không nhận được phản hồi từ backend. Kiểm tra dịch vụ backend rồi thử lại.", response.status, "WEBAPP_BACKEND_UNAVAILABLE");
     throw new ApiError("Máy chủ chưa khả dụng hoặc phản hồi không hợp lệ.", response.status);
   }
   if (!response.ok) {
@@ -57,6 +63,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
           ? "Thư điện tử hoặc mật khẩu không đúng."
           : `Yêu cầu thất bại (${response.status}).`),
       response.status,
+      (data as { code?: string })?.code,
     );
   }
   return data as T;

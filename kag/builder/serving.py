@@ -31,7 +31,7 @@ def validate_selection(value):
 def model_store():
     from kag.http_api.runtime import RuntimeSupervisor
     store=RuntimeSupervisor();store.load_llm_config(ServiceSecrets(),read_only=True)
-    if store._llm_error: raise ApiFailure('NOT_READY')
+    if store._llm_error: raise ApiFailure(store._llm_error)
     return store
 
 
@@ -49,8 +49,8 @@ def release_root(release_id):
     return root/release_id
 
 
-def validate_active_release(release):
-    selected=active_selection()
+def validate_active_release(release, *, selected=None):
+    if selected is None:selected=active_selection()
     if (type(release) is not a.ServingRelease or release.release_kind!='PRODUCTION' or selected is None
             or selected['release_id']!=release.release_id or selected['database_id']!=release.descriptor['database_id']
             or selected['database']!=release.descriptor['database'] or selected['namespace']!=release.schema_contract.namespace
@@ -60,9 +60,13 @@ def validate_active_release(release):
 
 def protect_active(reader,physical):
     try:
-        selected=active_selection()
-        if selected and (selected['database_id']==physical
-                or reader.protected_database_identity(selected['database'])==physical): raise RunBlocked('SCOPE')
+        from kag.http_api.runtime import LLM_CONFIG_PATH
+        if not LLM_CONFIG_PATH.exists() and not LLM_CONFIG_PATH.is_symlink():return
+        models=model_store()._llm_config or {}
+        pending=models.get('serving_pending')
+        for selected in (models.get('serving'),pending['selected'] if pending and pending['code'] is None else None):
+            if selected and (selected['database_id']==physical
+                    or reader.protected_database_identity(selected['database'])==physical):raise RunBlocked('SCOPE')
     except RunBlocked: raise
     except Exception: raise RunBlocked('SCOPE') from None
 
@@ -84,6 +88,8 @@ def deactivate(change,token):
             backend_proof=proof,backend_session=state['identity'])
         if graph_lock_status(lock.path)['state']!='FREE':raise RunBlocked('LOCK')
         store=model_store();models=store._llm_config;selected=(models or {}).get('serving')
+        pending=(models or {}).get('serving_pending')
+        if pending and pending['code'] is None:raise ApiFailure('CONFIG_BUSY')
         if selected and (selected['database_id']==proof.physical_database_id
                 or state['reader'].protected_database_identity(selected['database'])==proof.physical_database_id):
             updated=deepcopy(models);updated['revision']+=1;updated['serving']=None
@@ -122,7 +128,8 @@ def runs(token):
     from kag.builder.projects import read_projects
     catalog=read_projects(token)
     if catalog['state'] not in ('AVAILABLE','EMPTY'):raise ApiFailure(
-        'DELEGATION_DENIED' if catalog['state']=='DELEGATION_DENIED' else 'SCOPE_DENIED')
+        {'DELEGATION_DENIED':'DELEGATION_DENIED','UNAVAILABLE':'OPENSPG_UNAVAILABLE',
+         'NOT_CONFIGURED':'OPENSPG_UNAVAILABLE'}.get(catalog['state'],'SCOPE_DENIED'))
     owned={row['project_id']:row for row in catalog['projects']}
     rows=[]
     root=Path(os.environ.get('KAG_BUILDER_RUN_ROOT','/builder-runs'))
@@ -150,7 +157,7 @@ def _run_directory(run_id,project_id):
         if path.is_dir():
             receipt=_record(path)
             if receipt['identity']['project_id']==project_id:found.append((path,receipt))
-    if len(found)!=1:raise ApiFailure('NOT_READY')
+    if len(found)!=1:raise ApiFailure('GRAPH_RUN_UNAVAILABLE')
     return found[0]
 
 
@@ -203,34 +210,46 @@ def sources(project_id,run_id,token):
     except (sqlite3.DatabaseError,KeyError,TypeError,ValueError):a._invalid()
 
 
-def prepare(change,token,*,activate=False):
-    """Recheck preview under the existing physical GraphLock; commit models and graph together."""
-    from kag.builder.structure import target_state,inspect
-    from kag.http_api.provider_budget import provider_route
+def prepare(change,token,*,activate=False,on_embedding_check=None):
+    """Bind the verified run and configured models under the existing physical GraphLock."""
+    from datetime import datetime, timezone
+    from kag.builder.projects import selected_target
+    from kag.builder.structure import target_state
+    from kag.http_api.provider_budget import test_provider
     from kag.http_api.server import provider_test_policy
-    a._keys(change,('project_id','run_id',*(('preview_id',) if activate else ())))
+    a._keys(change,('project_id','run_id',*(('preview_id',) if activate and 'preview_id' in change else ())))
     if type(change['project_id']) is not int or not 1<=change['project_id']<=2147483647: a._invalid()
+    target=selected_target(change['project_id'],token,for_write=False)
     path,receipt=_run_directory(change['run_id'],change['project_id'])
-    with target_state(change['project_id'],token,for_write=False,check_structure=True,
-            dimension=receipt['identity']['dimension']) as state:
-        target=state['target'];proof=state['proof'];identity=receipt['identity']
+    identity=receipt['identity']
+    store=model_store();models=store._llm_config
+    if not models or not models['embedding']:raise ApiFailure('EMBEDDING_MODEL_REQUIRED')
+    pending=models.get('serving_pending')
+    if pending and pending['code'] is None:raise ApiFailure('CONFIG_BUSY')
+    embedding=models['embedding'];test=models['tested']['embedding']
+    if embedding['model']!=identity['model_identity'].rsplit('|',1)[-1]:
+        raise ApiFailure('RELEASE_MISMATCH')
+    if not test or test['status']!='PASS':
+        active=models['active']['embedding']
+        if active and active['config']==embedding:
+            test={**active['test'],'revision':models['role_revisions']['embedding']}
+        else:
+            if on_embedding_check:on_embedding_check()
+            test=test_provider(embedding,'embedding',provider_test_policy())
+            if test['status']!='PASS':raise ApiFailure('EMBEDDING_'+test['code'])
+            test.update(revision=models['role_revisions']['embedding'],
+                        tested_at=datetime.now(timezone.utc).replace(microsecond=0).isoformat())
+    if test['dimension']!=identity['dimension']:raise ApiFailure('EMBEDDING_VECTOR_SIZE_MISMATCH')
+    with target_state(change['project_id'],token,for_write=False,read_target=target) as state:
+        proof=state['proof']
         if (proof.physical_database_id!=identity['database_id'] or any(target[k]!=identity[k]
-                for k in ('project_id','project_name','database','namespace','endpoints'))): a._invalid()
+                for k in ('project_id','project_name','database','namespace','endpoints'))):
+            raise ApiFailure('GRAPH_IDENTITY_MISMATCH')
         lock=GraphLock(os.environ.get('KAG_BUILDER_LOCK_ROOT','/run/kag-locks'),proof.physical_database_id,
             dict(run_id='publish-'+path.name,scope='PRODUCTION',**{k:target[k] for k in ('project_id','namespace','database')}),
             backend_proof=proof,backend_session=state['identity'])
         lock.acquire()
         try:
-            report,_=inspect(state)
-            if report['code'] or not report['build_ready']:raise ApiFailure('NOT_READY')
-            store=model_store();models=store._llm_config
-            if not models or not models['embedding'] or not models['tested']['embedding'] or models['tested']['embedding']['status']!='PASS':
-                raise ApiFailure('NOT_READY')
-            embedding=models['embedding'];test=models['tested']['embedding']
-            if (embedding['base_url'].rstrip('/')+'|'+embedding['model']!=identity['model_identity']
-                    or test['dimension']!=identity['dimension'] or report['dimension']!=identity['dimension']):
-                raise ApiFailure('RELEASE_MISMATCH')
-            policy=provider_test_policy();provider_route(embedding,'embedding',policy)
             source_id='source-'+identity['c3']['plan_sha256']
             revision=models['revision'];previous=models.get('serving')
             source_hash='dataset-snapshot-v1'
@@ -239,17 +258,14 @@ def prepare(change,token,*,activate=False):
             counts=state['reader']._query('structure_counts')[0]
             verified=receipt['stages']['verify']
             expected=dict(nodes=verified['nodes']['total'],edges=verified['edges']['total'],vectors=verified['vectors']['nonempty'])
-            if counts!={key:expected[key] for key in ('nodes','edges')}:raise ApiFailure('RELEASE_MISMATCH')
+            if counts!={key:expected[key] for key in ('nodes','edges')}:raise ApiFailure('GRAPH_CHANGED')
             release=None
             if root.exists():
-                release=a.load_release(root,release_id);a._unchanged(release);a._backend(state['reader'],release)
+                release=_READ_RELEASE if _READ_RELEASE is not None and _READ_RELEASE.root==root else a.load_release(root,release_id)
+                a._unchanged(release);a._backend(state['reader'],release)
                 descriptor=release.descriptor
                 if (release.release_kind!='PRODUCTION' or descriptor['graph_fingerprint']!=verified['fingerprint']
                         or any(descriptor[key]!=identity[key] for key in ('run_id','model_identity','dimension','database_id','database','namespace'))):a._invalid()
-                with closing(sqlite3.connect((root/'expected.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
-                    sealed=dict(nodes=db.execute('SELECT count(*) FROM expected_nodes').fetchone()[0],
-                        edges=db.execute('SELECT count(*) FROM expected_edges').fetchone()[0])
-                if counts!=sealed:a._invalid()
             _,schema_identity=a.release_contract(identity['namespace'],production=True)
             blockers=chat_blockers(release) if release else []
             proposal=dict(release_id=release_id,schema_contract=schema_identity.__dict__,source_snapshot_id=source_id,
@@ -257,18 +273,14 @@ def prepare(change,token,*,activate=False):
                 server_id=identity['backend_identity']['runtime_identity'][0],database=target['database'],namespace=target['namespace'],
                 counts=expected,model_identity=identity['model_identity'],dimension=identity['dimension'],run_id=path.name,
                 partial='selection' in identity['input_hashes'],source_mode='dataset-snapshot-v1',chat_blockers=blockers)
-            chat=models['chat'];chat_test=models['tested']['chat']
-            chat_ready=bool(chat and chat_test and chat_test['status']=='PASS')
-            if chat_ready:provider_route(chat,'chat',policy)
-            if not chat_ready:blockers.append('CHAT_MODEL_REQUIRED')
+            chat=models['chat']
             proposal.update(project_id=target['project_id'],project_name=target['project_name'],
                 embedding={k:embedding[k] for k in ('provider','base_url','model')},
                 chat={k:chat[k] for k in ('provider','base_url','model')} if chat else None,
                 previous=previous,model_revision=revision,chat_ready=not blockers)
-            preview_id=a._sha(a.canonical_json(dict(proposal,schema=report)).encode())
-            proposal['preview_id']=preview_id
+            # Keep the existing selection field for readers of saved selections.
+            proposal['preview_id']=release_id.removeprefix('builder-')
             if not activate:return dict(proposal,preparation_required=release is None)
-            if change['preview_id']!=preview_id:raise ApiFailure('CONFIG_CONFLICT')
             lock.assert_owned(proof.physical_database_id);state['identity'].validate(proof)
             if active_selection()!=previous or model_store()._llm_config['revision']!=revision:raise ApiFailure('CONFIG_CONFLICT')
             root.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -279,13 +291,9 @@ def prepare(change,token,*,activate=False):
                 if active_selection()!=previous or model_store()._llm_config['revision']!=revision:raise ApiFailure('CONFIG_CONFLICT')
             selected=dict(release_id=release_id,project_id=target['project_id'],project_name=target['project_name'],
                 database=target['database'],database_id=proof.physical_database_id,namespace=target['namespace'],
-                run_id=path.name,preview_id=preview_id)
-            updated=deepcopy(models);updated['revision']+=1;updated['serving']=selected
-            for role in ('embedding','chat'):
-                updated['active'][role]=(dict(revision=models['role_revisions'][role],config=models[role],test=models['tested'][role])
-                    if role=='embedding' or chat_ready else None)
-                updated['blocked'][role]=None
-            store._persist_llm(updated)
+                run_id=path.name,preview_id=proposal['preview_id'])
+            store._persist_llm(dict(models,revision=revision+1,
+                serving_pending=dict(selected=selected,embedding_test=test,code=None)))
             return dict(proposal,status='ACTIVE',active=selected)
         finally:lock.release()
 

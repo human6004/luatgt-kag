@@ -1,6 +1,6 @@
 # WebApp LuậtGT
 
-React cung cấp giao diện USER/ADMIN; Spring Boot quản lý nghiệp vụ, dùng MySQL, Redis, MinIO và gọi KAG Python.
+React cung cấp giao diện USER, ADMIN và POLICE. Spring Boot quản lý nghiệp vụ qua MySQL, Redis, MinIO và gọi KAG Python.
 
 - [INSTALL](../docs/INSTALL.md): cài và đăng nhập.
 - [USER-GUIDE](../docs/USER-GUIDE.md): thao tác và giới hạn chức năng.
@@ -55,14 +55,14 @@ Mở [FE dev](http://127.0.0.1:5174); `/api` được proxy tới backend ở `1
 
 [`docs/250/`](docs/250/) và [`docs/600/`](docs/600/) giữ ngân hàng câu hỏi nháp (`questions-draft.json`), ZIP ảnh và metadata nguồn (`question-audit.json`, trường `archives`). Nhập không tự xuất bản; kiểm đáp án, điểm liệt, ảnh và nguồn trước khi duyệt. Nội dung xuất bản WebApp không tự đồng bộ graph KAG.
 
-Thi thật hạng B dùng server và đáp án đã duyệt; các giới hạn học/thi, chatbot và Builder nằm trong USER-GUIDE.
+Thi thử dùng câu đã xuất bản và quy tắc có hiệu lực theo bộ và hạng. Backend tạo đề, chấm điểm và lưu lịch sử. [Cách ôn và thi thử](../docs/USER-GUIDE.md#user--ôn-và-thi-thử)
 
 ## Nhập ngân hàng bằng script
 
 Lựa chọn thay cho nhập UI, sau khi stack đã chạy. Dùng credentials ADMIN hiện tại và chọn đúng installation trước khi nhập.
 
-1. Trong **Câu hỏi thi → Bộ câu hỏi & Quy tắc thi**, tạo **hai bộ riêng** cho ngân hàng 250 và 600 câu.
-2. Lấy UUID của từng bộ trên chính installation người nhận: mở Developer Tools của trình duyệt → Network, tải lại trang Câu hỏi thi, xem response của GET `/api/admin/questions/sets`. Đối chiếu `set_name`/`set_code` và chép `set_id` tương ứng. UUID có dạng chuẩn 8-4-4-4-12 ký tự hexadecimal, không gồm dấu ngoặc. **Hai bộ phải dùng hai UUID khác nhau**; không dùng UUID máy khác hoặc hardcode UUID vào script.
+1. Trong **Quản lý đề thi GPLX → Bộ câu hỏi**, tạo hai bộ riêng cho 250 và 600 câu.
+2. Mở **Developer Tools → Network**, tải lại trang và xem phản hồi `GET /api/admin/questions/sets`. Đối chiếu `set_name`/`set_code` rồi lấy hai `set_id` khác nhau từ hệ thống đang nhập.
 3. Từ root repository, đặt hai biến bằng UUID vừa lấy rồi chạy lần lượt:
 
 ```powershell
@@ -73,7 +73,7 @@ if ($set250Id -eq $set600Id) { throw 'Hai bộ phải dùng hai UUID khác nhau.
 ./WebApp/scripts/import-question-bank.ps1 -Set 600 -SetId $set600Id
 ```
 
-4. Kiểm tổng kết có đúng tiền tố bộ/UUID, số thêm/bỏ qua/cập nhật và ảnh đã ghép/chưa khớp. Với hai bộ mới trống, dự kiến thêm 250 và 600 câu, bỏ qua/cập nhật 0; ghép 125 và 318 ảnh, chưa khớp 0. Trong UI, lọc từng bộ và đối chiếu câu/ảnh, đặc biệt Q329/Q457 chỉ có ảnh ở bộ 600 theo gói hiện tại. Kiểm nguồn/đáp án/điểm liệt rồi mới duyệt xuất bản.
+4. Kiểm số câu và ảnh đã ghép. Hai bộ trống dự kiến nhận lần lượt 250 câu/125 ảnh và 600 câu/318 ảnh. Đối chiếu nguồn, đáp án và điểm liệt trước khi xuất bản.
 
 `-Set` chọn dữ liệu nguồn; `-SetId` chọn bộ đích. Script kiểm UUID/bộ tồn tại trước khi ghi, truyền cùng questionSetId cho câu hỏi và ZIP; backend tách ID theo bộ, giữ mã nguồn để ghép ảnh. Hai JSON và ZIP nguồn giữ nguyên.
 

@@ -48,7 +48,39 @@ _ERRORS = {
     'CONFIG_BUSY': (409, 'Runtime đang bận hoặc chưa an toàn để áp dụng. Hãy thử lại khi rảnh.', None),
     'CONFIG_STORAGE_UNAVAILABLE': (503, 'Không đọc hoặc ghi được cấu hình đã lưu.', None),
     'CONFIG_INVALID': (503, 'Cấu hình đã lưu không hợp lệ. Cần kiểm tra phía triển khai.', None),
+    'GRAPH_RUN_UNAVAILABLE': (404, 'Không còn phiên dựng của đồ thị. Chọn một đồ thị đã dựng hoặc nhập xong.', None),
+    'GRAPH_CHANGED': (409, 'Dữ liệu đồ thị đã đổi sau khi dựng. Kiểm tra đồ thị trong Neo4j.', None),
+    'GRAPH_CONNECTION_MISSING': (409, 'Project chưa trỏ đến Neo4j của hệ thống. Kiểm tra kết nối trong OpenSPG.', None),
+    'GRAPH_IDENTITY_MISMATCH': (409, 'Project hiện trỏ đến cơ sở dữ liệu khác lúc dựng. Kiểm tra kết nối trong OpenSPG.', None),
+    'OPENSPG_UNAVAILABLE': (503, 'OpenSPG không phản hồi. Kiểm tra dịch vụ openspg-server rồi thử lại.', None),
+    'NEO4J_UNAVAILABLE': (503, 'Neo4j không phản hồi. Kiểm tra dịch vụ openspg-neo4j và kết nối của project.', None),
+    'BUILDER_UNAVAILABLE': (503, 'Không kết nối được kag-builder. Kiểm tra dịch vụ dựng đồ thị rồi thử lại.', None),
+    'BUILDER_TIMEOUT': (504, 'kag-builder không phản hồi kịp. Kiểm tra dịch vụ dựng đồ thị rồi thử lại.', None),
+    'GRAPH_TRANSPORT': (503, 'Không đọc được đồ thị từ Neo4j hoặc không xác minh được project OpenSPG. Kiểm tra hai dịch vụ rồi thử lại.', None),
+    'SERVING_INTERRUPTED': (503, 'kag-builder bị dừng khi đang chuyển đồ thị. Kiểm tra dịch vụ rồi bấm lại.', None),
+    'SERVING_STATUS_UNAVAILABLE': (503, 'kag-builder không lưu được trạng thái chuyển đồ thị. Kiểm tra dung lượng và quyền ghi.', None),
+    'SERVING_INTERNAL_ERROR': (500, 'kag-builder gặp lỗi khi chuẩn bị đồ thị. Kiểm tra log kag-builder theo mã lỗi hiển thị.', None),
+    'SERVING_RUNTIME_FAILED': (503, 'kag-api không nạp được đồ thị đã chọn. Kiểm tra log kag-api rồi bấm lại.', None),
+    'SERVING_MODEL_TEST_BUSY': (409, 'kag-api đang kiểm tra model. Chờ kiểm tra xong rồi bấm lại.', None),
+    'EMBEDDING_MODEL_REQUIRED': (409, 'Chưa cấu hình model Embedding. Lưu model đã dùng để dựng đồ thị rồi bấm lại.', None),
+    'EMBEDDING_VECTOR_SIZE_MISMATCH': (409, 'Số chiều Embedding hiện tại khác lúc dựng đồ thị. Đổi model Embedding rồi bấm lại.', None),
+    'CHAT_MODEL_REQUIRED': (503, 'Chưa cấu hình model trả lời. Nhờ quản trị viên lưu model và khóa API.', None),
 }
+
+for _role, _label in (('EMBEDDING','Embedding'),('CHAT','trả lời')):
+    for _code, _message in {
+        'BLOCKED': 'Địa chỉ kết nối bị chặn. Kiểm tra địa chỉ và quyền kết nối.',
+        'PROXY_POLICY_UNVERIFIED': 'Máy chủ trung gian chưa có giới hạn gọi được xác nhận. Kiểm tra cấu hình kết nối.',
+        'AUTH_FAILED': 'Nhà cung cấp từ chối khóa API. Kiểm tra khóa và quyền truy cập.',
+        'MODEL_NOT_FOUND': 'Nhà cung cấp không tìm thấy model. Kiểm tra tên model.',
+        'RATE_LIMITED': 'Nhà cung cấp giới hạn lượt gọi. Chờ rồi bấm lại.',
+        'PROVIDER_ERROR': 'Nhà cung cấp trả lỗi dịch vụ. Kiểm tra trạng thái nhà cung cấp rồi thử lại.',
+        'INVALID_RESPONSE': 'Nhà cung cấp trả dữ liệu không hợp lệ. Kiểm tra địa chỉ kết nối và model.',
+        'DIMENSION_MISMATCH': 'Nhà cung cấp trả vector có số chiều không hợp lệ. Kiểm tra model Embedding.',
+        'TIMEOUT': 'Nhà cung cấp không phản hồi kịp. Kiểm tra kết nối rồi thử lại.',
+        'NETWORK_ERROR': 'Không kết nối được nhà cung cấp. Kiểm tra địa chỉ và mạng.',
+    }.items():
+        _ERRORS[f'{_role}_{_code}'] = (502, f'Model {_label}. {_message}', None)
 
 
 class ApiFailure(Exception):

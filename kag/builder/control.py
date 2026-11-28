@@ -13,11 +13,12 @@ import re
 import sqlite3
 import tempfile
 import threading
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from kag.backend_identity import BackendIdentityTransportError
+from kag.backend_identity import BackendIdentityError, BackendIdentityTransportError
 from kag.builder.production_scope import (ProductionSettings, _input_version, _spec_hash,
     validate_source_manifest, selection_limit, selection_summary, select_bounded_sources)
 from kag.http_api.contract import ApiFailure
@@ -805,13 +806,16 @@ def create_app(*, control=None, token=None, state_dir=None):
                     or saved['state'] not in ('NOT_RUN','PREPARING','COMPLETE','FAILED','INTERRUPTED')):raise ValueError
             serving_result=saved
             if serving_result['state']=='PREPARING':
-                serving_result=dict(serving_result,state='INTERRUPTED',code='NOT_READY')
+                serving_result=dict(serving_result,state='INTERRUPTED',code='SERVING_INTERRUPTED')
                 atomic_json(serving_path,serving_result)
         except (OSError,ValueError,TypeError):serving_result.update(state='FAILED',code='INTEGRITY')
 
     def store_serving(value):
         nonlocal serving_result
-        if serving_path:atomic_json(serving_path,value)
+        try:
+            if serving_path:atomic_json(serving_path,value)
+        except OSError:
+            raise ApiFailure('SERVING_STATUS_UNAVAILABLE') from None
         serving_result=value
 
     @app.get('/v1/serving')
@@ -839,22 +843,51 @@ def create_app(*, control=None, token=None, state_dir=None):
         try:
             body=json.loads(await bounded_body(request,limit=32*1024*1024 if action!='read' else 256*1024))
             if action=='activate':
-                if (type(body) is not dict or set(body)!={'project_id','run_id','preview_id'}
+                if (type(body) is not dict or set(body) not in ({'project_id','run_id'},{'project_id','run_id','preview_id'})
                         or type(body['project_id']) is not int or not 1<=body['project_id']<=2147483647
                         or not isinstance(body['run_id'],str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',body['run_id'])
-                        or not isinstance(body['preview_id'],str) or not re.fullmatch('[0-9a-f]{64}',body['preview_id'])):raise ApiFailure('INVALID_REQUEST')
+                        or 'preview_id' in body and (not isinstance(body['preview_id'],str)
+                            or not re.fullmatch('[0-9a-f]{64}',body['preview_id']))):raise ApiFailure('INVALID_REQUEST')
                 if not structure_idle():raise ApiFailure('CONFIG_BUSY')
                 token=session_token(request)
                 store_serving(dict(serving_result,state='PREPARING',project_id=body['project_id'],run_id=body['run_id'],code=None,result=None))
+                loop=asyncio.get_running_loop()
+                def checking_embedding():
+                    store_serving(dict(serving_result,code='EMBEDDING_CHECK'))
                 async def activate():
-                    nonlocal serving_busy
+                    nonlocal serving_busy,serving_result
+                    started=time.monotonic()
                     try:
-                        result=await asyncio.to_thread(prepare,body,token,activate=True)
-                        store_serving(dict(serving_result,state='COMPLETE',result=result))
+                        result=await asyncio.to_thread(prepare,body,token,activate=True,
+                            on_embedding_check=lambda:loop.call_soon_threadsafe(checking_embedding))
+                        final=dict(serving_result,state='COMPLETE',code=None,result=result)
                     except Exception as error:
-                        code=error.code if isinstance(error,(ApiFailure,ProjectCatalogError,RunBlocked)) else 'NOT_READY'
-                        store_serving(dict(serving_result,state='FAILED',code=code))
-                    finally:serving_busy=False
+                        from kag.http_api.artifacts import ArtifactFailure
+                        if isinstance(error,ArtifactFailure) and error.code=='NOT_READY':
+                            code='SOURCE_VALIDATION_FAILED'
+                        elif isinstance(error,ApiFailure):code=error.code
+                        elif isinstance(error,ProjectCatalogError):
+                            code={'DELEGATION_DENIED':'DELEGATION_DENIED','UNAVAILABLE':'OPENSPG_UNAVAILABLE',
+                                  'NOT_CONFIGURED':'OPENSPG_UNAVAILABLE',
+                                  'CONNECTION_NOT_CONFIGURED':'GRAPH_CONNECTION_MISSING'}.get(error.code,'SCOPE_DENIED')
+                        elif isinstance(error,BackendIdentityTransportError):
+                            code={'OpenSPG':'OPENSPG_UNAVAILABLE','Neo4j':'NEO4J_UNAVAILABLE'}.get(error.dependency,'GRAPH_TRANSPORT')
+                        elif isinstance(error,BackendIdentityError):code='GRAPH_IDENTITY_MISMATCH'
+                        elif isinstance(error,RunBlocked):
+                            code={'LOCK':'CONFIG_BUSY','SCOPE':'SCOPE_DENIED','TRANSPORT':'NEO4J_UNAVAILABLE',
+                                  'INTEGRITY':'SOURCE_VALIDATION_FAILED'}.get(error.code,'SERVING_INTERNAL_ERROR')
+                        elif type(error) is RuntimeError and str(error)==MESSAGES['TRANSPORT']:code='NEO4J_UNAVAILABLE'
+                        else:code='SERVING_INTERNAL_ERROR'
+                        final=dict(serving_result,state='FAILED',code=code)
+                    try:
+                        store_serving(final)
+                    except ApiFailure:
+                        serving_result=final
+                        print('KAG_SERVING code=SERVING_STATUS_UNAVAILABLE',flush=True)
+                    finally:
+                        serving_busy=False
+                        print('KAG_SERVING project='+str(body['project_id'])+' state='+serving_result['state']+
+                              ' code='+str(serving_result['code'])+' elapsed_ms='+str(round((time.monotonic()-started)*1000)),flush=True)
                 source_task=asyncio.create_task(activate())
                 return JSONResponse(copy.deepcopy(serving_result),status_code=202)
             value=(await asyncio.to_thread(trial,body,session_token(request)) if action=='trial' else

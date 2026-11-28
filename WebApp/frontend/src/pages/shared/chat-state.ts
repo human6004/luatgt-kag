@@ -81,6 +81,21 @@ export function chatStateLabel(state: string) {
   return labels[state] ?? "Chưa xác định";
 }
 
+const chatModelIssues: Record<string, string> = {
+  CHAT_MODEL_REQUIRED: "Chưa cấu hình model trả lời. Nhờ quản trị viên lưu model và khóa API.",
+  CHAT_BLOCKED: "Địa chỉ model trả lời bị chặn. Nhờ quản trị viên kiểm tra địa chỉ và quyền kết nối.",
+  CHAT_PROXY_POLICY_UNVERIFIED: "Proxy của model trả lời chưa có giới hạn lượt gọi phù hợp. Nhờ quản trị viên kiểm tra cấu hình.",
+  CHAT_AUTH_FAILED: "Nhà cung cấp model trả lời từ chối khóa API. Nhờ quản trị viên kiểm tra khóa.",
+  CHAT_MODEL_NOT_FOUND: "Nhà cung cấp không tìm thấy model trả lời. Nhờ quản trị viên kiểm tra tên model.",
+  CHAT_RATE_LIMITED: "Nhà cung cấp model trả lời giới hạn lượt gọi. Chờ rồi thử lại.",
+  CHAT_PROVIDER_ERROR: "Dịch vụ model trả lời gặp lỗi. Kiểm tra nhà cung cấp rồi thử lại.",
+  CHAT_NETWORK_ERROR: "Không kết nối được dịch vụ model trả lời. Kiểm tra địa chỉ hoặc proxy rồi thử lại.",
+  CHAT_TIMEOUT: "Dịch vụ model trả lời không phản hồi kịp. Kiểm tra kết nối rồi thử lại.",
+  EMBEDDING_PROVIDER_ERROR: "Dịch vụ Embedding gặp lỗi khi tìm nguồn. Kiểm tra nhà cung cấp rồi thử lại.",
+  EMBEDDING_BLOCKED: "Địa chỉ Embedding bị chặn. Nhờ quản trị viên kiểm tra quyền kết nối.",
+  EMBEDDING_PROXY_UNVERIFIED: "Proxy Embedding chưa có giới hạn lượt gọi phù hợp. Nhờ quản trị viên kiểm tra cấu hình.",
+};
+
 export function chatView(row: ChatRecord) {
   const empty = { answer: "", citations: [] as Citation[] };
   if (row.state === "CLARIFY")
@@ -101,7 +116,7 @@ export function chatView(row: ChatRecord) {
               : "Hiện tôi chưa tìm được đủ căn cứ pháp lý được xác minh để trả lời chính xác câu hỏi này.",
       ...empty,
     };
-  if (row.state === "UNAVAILABLE") return { status: unavailableMessage, ...empty };
+  if (row.state === "UNAVAILABLE") return { status: chatModelIssues[row.reason ?? ""] ?? unavailableMessage, ...empty };
   if (row.state === "CANCELLED") return { status: "Đã dừng trả lời", ...empty };
   if (row.state === "PROCESSING") return { status: "Đang trả lời…", ...empty };
   if (
@@ -329,7 +344,7 @@ export function createChat() {
                     : row.state === "CANCELLED"
                       ? "cancelled"
                       : "unavailable",
-            requestError: row.state === "UNAVAILABLE" ? unavailableMessage : "",
+            requestError: row.state === "UNAVAILABLE" ? view.status : "",
           }),
     });
   }

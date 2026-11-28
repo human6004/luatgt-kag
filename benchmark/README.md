@@ -16,6 +16,8 @@ cũ được giữ nguyên. Phần dưới mô tả framework KAG native riêng,
 
 Implementation: [`kag/evaluation/`](../kag/evaluation/). Inputs/output thực chạy nằm ngoài repo. Đánh giá không phải bước startup.
 
+Trong WebApp, ADMIN mở **Đánh giá chất lượng → Chạy đánh giá**, chọn bộ câu hỏi, đồ thị đã đạt, chế độ và số câu. G1 đo truy xuất và cần mô hình biểu diễn vectơ tương thích. G2 đo trả lời và cần thêm mô hình trả lời đang áp dụng. Lượt chạy có thể tính phí và giữ khóa đồ thị đến khi kết thúc. Có thể nhập và xuất bộ câu hỏi ở dạng JSON.
+
 ## Dataset
 
 - `PROVISIONAL`: phát triển, giữ nhãn thiếu/chưa chắc.

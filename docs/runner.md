@@ -1,10 +1,10 @@
 # Dựng đồ thị bằng Builder
 
-Dành cho quản trị viên tự tạo nơi lưu graph, chọn dữ liệu và dựng đồ thị trên WebApp. Mở **Chatbot → Đồ thị** tại `/admin/chatbot`.
+Dành cho quản trị viên tự tạo nơi lưu graph, chọn dữ liệu và dựng đồ thị trên WebApp. Mở **Trợ lý → Đồ thị** tại `/admin/chatbot`.
 
 Builder dùng bộ dữ liệu nguồn (corpus) và cấu trúc dữ liệu (schema) đi kèm phiên bản ứng dụng; chưa hỗ trợ tải bộ nguồn tùy ý hoặc tự trích xuất tri thức từ văn bản trên UI.
 
-Build thành công chưa tự đưa graph vào Chat. Mở **Chatbot → Đồ thị**, chọn dòng của graph, thử truy xuất nếu muốn rồi **Dùng cho Chat** và xác nhận. Chat cần model tương thích và snapshot nguồn đi cùng graph, không cần nhập lại corpus vào WebApp. Xem [chọn graph phục vụ](#chọn-graph-phục-vụ-truy-xuấtchat).
+Build thành công chưa tự đưa graph vào Chat. Mở **Trợ lý → Đồ thị**, chọn dòng của graph, thử truy xuất nếu muốn rồi **Dùng cho trợ lý** và xác nhận. Chat cần model tương thích và snapshot nguồn đi cùng graph, không cần nhập lại corpus vào WebApp. Xem [chọn graph phục vụ](#chọn-graph-phục-vụ-truy-xuấtchat).
 
 ## Chuẩn bị
 
@@ -21,7 +21,7 @@ Bộ nguồn ngày 22/10/2026 có 907 bản ghi biển báo, giữ các ID từ 
 
 Schema mới thêm metadata biển báo và đổi schema/contract hash. Code mới chưa đọc được release được seal bằng schema cũ; giữ image cũ cho graph/Chat hiện có. Không chuẩn bị schema mới trên project có dữ liệu cũ và không tự kích hoạt release mới.
 
-Để chuyển: dùng phiên bản mới trong stack riêng, tạo project/database rỗng riêng, chuẩn bị cấu trúc rồi Build và kiểm đọc lại trên đích mới. Người vận hành tự quyết lúc dựng toàn bộ, cập nhật các image ứng dụng và chọn **Dùng cho Chat** sau khi kiểm source, model, retrieval và citation. Giữ image/volumes/release cũ để quay lại; không sửa snapshot cũ tại chỗ. Chỉ thay source hoặc tạo plan offline chưa nạp bộ dữ liệu mới vào graph cũ.
+Để chuyển: dùng phiên bản mới trong stack riêng, tạo project/database rỗng riêng, chuẩn bị cấu trúc rồi Build và kiểm đọc lại trên đích mới. Người vận hành tự quyết lúc dựng toàn bộ, cập nhật các image ứng dụng và chọn **Dùng cho trợ lý** sau khi kiểm source, model, retrieval và citation. Giữ image/volumes/release cũ để quay lại; không sửa snapshot cũ tại chỗ. Chỉ thay source hoặc tạo plan offline chưa nạp bộ dữ liệu mới vào graph cũ.
 
 ## Tạo project trong OpenSPG
 
@@ -64,7 +64,7 @@ Năm bước dưới mô tả thao tác trong một hộp thoại, không phải
 
 ### 1. Chuẩn bị model và mở hộp thoại
 
-Trong **Chatbot → Model & API key**, lưu và kiểm Embedding thành công trước khi Build. Builder dùng model đã kiểm; không cần áp dụng Embedding cho Chat trước. Kiểm kết nối và tạo vector có thể tính phí. Xem [hướng dẫn model](USER-GUIDE.md#cấu-hình-model).
+Trong **Trợ lý → Mô hình & khóa API**, lưu và kiểm Embedding thành công trước khi Build. Builder dùng model đã kiểm; không cần áp dụng Embedding cho Chat trước. Kiểm kết nối và tạo vector có thể tính phí. Xem [hướng dẫn model](USER-GUIDE.md#cấu-hình-model).
 
 Trong **Đồ thị**, bấm **+ Dựng đồ thị mới**. Hộp thoại **Dựng đồ thị mới** tự chuẩn bị nguồn và tính phạm vi. Đợi thống kê nội dung/liên kết/vector; đó là số dự kiến, chưa phải số đã ghi vào graph. Nếu nguồn lỗi, xử lý nguyên nhân rồi dùng **Tải lại dữ liệu** khi nút xuất hiện; không sửa corpus để bỏ qua kiểm tra.
 
@@ -86,7 +86,7 @@ Batch và hạn mức request lấy từ cấu hình Builder đang lưu; hộp t
 
 Đọc lại đích trống, phạm vi và chi phí rồi bấm **Xác nhận dựng**. Ứng dụng tự kiểm database trống, chuẩn bị cấu trúc, lưu cấu hình, kiểm sẵn sàng rồi bắt đầu dựng. Chuẩn bị cấu trúc có thể thay schema mặc định OpenSPG và tạo/tạo lại index trên đích rỗng; bước cấu trúc không gọi Embedding. Dữ liệu đã tồn tại, loại tùy chỉnh hoặc phụ thuộc chưa rõ bị chặn; không xóa mọi loại ngoài LuậtGT để vượt lỗi. Nhãn cũ có thể còn trong sidebar Neo4j do metadata lịch sử, không cần xóa label tokens.
 
-Sau khi bắt đầu, hộp thoại đóng; theo dõi dòng graph và tiến trình dưới bảng. Trang tự cập nhật khoảng ba giây một lần. Số đã xử lý/tổng chỉ hiện khi có số liệu, không có dự đoán thời gian toàn phiên. Tải lại hoặc rời trang không dừng Worker. Lỗi một phần/mất phản hồi: dùng **Tải lại danh sách**, đọc **Chi tiết kỹ thuật**, chờ xác định kết quả trước khi thử lại; không gửi Build lặp hoặc xóa khóa.
+Sau khi xác nhận, hộp thoại đóng và trang cập nhật tiến trình khi có tác vụ. Rời trang không dừng Worker. Nếu mất phản hồi hoặc lỗi giữa chừng, bấm **Tải lại danh sách** và đọc **Chi tiết kỹ thuật** trước khi thử lại.
 
 ### 5. Xem kết quả
 
@@ -104,7 +104,7 @@ Thay `roadlaw` bằng database của graph. Knowledge Model là cấu trúc; gra
 
 ## Nhập từ gói
 
-Tại **Chatbot → Đồ thị**, dùng **Xuất gói** trên dòng graph đã xác minh thuộc project của bạn. Chép ZIP từ thư mục được hiển thị sang thư mục `graph-packages` của máy nhận; không có upload/download ZIP qua trình duyệt.
+Tại **Trợ lý → Đồ thị**, dùng **Xuất gói** trên dòng graph đã xác minh thuộc project của bạn. Chép ZIP từ thư mục được hiển thị sang thư mục `graph-packages` của máy nhận; không có upload/download ZIP qua trình duyệt.
 
 Trên máy nhận, lưu/kiểm Embedding phù hợp rồi bấm **+ Nhập từ gói**. Trong hộp thoại **Nhập từ gói**, chọn **Đồ thị trống** và **Gói đồ thị**; dùng **Tải lại danh sách** sau khi chép ZIP. Đọc dấu tương thích và lý do lỗi. Phạm vi lấy từ gói, không chọn lại tỷ lệ. Gói phải khớp corpus, provider/model/dimension; không dùng gói không rõ nguồn.
 
@@ -112,11 +112,11 @@ Bấm **Xác nhận nhập** khi đã kiểm đích và phạm vi. Ứng dụng 
 
 ## Chọn graph phục vụ truy xuất/Chat
 
-1. Mở **Chatbot → Đồ thị**, bấm **Xem** ở đúng dòng graph. Xem graph khác không đổi graph phục vụ Chat.
+1. Mở **Trợ lý → Đồ thị**, bấm **Xem** ở đúng dòng graph. Xem graph khác không đổi graph phục vụ Chat.
 2. **Thử tìm kiếm** là tùy chọn: nhập **Câu hỏi thử**, chọn **Số kết quả nguồn** và **Tìm thêm nội dung liên quan** khi cần, rồi bấm **Thử truy xuất**. Request dùng graph đang xem, không chuyển Chat; có thể tính phí Embedding.
-3. Đóng màn xem, bấm **Dùng cho Chat** ở đúng dòng graph. Hộp thoại **Dùng đồ thị cho Chat** cho biết graph cũ/mới và điều kiện còn thiếu. Endpoint/model Embedding phải khớp phiên dựng; cùng số chiều chưa đủ.
-4. Thiếu model thì quay về **Model & API key**, lưu/kiểm Chat và Embedding rồi chọn lại graph. Nguồn thiếu/hỏng phải xử lý đúng snapshot/phiên, không nhập lại MySQL để vượt lỗi. **Dữ liệu nguồn KAG** không yêu cầu duyệt lại dataset.
-5. Bấm **Xác nhận dùng cho Chat** khi đủ điều kiện. Chuẩn bị/xác minh và đóng gói release (seal) chạy tự động nếu cần; không có nút seal riêng. Chờ graph được đánh dấu **Đang dùng cho Chat** và hết thông báo chưa sẵn sàng. Không bắt gửi câu thử hoặc chạy benchmark.
+3. Đóng màn xem, bấm **Dùng cho trợ lý** ở đúng dòng graph. Hộp thoại **Dùng đồ thị cho trợ lý** cho biết graph cũ/mới và điều kiện còn thiếu. Endpoint/model Embedding phải khớp phiên dựng; cùng số chiều chưa đủ.
+4. Thiếu model thì quay về **Mô hình & khóa API**, lưu/kiểm Chat và Embedding rồi chọn lại graph. Nguồn thiếu/hỏng phải xử lý đúng snapshot/phiên, không nhập lại MySQL để vượt lỗi. **Dữ liệu nguồn KAG** không yêu cầu duyệt lại dataset.
+5. Bấm **Xác nhận dùng cho trợ lý** khi đủ điều kiện. Chuẩn bị/xác minh và đóng gói release (seal) chạy tự động nếu cần; không có nút seal riêng. Chờ graph được đánh dấu **Đang dùng cho trợ lý** và hết thông báo chưa sẵn sàng. Không bắt gửi câu thử hoặc chạy benchmark.
 6. Mở trang hỏi luật tại `/chat` và đối chiếu trích dẫn. Trích dẫn lưu cùng câu trả lời, giữ nguồn cũ sau khi đổi graph.
 
 Project đang xem, đích Builder và graph phục vụ độc lập. Kích hoạt giữ lựa chọn qua restart; không chọn database đang phục vụ làm đích Build/xóa, kể cả qua project khác trỏ cùng database. Muốn quay lại graph cũ, chọn đúng graph và kiểm lại bằng cùng quy trình; không tự khôi phục dữ liệu graph cũ.

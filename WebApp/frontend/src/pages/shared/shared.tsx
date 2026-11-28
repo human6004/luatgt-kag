@@ -58,15 +58,17 @@ export function Notice({
   loading,
   empty = false,
   retry,
+  inline = false,
 }: {
   error?: string;
   loading?: boolean;
   empty?: boolean;
   retry?: () => void;
+  inline?: boolean;
 }) {
   return (
     <>
-      {loading && <LoadingIndicator />}
+      {loading && <LoadingIndicator inline={inline} />}
       {error && (
         <div role="alert" className="py-4 text-red-700">
           {error}

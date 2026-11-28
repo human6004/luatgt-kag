@@ -14,7 +14,7 @@ Builder lấy dimension từ model đã kiểm và đối chiếu index của pr
 
 ## Chuẩn bị cấu trúc trên UI
 
-Luồng thông thường là **Xem thay đổi → Chuẩn bị cấu trúc LuậtGT → Xác nhận chuẩn bị** tại Builder, theo [runner](runner.md#chọn-nơi-lưu-và-chuẩn-bị-cấu-trúc). Không yêu cầu người dùng sync schema bằng CLI hoặc tạo index thủ công.
+Trong **Trợ lý → Đồ thị**, Builder chuẩn bị schema và index trên đích rỗng sau khi bấm **Xác nhận dựng** hoặc **Xác nhận nhập**. [Các bước dựng đồ thị](runner.md#4-xác-nhận-và-theo-dõi)
 
 [`structure.py`](../kag/builder/structure.py) nhận diện schema mặc định OpenSPG từ định nghĩa thực, không chỉ tên. Trên database rỗng, preview liệt kê phần xóa/giữ/thêm và index bị tác động. Có dữ liệu, loại tùy chỉnh hoặc phụ thuộc chưa rõ thì chặn thay mặc định. Apply kiểm lại quyền, physical identity, schema/dữ liệu và GraphLock; sau đó đọc lại OpenSPG/Neo4j và trạng thái ONLINE của indexes.
 
@@ -52,7 +52,9 @@ Text luật giữ nguyên; `sourceRecord` chứa đường dẫn file tương đ
 
 `specific` có nội dung riêng cho mã; `family_shared` chỉ có quy định chung; `contextual` chỉ cung cấp ngữ cảnh; `unverified` chưa đủ căn cứ. Solver và bước xác minh citation chỉ dùng hàng mới có `verified_pdf`, đúng QCVN và đúng phạm vi câu hỏi. Câu hỏi nhóm dùng nguồn nhóm; mô tả chung không đủ để trả chi tiết riêng của biến thể. Retrieval neo theo mã/QCVN trong snapshot và theo `parent_sign_id` đã lưu, không tự đoán cha từ hậu tố.
 
-Master và nguồn gốc giữ trong [`signs_app.json`](../data/processed/signs/signs_app.json); Dữ liệu biển giữ metadata, locator PDF, mô tả hình, `image_path`, trạng thái và provenance ảnh trong file nguồn. Đường dẫn ảnh chính tương đối với repo, trỏ SVG trong `data/processed/signs/dataset_signs/` theo bảy nhóm. `signs.jsonl` sinh từ master bằng converter hiện có; thiếu SVG phù hợp để `image_path=null` và `image_status=missing`. `image_provenance` giữ nguồn hình, attribution/license và phạm vi ví dụ; ảnh xác minh đúng phiên bản không tự nâng `verificationStatus` pháp lý. `legal_description` là text dẫn xuất từ PDF có ghi cách chuẩn hóa và đoạn nguồn; `visual_description` hoặc SVG chưa được xác minh không trở thành quote pháp luật. WebApp giữ metadata khi nhập nội dung, nhưng ảnh thư viện dùng media PNG/JPEG được tải riêng. Xem [giới hạn dataset](../data/DATASHEET.md).
+`signs_app.json` giữ đoạn và vị trí trong PDF, mô tả, đường dẫn và nguồn gốc ảnh. Builder đọc `signs.jsonl` sinh từ danh mục này. Thiếu ảnh phù hợp thì `image_path=null` và `image_status=missing`. `legal_description` lấy từ PDF. Mô tả hình và SVG chỉ dùng để minh họa. [Danh mục nguồn](../data/processed/signs/signs_app.json) · [Thông tin dataset](../data/DATASHEET.md)
+
+WebApp dùng PNG/JPEG được tải lên hoặc SVG đi kèm cho QCVN 41:2024/BGTVT khi khớp mã. Người dùng chỉ nhận ảnh biển đã xuất bản, còn hiệu lực và có trạng thái ảnh `verified`.
 
 Release legacy thiếu bốn thuộc tính giữ ngữ nghĩa legacy, không tự gắn loại hoặc trạng thái đã xác minh. Thuộc tính optional không làm schema hash mới tương thích với release cũ: không apply schema này lên graph đang phục vụ; xem [chuyển phiên bản](runner.md#bộ-biển-báo-và-chuyển-phiên-bản).
 

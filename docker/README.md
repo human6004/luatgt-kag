@@ -21,7 +21,7 @@ docker compose ps -a
 docker compose logs --tail 100 backend frontend kag-api kag-builder
 ```
 
-Kết quả chỉ ra service chưa chạy/lỗi. Chọn service liên quan để xem log; che secrets trước khi chia sẻ. `/v1/health` chỉ kiểm API còn phản hồi; ADMIN đọc readiness ở Hạ tầng.
+Chọn service cần xem log và che secrets trước khi chia sẻ. `/v1/health` kiểm API còn phản hồi. ADMIN xem khả năng phục vụ tại **Kết nối & chẩn đoán**.
 
 **Bước 2 — Dừng:** nếu Builder đang chạy, bấm **Dừng** và chờ **Đã dừng an toàn** trước. Kết quả chưa rõ thì giữ khóa và xử lý theo [runner](../docs/runner.md#resume-trạng-thái-và-lock).
 
@@ -58,7 +58,7 @@ Mạng `private` chứa storage OpenSPG; `readbus` nối API/backend/broker; c�
 
 Browser dùng `bolt://127.0.0.1:7687` trực tiếp qua proxy. Ứng dụng trong Docker dùng `neo4j://openspg-neo4j:7687`, không dùng localhost của host. Listener HTTP/Bolt phải nhận kết nối trong mạng container; không mở thêm cổng hoặc đổi routing khi chưa xác định nguyên nhân lỗi.
 
-Link Browser mặc định mở database `neo4j`, không tự chọn graph Builder. Dùng **Mở Neo4j** từ kết quả Builder để chọn đúng database; hoặc chạy `SHOW DATABASES;` rồi `:use <database-của-bạn>`. [Kết quả Builder](../docs/runner.md#5-kết-quả) có truy vấn mẫu giới hạn 25 kết quả. Không tự nạp graph ví dụ của Browser.
+Neo4j Browser mở database mặc định. Chọn đúng database từ **Mở Neo4j** hoặc dùng `SHOW DATABASES;` rồi `:use <database-của-bạn>`. [Kết quả Builder và truy vấn mẫu](../docs/runner.md#5-xem-kết-quả)
 
 Tạo Knowledge Base và chuẩn bị cấu trúc theo [runner](../docs/runner.md#tạo-project-trong-openspg). Dùng cùng hostname cho OpenSPG/LuậtGT; ADMIN LuậtGT không thay quyền sở hữu project Private. Project và database là hai định danh khác nhau.
 
@@ -175,13 +175,13 @@ Giữ máy/backup cũ dừng ghi đến khi nghiệm thu bản phục hồi. N�
 
 Dành cho người vận hành đã chuẩn bị graph và nguồn, không phải bước bắt buộc để mở WebApp:
 
-Chat và Embedding dùng kết nối được lưu/kiểm/áp dụng riêng tại **Chatbot → Model & API key**. Phạm vi hiện hỗ trợ OpenAI-compatible: POST `<Base URL>/chat/completions` cho nội dung chữ và POST `<Base URL>/embeddings` cho vector. Base URL có thể mang prefix như `/v1`; không nhận query, fragment hay credentials trong URL. Public HTTPS phải nằm trong danh sách host cho phép; proxy HTTP riêng phải đăng ký đúng Base URL theo [chính sách provider](#provider-cho-openspg). Không cần EvelProxy, binary đã vá hoặc chức năng chuyển tài khoản của một proxy cụ thể.
+Chat và Embedding dùng kết nối được lưu/kiểm/áp dụng riêng tại **Trợ lý → Mô hình & khóa API**. Phạm vi hiện hỗ trợ OpenAI-compatible: POST `<Base URL>/chat/completions` cho nội dung chữ và POST `<Base URL>/embeddings` cho vector. Base URL có thể mang prefix như `/v1`; không nhận query, fragment hay credentials trong URL. Public HTTPS phải nằm trong danh sách host cho phép; proxy HTTP riêng phải đăng ký đúng Base URL theo [chính sách provider](#provider-cho-openspg). Không cần EvelProxy, binary đã vá hoặc chức năng chuyển tài khoản của một proxy cụ thể.
 
-Với graph Builder đã xác minh, dùng [luồng trên UI](../docs/runner.md#chọn-graph-phục-vụ-truy-xuấtchat): lưu/kiểm model, mở **Chatbot → Đồ thị**, chọn dòng graph, **Xem → Thử tìm kiếm** nếu muốn rồi **Dùng cho Chat**. Nhánh dataset đóng gói snapshot nguồn đã đọc/đối chiếu cùng graph, không cần publication MySQL. Lựa chọn lưu trong provider state; release bất biến nằm trong Builder state, API chỉ mount đọc. Worker giữ credentials Neo4j và chỉ cấp phép đọc cố định qua mạng private. Không cần chép graph, sửa `.env` hoặc đổi namespace mẫu mỗi lần chuyển project.
+Với graph Builder đã xác minh, dùng [luồng trên UI](../docs/runner.md#chọn-graph-phục-vụ-truy-xuấtchat): lưu/kiểm model, mở **Trợ lý → Đồ thị**, chọn dòng graph, **Xem → Thử tìm kiếm** nếu muốn rồi **Dùng cho trợ lý**. Nhánh dataset đóng gói snapshot nguồn đã đọc/đối chiếu cùng graph, không cần publication MySQL. Lựa chọn lưu trong provider state; release bất biến nằm trong Builder state, API chỉ mount đọc. Worker giữ credentials Neo4j và chỉ cấp phép đọc cố định qua mạng private. Không cần chép graph, sửa `.env` hoặc đổi namespace mẫu mỗi lần chuyển project.
 
-Graph PRODUCTION được kiểm đầy đủ khi xem trước/xác nhận **Dùng cho Chat**. Chat và readiness kiểm nhanh database online, identity, index và artifact release; citation vẫn đọc lại và đối chiếu nguồn. Không quét toàn graph khi startup, mỗi câu Chat hoặc mỗi lần kiểm sẵn sàng; không yêu cầu database chuyển sang read-only.
+Graph PRODUCTION được kiểm đầy đủ khi xem trước/xác nhận **Dùng cho trợ lý**. Chat và readiness kiểm nhanh database online, identity, index và artifact release; citation vẫn đọc lại và đối chiếu nguồn. Không quét toàn graph khi startup, mỗi câu Chat hoặc mỗi lần kiểm sẵn sàng; không yêu cầu database chuyển sang read-only.
 
-Graph đang phục vụ vẫn được chặn Build/xóa. Trước khi sửa graph ngoài Builder, dừng phục vụ `kag-api` và `kag-builder`; quản trị viên host/Neo4j phải tuân thủ ranh giới này. Sau bảo trì, xác nhận lại **Dùng cho Chat** để kiểm đầy đủ trước khi phục vụ. Kiểm identity/index không phát hiện mọi thay đổi nội dung do quản trị viên ghi trực tiếp. Chọn database khác vẫn qua UI.
+Graph đang phục vụ vẫn được chặn Build/xóa. Trước khi sửa graph ngoài Builder, dừng phục vụ `kag-api` và `kag-builder`; quản trị viên host/Neo4j phải tuân thủ ranh giới này. Sau bảo trì, xác nhận lại **Dùng cho trợ lý** để kiểm đầy đủ trước khi phục vụ. Kiểm identity/index không phát hiện mọi thay đổi nội dung do quản trị viên ghi trực tiếp. Chọn database khác vẫn qua UI.
 
 Các cấu hình startup dưới đây dành cho release SAMPLE đóng gói sẵn; không thay lựa chọn Builder đã kích hoạt trên UI:
 
@@ -195,9 +195,9 @@ Các cấu hình startup dưới đây dành cho release SAMPLE đóng gói sẵ
 
 Không sửa hash/identity để ép READY. Thiếu graph/provider/nguồn phù hợp thì query chưa khả dụng; healthcheck không thay readiness. Luồng và hợp đồng: [kiến trúc](../docs/architecture.md).
 
-Ngân sách Chat/kiểm kết nối/kiểm sẵn sàng/truy xuất dùng biến hiện có `KAG_QUERY_TIMEOUT_SECONDS` cho backend, API, Worker và gateway, nhận số nguyên 30–180 giây (mặc định 180). Thêm hoặc sửa biến này trong `.env`, rồi cập nhật `backend`, `kag-api`, `kag-builder`, `kag-ingress` theo UPDATE. API dành 5 giây cuối để trả kết quả qua backend; ví dụ cấu hình 180 cho tối đa 175 giây xử lý bên trong. Nginx chờ 190 giây, lớn hơn mọi giá trị được hỗ trợ. Mặc định này dành chỗ cho nhiều pha model cùng kiểm identity/index và citation trong một câu hỏi, không ép mỗi model về 25 giây. Hết ngân sách vẫn trả lỗi dịch vụ; tăng thời gian chờ không thay việc kiểm danh tính và nguồn.
+`KAG_QUERY_TIMEOUT_SECONDS` nhận số nguyên từ 30 đến 900 giây. `.env.example` đặt 180 giây, Compose dùng 600 giây khi biến trống hoặc chưa đặt. Chuẩn bị ngữ cảnh và trả lời chia sẻ hạn chót của backend. API chừa 5 giây để trả kết quả, Nginx đặt `proxy_read_timeout 910s`. Sau khi đổi biến trong `.env`, áp dụng lại cấu hình cho `backend`, `kag-api`, `kag-builder` và `kag-ingress`.
 
-SDK và gateway không tự retry/fallback; không tự gửi lại toàn câu hỏi. Một câu hỏi giữ giới hạn hiện có: tối đa 7 call Chat và 3 call Embedding, có thể dùng ít hơn hoặc không gọi model ở nhánh trích trực tiếp. Kết nối SDK tới gateway tối đa 2 giây (kiểm kết nối 3 giây); gateway nối endpoint tối đa 5 giây. Chờ phản hồi và đọc body cùng chịu deadline của câu hỏi. Timeout/retry nội bộ tại proxy/provider do người vận hành hệ thống đó quản lý, có thể cắt sớm hơn ngân sách LuậtGT; ứng dụng không bảo đảm hủy được việc tính phí của request đã gửi.
+Nhánh trích trực tiếp có thể lấy nguyên văn mà không gọi mô hình trả lời trong bước truy vấn. Luồng trả lời có thể gọi lại mô hình một lần khi JSON không đọc được, trong cùng hạn chót. Proxy hoặc nhà cung cấp có thể cắt sớm hơn và vẫn tính phí cho yêu cầu đã nhận.
 
 UI dùng kênh kết quả hiện có để nhận ID lượt hỏi sớm và gửi Dừng rõ ràng tới backend. Chỉ Dừng được server xác nhận mới lưu trạng thái đã dừng; mất kết nối được xử lý riêng. Backend ngắt HTTP xuống KAG, KAG dừng phát call mới và hủy I/O provider đang chờ khi transport hỗ trợ. Đáp án muộn không ghi đè lượt đã dừng.
 
@@ -231,9 +231,9 @@ Config sản phẩm lưu tại `/builder-state/configuration.json`; mỗi revisi
 
 ### Chia sẻ đồ thị
 
-Compose tạo `${KAG_STATE_DIR:-../luatgt-state}/graph-packages` bằng `create_host_path`, bind đọc/ghi tại `/graph-packages` **chỉ cho kag-builder**. Trên Linux host, bảo đảm UID/GID10001 của Worker được ghi thư mục này; Compose không tự đổi quyền host. Trong **Chatbot → Đồ thị**, bấm **Xuất gói** từ run PASS thuộc project đang sở hữu rồi chép file sang cùng thư mục trên máy nhận. Gói dùng ZIP64, chứa vector/provenance và manifest nguồn/phạm vi/model/chiều; không chứa endpoint, credential hoặc định danh database/project máy xuất. Tên ZIP dùng chữ/số ASCII, dấu chấm, gạch ngang hoặc gạch dưới; giữ tên do ứng dụng xuất để chọn được gói.
+Compose tạo `${KAG_STATE_DIR:-../luatgt-state}/graph-packages` bằng `create_host_path`, bind đọc/ghi tại `/graph-packages` **chỉ cho kag-builder**. Trên Linux host, bảo đảm UID/GID10001 của Worker được ghi thư mục này; Compose không tự đổi quyền host. Trong **Trợ lý → Đồ thị**, bấm **Xuất gói** từ run PASS thuộc project đang sở hữu rồi chép file sang cùng thư mục trên máy nhận. Gói dùng ZIP64, chứa vector/provenance và manifest nguồn/phạm vi/model/chiều; không chứa endpoint, credential hoặc định danh database/project máy xuất. Tên ZIP dùng chữ/số ASCII, dấu chấm, gạch ngang hoặc gạch dưới; giữ tên do ứng dụng xuất để chọn được gói.
 
-Máy nhận cần cùng corpus và Embedding provider/model/dimension. Bấm **+ Nhập từ gói** tại **Chatbot → Đồ thị**, chọn **Đồ thị trống** và **Gói đồ thị**; modal hiện lý do nếu gói không khớp. Phạm vi lấy từ gói. **Xác nhận nhập** tự chuẩn bị cấu trúc, nhập/chuyển đổi replay vào volume `kag-builder-state`, kiểm sẵn sàng rồi dựng trên đích trống. Giới hạn giải nén tính theo counts/dimension trong manifest, trần 32 GiB và vẫn đếm byte khi stream; cần đủ dung lượng state cho vector, checkpoint và bản chuyển đổi tạm. Replay không tạo provider client hoặc gọi Embedding; GraphLock, identity, PLAN/PROVENANCE/VECTORS, verify và Dùng cho Chat giữ nguyên. Không dump/load Neo4j và không tự chuyển Chat.
+Máy nhận cần cùng corpus và Embedding provider/model/dimension. Bấm **+ Nhập từ gói** tại **Trợ lý → Đồ thị**, chọn **Đồ thị trống** và **Gói đồ thị**; modal hiện lý do nếu gói không khớp. Phạm vi lấy từ gói. **Xác nhận nhập** tự chuẩn bị cấu trúc, nhập/chuyển đổi replay vào volume `kag-builder-state`, kiểm sẵn sàng rồi dựng trên đích trống. Giới hạn giải nén tính theo counts/dimension trong manifest, trần 32 GiB và vẫn đếm byte khi stream; cần đủ dung lượng state cho vector, checkpoint và bản chuyển đổi tạm. Replay không tạo provider client hoặc gọi Embedding; GraphLock, identity, PLAN/PROVENANCE/VECTORS, verify và Dùng cho trợ lý giữ nguyên. Không dump/load Neo4j và không tự chuyển Chat.
 
 Mặc định thiếu đích/model nên Builder chưa sẵn sàng và báo lý do; không lấy target thử thay thế. Đích cần identity vật lý, schema và bốn vector indexes phù hợp. Chọn phạm vi, dừng/tiếp tục, bỏ phiên và dựng lại theo runner; không dùng graph serving làm đích Build.
 
@@ -245,7 +245,7 @@ Mặc định thiếu đích/model nên Builder chưa sẵn sàng và báo lý d
 
 #### 1. Lấy và đối chiếu đúng ID
 
-1. Đăng nhập ADMIN LuậtGT và tài khoản sở hữu project OpenSPG, dùng cùng hostname. Tại **Chatbot → Đồ thị**, bấm **Xem → Chi tiết kỹ thuật** ở đúng dòng graph để đối chiếu project ID, namespace, database và physical database ID. Với phiên chưa có dòng graph đã dựng, đối chiếu project tại Configuration trong OpenSPG và database bằng bước 3 dưới đây. Không bấm xóa để lấy ID.
+1. Đăng nhập ADMIN LuậtGT và tài khoản sở hữu project OpenSPG, dùng cùng hostname. Tại **Trợ lý → Đồ thị**, bấm **Xem → Chi tiết kỹ thuật** ở đúng dòng graph để đối chiếu project ID, namespace, database và physical database ID. Với phiên chưa có dòng graph đã dựng, đối chiếu project tại Configuration trong OpenSPG và database bằng bước 3 dưới đây. Không bấm xóa để lấy ID.
 2. Mở **Configuration** của đúng project trong OpenSPG. Đối chiếu namespace, database và kết nối lưu graph. Với Compose mặc định, URI trong Docker là `neo4j://openspg-neo4j:7687`; [Neo4j Browser trên localhost](#truy-cập-quản-trị-openspg-và-neo4j) trỏ tới cùng service. Nếu deployment dùng nơi lưu khác, phải kết nối đúng nơi đó trước khi lấy ID.
 3. Trong Neo4j Browser, đăng nhập bằng tài khoản quản trị đã cấu hình. Chạy từng lệnh chỉ đọc sau:
 
@@ -275,7 +275,7 @@ Giá trị là một mảng JSON; `project_id` là số nguyên dương, `databa
 
 #### 3. Xem trước và xác nhận trên UI
 
-1. Quay lại **Chatbot → Đồ thị**, dùng **Tải lại danh sách**, đăng nhập lại OpenSPG nếu cần và đối chiếu đúng đích. Nếu phiên đang chạy, bấm **Dừng**, chờ **Đã dừng an toàn**. Không chấm dứt phiên chỉ để lấy ID.
+1. Quay lại **Trợ lý → Đồ thị**, dùng **Tải lại danh sách**, đăng nhập lại OpenSPG nếu cần và đối chiếu đúng đích. Nếu phiên đang chạy, bấm **Dừng**, chờ **Đã dừng an toàn**. Không chấm dứt phiên chỉ để lấy ID.
 2. Bấm **Xóa** ở đúng dòng graph, đọc hộp thoại **Xóa đồ thị**. Đối chiếu tên và số nội dung với đích/physical database đã cấp quyền; thông tin kỹ thuật lấy ở bước 1 phía trên, không còn màn preview riêng.
 3. Chỉ sau khi đồng ý tác động và có backup, bấm **Xác nhận xóa**. UI không yêu cầu gõ tên database; luồng xóa xử lý phiên đã dừng ở đích. Đợi kết quả đọc lại database rỗng; schema/index và lịch sử vẫn được giữ.
 

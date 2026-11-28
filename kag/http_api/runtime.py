@@ -314,7 +314,8 @@ def _require_configuration(settings, *, capability='query'):
         if capability=='retrieve-vector' or type(settings.dimension) is not int or not 1<=settings.dimension<=65536:
             raise ApiFailure('NOT_READY')
         fields=('release_id','source_snapshot_id','broker_url','broker_token','embedding_url','embedding_model','embedding_key')
-        if capability=='query':fields+=('chat_url','chat_model','chat_key')
+        if capability=='query' and any(not getattr(settings,name) for name in ('chat_url','chat_model','chat_key')):
+            raise ApiFailure('CHAT_MODEL_REQUIRED')
         if any(not isinstance(getattr(settings,name),str) or not getattr(settings,name).strip() for name in fields):
             raise ApiFailure('NOT_READY')
         if settings.broker_url!='http://openspg-server:8010' or settings.reader_username or settings.reader_password:
@@ -359,11 +360,11 @@ def _require_configuration(settings, *, capability='query'):
             raise ApiFailure('NOT_READY')
 
 
-def _require_operational_proof(settings, release, *, capability='query'):
+def _require_operational_proof(settings, release, *, capability='query', selected=None):
     if settings.production:
         from kag.builder.serving import validate_active_release
-        validate_active_release(release)
-        if (release.descriptor['model_identity']!=settings.embedding_url.rstrip('/')+'|'+settings.embedding_model
+        validate_active_release(release,selected=selected)
+        if (release.descriptor['model_identity'].rsplit('|',1)[-1]!=settings.embedding_model
                 or release.descriptor['dimension']!=settings.dimension):
             raise RuntimeFailure('RELEASE_MISMATCH')
         if capability=='query':
@@ -464,7 +465,9 @@ def _configure_production_model(settings,model,role,runtime):
     from .server import provider_test_policy
     policy=provider_test_policy()
     config=dict(provider='openai-compatible',base_url=getattr(settings,role+'_url'),model=getattr(settings,role+'_model'))
-    route=provider_route(config,role,policy)
+    try:route=provider_route(config,role,policy)
+    except BudgetError as error:
+        raise ApiFailure(role.upper()+'_'+error.code) from None
     if runtime.provider_budget is None:
         runtime.provider_temporary=tempfile.TemporaryDirectory(prefix='provider-')
         runtime.provider_budget=ProviderBudget(Path(runtime.provider_temporary.name)/'attempts.json',
@@ -485,7 +488,8 @@ def _configure_production_model(settings,model,role,runtime):
     if role=='chat':
         def check(response):
             response.read()
-            if response.is_success and response.json().get('model')!=settings.chat_response_model:
+            if (response.is_success and settings.chat_response_model
+                    and response.json().get('model')!=settings.chat_response_model):
                 raise BudgetError('PROVIDER_RESPONSE_MODEL_MISMATCH')
             if response.is_success:
                 from kag.legal_prompts import legal_trace
@@ -580,6 +584,7 @@ def _new_embedding(settings, runtime, *, timeout=TRANSPORT_SECONDS):
         except Exception as exc:
             print('SAMPLE_EMBEDDING_FAILURE '+json.dumps({'error_type':type(exc).__name__}),flush=True)
             runtime.budget.remaining()
+            if settings.production:raise ApiFailure('EMBEDDING_PROVIDER_ERROR') from None
             raise RuntimeFailure('PROVIDER_ERROR') from None
     return embed
 
@@ -781,6 +786,21 @@ async def run_query(runtime: RequestRuntime, question: str, as_of):
         import json
         print('SAMPLE_QUERY_FAILURE '+json.dumps(_query_failure_diagnostic(exc)),flush=True)
         runtime.budget.remaining()
+        bound=_CURRENT.get()
+        if bound and bound[0].production:
+            from openai import APIConnectionError, APITimeoutError
+            error=exc
+            for _ in range(5):
+                if isinstance(error,ApiFailure) and error.code.startswith(('CHAT_','EMBEDDING_')):
+                    raise error from None
+                if isinstance(error,APITimeoutError):raise ApiFailure('CHAT_TIMEOUT') from None
+                if isinstance(error,APIConnectionError):raise ApiFailure('CHAT_NETWORK_ERROR') from None
+                code={401:'AUTH_FAILED',403:'AUTH_FAILED',404:'MODEL_NOT_FOUND',429:'RATE_LIMITED'}.get(
+                    getattr(error,'status_code',None))
+                if code:raise ApiFailure('CHAT_'+code) from None
+                error=error.__cause__ or error.__context__
+                if error is None:break
+            raise ApiFailure('CHAT_PROVIDER_ERROR') from None
         raise RuntimeFailure('PROVIDER_ERROR') from None
     finally:
         if token is not None:
@@ -910,7 +930,8 @@ class RuntimeSupervisor:
         from .contract import llm_options
         legacy = {'revision', 'chat', 'embedding'}
         fields=legacy | {'role_revisions','tested','active','blocked'}
-        if (type(state) is not dict or set(state) not in (legacy, fields, fields|{'serving'})
+        if (type(state) is not dict or set(state) not in (legacy, fields, fields|{'serving'},
+                                                        fields|{'serving_pending'},fields|{'serving','serving_pending'})
                 or type(state['revision']) is not int or not 1 <= state['revision'] <= 2147483647):
             raise ApiFailure('INVALID_REQUEST')
         if set(state) == legacy:
@@ -919,6 +940,17 @@ class RuntimeSupervisor:
         if state.get('serving') is not None:
             from kag.builder.serving import validate_selection
             validate_selection(state['serving'])
+        if 'serving_pending' in state:
+            from kag.builder.serving import validate_selection
+            pending=state['serving_pending']
+            if (type(pending) is not dict or set(pending)!={'selected','embedding_test','code'}
+                    or pending['code'] not in (None,'SERVING_RUNTIME_FAILED','SERVING_RUNTIME_INTERRUPTED')):
+                raise ApiFailure('INVALID_REQUEST')
+            validate_selection(pending['selected'])
+            if pending['code'] is None:
+                self._validate_provider_test(pending['embedding_test'],state['role_revisions']['embedding'],'embedding')
+                if pending['embedding_test']['status']!='PASS':raise ApiFailure('INVALID_REQUEST')
+            elif pending['embedding_test'] is not None:raise ApiFailure('INVALID_REQUEST')
         for role in ('chat', 'embedding'):
             if state[role] is None:
                 continue
@@ -946,9 +978,10 @@ class RuntimeSupervisor:
                 active['config'] = llm_options(active['config'])
                 if 'api_key' not in active['config']:
                     raise ApiFailure('INVALID_REQUEST')
-                self._validate_provider_test(active['test'], active['revision'], role)
-                if active['test']['status'] != 'PASS':
-                    raise ApiFailure('INVALID_REQUEST')
+                if active['test'] is not None or role == 'embedding':
+                    self._validate_provider_test(active['test'], active['revision'], role)
+                    if active['test']['status'] != 'PASS':
+                        raise ApiFailure('INVALID_REQUEST')
                 configured.append(active['config'])
             if state['blocked'][role] is not None and state['blocked'][role] not in (
                     'TEST_REQUIRED','TEST_IN_PROGRESS','RELEASE_UNAVAILABLE','RELEASE_MISMATCH',
@@ -1126,10 +1159,10 @@ class RuntimeSupervisor:
                 config = item['config']
                 values.update({role+'_url':config['base_url'], role+'_model':config['model'], role+'_key':config['api_key']})
                 if role == 'chat':
-                    values['chat_response_model'] = item['test']['observed_model']
+                    values['chat_response_model'] = (item['test'] or {}).get('observed_model')
         return replace(settings, **values)
 
-    def restore_llm_runtime(self, settings, release, policy=None):
+    def restore_llm_runtime(self, settings, release, policy=None, *, selected=None):
         self._llm_base_settings = settings
         self._llm_bound, self._llm_runtime_error = {}, None
         if self._llm_error:
@@ -1143,12 +1176,12 @@ class RuntimeSupervisor:
         try:
             from .provider_budget import BudgetError, provider_route
             for role, item in active.items():
-                if item is not None:
+                if item is not None and not settings.production:
                     provider_route(item['config'], role, policy)
             candidate = self._active_settings(settings, active)
             capability = 'retrieve' if candidate.production else 'query' if active.get('chat') else 'retrieve'
             _require_configuration(candidate, capability=capability)
-            _require_operational_proof(candidate, release, capability=capability)
+            _require_operational_proof(candidate, release, capability=capability,selected=selected)
         except (ApiFailure, ArtifactFailure, RuntimeFailure, BudgetError, ValueError, TypeError, OSError):
             self._llm_runtime_error = 'ACTIVE_CONFIG_INVALID'
             return None

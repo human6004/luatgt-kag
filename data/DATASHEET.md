@@ -22,7 +22,7 @@ Units có thể mang `legal_metadata` với đúng ba trường: `source_role` (
 
 Những xung đột mã/caption trong nguồn như R.412/R.413, I.445c/I.447c, I.453c/IE.453c và P.103/P.103a được giữ trong record tương ứng. Không tự đính chính khi thiếu căn cứ. Nội dung nhóm W.211 và biến thể giữ đúng phiên bản 2019/2024.
 
-WebApp nhập nội dung vào bản nháp riêng; ảnh media PNG/JPEG được tải riêng. SVG dataset chỉ làm ảnh fallback cho QCVN 41:2019/2024 khi có tệp khớp chính xác mã biển; không tự nhập hoặc xuất bản dữ liệu. Thay dataset không thay graph hoặc release đang phục vụ.
+WebApp nhập nội dung biển báo vào bản nháp để kiểm duyệt. Khi hiển thị, WebApp dùng PNG/JPEG đã tải hoặc SVG đi kèm nếu đúng mã QCVN 41:2024/BGTVT. Đồ thị đang phục vụ giữ nguồn của release đã chọn. [Schema và ảnh biển báo](../docs/schema.md#nhóm-và-biến-thể-biển-báo)
 
 ## Chế tài và giới hạn pháp lý
 
