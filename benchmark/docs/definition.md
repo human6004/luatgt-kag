@@ -4,10 +4,10 @@
 
 Dataset mới phục vụ hai thực nghiệm: khả năng trả lời luật (C1–C7) và tính ổn định
 trước cách diễn đạt/ngữ cảnh. Mỗi dòng là một lượt người dùng. Đây là pilot,
-không phải benchmark pháp lý chính thức. CSV và JSON chứa cùng dữ liệu, đúng 13
+không phải benchmark pháp lý chính thức. CSV và JSON chứa cùng dữ liệu, đúng 12
 cột sau, cùng thứ tự. Các ô có kiểu JSON phải chứa JSON hợp lệ, không phải Python repr.
 
-## 13 cột
+## 12 cột
 
 | # | Tên | Kiểu / miền giá trị | Ý nghĩa | Ví dụ |
 |---|---|---|---|---|
@@ -19,11 +19,10 @@ cột sau, cùng thứ tự. Các ô có kiểu JSON phải chứa JSON hợp l�
 | 6 | `category` | Một trong `C1`…`C7` | Nhiệm vụ chính cần đánh giá | `C1` |
 | 7 | `question_attributes` | Object JSON có đúng 3 trường bên dưới | Đặc điểm cách diễn đạt, nội dung và quan hệ hội thoại; thay cho variation | Xem ví dụ dưới |
 | 8 | `reasoning_level` | `direct`, `single_step`, `multi_step` | Mức suy luận yêu cầu, không phải số bước nội bộ model thực hiện | `multi_step` |
-| 9 | `legal_reference_date` | Ngày `YYYY-MM-DD` | Mốc tham chiếu pháp luật cho đáp án chuẩn, không phải ngày ban hành | `2026-11-18` |
-| 10 | `expected_behavior` | `ANSWER`, `CLARIFY`, `ABSTAIN` | Trả lời, hỏi làm rõ, hoặc chưa đủ căn cứ | `ANSWER` |
-| 11 | `expected_answer` | Chuỗi không rỗng | Đáp án tham khảo, hoặc nội dung hỏi lại/từ chối; không yêu cầu trùng cách diễn đạt | `Người đi bộ được phép đi trên vỉa hè hoặc lề đường.` |
-| 12 | `required_facts` | Mảng JSON không rỗng gồm các chuỗi | Các ý bắt buộc, mỗi ý chấm riêng; với CLARIFY ghi thông tin cần làm rõ, ABSTAIN ghi giới hạn cần nêu | `["Không tự đưa ra con số khi thiếu căn cứ."]` |
-| 13 | `gold_evidence` | Mảng JSON các object căn cứ; ANSWER bắt buộc không rỗng | Nguồn đối chiếu cho gold; không khẳng định node/cạnh đã tồn tại trên graph phục vụ | Xem bên dưới |
+| 9 | `expected_behavior` | `ANSWER`, `CLARIFY`, `ABSTAIN` | Trả lời, hỏi làm rõ, hoặc chưa đủ căn cứ | `ANSWER` |
+| 10 | `expected_answer` | Chuỗi không rỗng | Đáp án tham khảo, hoặc nội dung hỏi lại/từ chối; không yêu cầu trùng cách diễn đạt | `Người đi bộ được phép đi trên vỉa hè hoặc lề đường.` |
+| 11 | `required_facts` | Mảng JSON không rỗng gồm các chuỗi | Các ý bắt buộc, mỗi ý chấm riêng; với CLARIFY ghi thông tin cần làm rõ, ABSTAIN ghi giới hạn cần nêu | `["Không tự đưa ra con số khi thiếu căn cứ."]` |
+| 12 | `gold_evidence` | Mảng JSON các object căn cứ; ANSWER bắt buộc không rỗng | Nguồn đối chiếu cho gold; không khẳng định node/cạnh đã tồn tại trên graph phục vụ | Xem bên dưới |
 
 ### Category: loại nhiệm vụ
 
@@ -113,7 +112,7 @@ Một phép so sánh trực tiếp các trường hợp trong cùng một quy t�
 `single_step`; không tự gán mọi câu C6 là `multi_step`. Phân biệt yêu cầu liên kết
 căn cứ để rút kết luận với việc chỉ có nhiều đoạn trích hoặc câu hỏi dài.
 
-Bộ 100 dòng phiên bản balanced-v2 đặt mục tiêu direct/single_step/multi_step là
+Bộ 100 dòng hiện tại đặt mục tiêu direct/single_step/multi_step là
 40/30/30. Đây là phân bố thiết kế thực nghiệm, không phải tỷ lệ tối ưu đã được
 chứng minh. Các nhóm cách diễn đạt dùng tình huống khác nhau, không phải bộ cặp
 đối chứng; chênh lệch điểm theo expression không cô lập ảnh hưởng của cách viết.
@@ -158,14 +157,52 @@ phiên bản corpus được chọn, cần kiểm lại nếu corpus thay đổi
 
 ### Ngày và multi-turn
 
-API WebApp đang dùng ngày hiện tại của Việt Nam, không nhận ngày tùy chọn.
-Runner không gửi `legal_reference_date` vào field API không tồn tại và không tự
-chèn ngày vào câu hỏi. Ngày khác ngày chạy được ghi `DATE_UNSUPPORTED`, không gọi
-model và không tính thành lỗi API. Muốn thực nghiệm lịch sử phải có đường phục vụ
-hỗ trợ phù hợp trước; không thay ngày dataset chỉ để ép câu cũ chạy được.
+Phiên bản `corpus-100-short-context-v4.1` giữ 100 lượt: 96 câu độc lập và 2 hội
+thoại, mỗi hội thoại 2 lượt. CHAT01 gồm Q010–Q011 kiểm tra hỏi tiếp về P.102;
+CHAT04 gồm Q061–Q062 kiểm tra đính chính từ P.130 sang P.131a. Không còn lượt 3
+hoặc lượt 4. Giữ phân bố category, reasoning và expression; hành vi mong đợi
+là ANSWER=95, CLARIFY=2, ABSTAIN=3.
+
+Các lượt nối dài Q012, Q055–Q060, Q063–Q064 được thay bằng câu độc lập về
+trọng tải toàn bộ/trục xe, chiều dài đoàn xe, hiệu lực biển tốc độ ban đêm,
+kết thúc lệnh cấm, đỗ ngày lẻ, người đi bộ, biển chưa xác định và dữ liệu trực tiếp.
+Q062 nêu rõ mã biển cần sửa, thay vì để tham chiếu mơ hồ.
+Q072 hỏi tên văn bản có trong corpus, thay câu hỏi cơ quan ban hành mà gold
+cũ chỉ dẫn tiêu đề. Q082 thiếu chủ đề vi phạm nên giữ CLARIFY; Q089 nêu đủ điều
+kiện xe ngược chiều/không có dải phân cách chống chói. Q083–Q088 yêu cầu quy
+tắc hoặc kết luận có điều kiện khi chưa đủ dữ kiện thực tế.
+
+Bản v4.1 thay riêng Q077 bằng tình huống không có biển P.128 nhưng bấm còi liên tục lúc 23 giờ trong khu đông dân cư; đối chiếu mô tả biển với khoản 2 Điều 21. Giữ C4, multi_step, noisy, false_premise và ANSWER. Lần thử riêng trả ANSWERED/mode=answer, dẫn cả hai nguồn nhưng còn thiếu khung giờ và kết luận tình huống; required_facts vẫn yêu cầu đầy đủ các ý này. Không dùng kết quả Q077 cũ để chấm câu mới.
+
+Quy tắc biên soạn bám luồng hiện có: `ChatService.java` đưa lịch sử thực tế sang
+`kag/http_api/runtime.py::chat_context`; câu phụ thuộc được viết lại, ưu tiên
+đính chính mới. Bước này chỉ hỏi lại khi chưa xác định được chủ đề từ cả câu
+hiện tại và lịch sử. `kag/legal_solver.py::_DIRECT_PROMPT` cho phép trả phần có
+căn cứ hoặc 2–4 trường hợp, hỏi lại nếu quá nhiều trường hợp, thiếu nguồn thì
+abstain. Vì vậy `underspecified` không mặc định đồng nghĩa với CLARIFY.
+
+Với Q083–Q088, ANSWER phải nêu đúng điều kiện/quy tắc và giới hạn kết luận như
+`required_facts`; không được đoán chiều cao, khoảng cách, mục đích, trị số biển
+hoặc quan hệ ưu tiên. Chỉ liệt kê nguồn rồi hỏi chung chung theo mode `related`
+có thể được API gắn ANSWERED, nhưng vẫn không đạt Task Success nếu thiếu các
+ý bắt buộc. Không sửa gold để hợp thức hóa nội dung trả lời sai hoặc thiếu.
+
+Checkpoint cũ giữ nguyên `dataset_snapshot`, dùng snapshot đó khi chấm kết quả
+cũ. Qid giữ nguyên không có nghĩa nội dung còn giống; không dùng bộ v4 chấm
+lại kết quả cũ theo qid, không so tỷ lệ tổng giữa hai bộ như một phép đo cải
+thiện hệ thống. Những câu giữ nguyên câu hỏi, gold và ngữ cảnh mới có thể đối
+chiếu trực tiếp.
+
+API WebApp dùng ngày hiện tại của Việt Nam, không nhận ngày tùy chọn. Dataset
+không có cột ngày tham chiếu. Runner lấy ngày hiện tại theo UTC+07:00 cho mỗi lượt,
+ghi vào `metadata.query_date` trong kết quả/checkpoint và gọi API bình thường.
+Runner không tự chèn ngày vào câu hỏi. Resume sang ngày mới dùng ngày hiện tại
+cho lượt chưa chạy; các lượt đã hoàn tất giữ nguyên ngày và kết quả đã ghi.
+Đáp án/facts/gold không tự cập nhật theo ngày; người chấm cần đối chiếu lại nếu
+pháp luật hoặc corpus thay đổi.
 
 Ngày vi phạm/ngày phát hiện và tình trạng đã kết thúc/còn tiếp diễn phải nằm rõ
-trong tình huống nếu có ý nghĩa pháp lý; một ngày tham chiếu không thay thế các dữ kiện đó.
+trong tình huống nếu có ý nghĩa pháp lý; ngày chạy không thay thế các dữ kiện đó.
 
 Mỗi câu độc lập có `conversation_id` riêng, `turn_index=1`. Multi-turn dùng chung
 mã, index 1,2,3… Runner gửi lượt 1 với `conversationId=null`, rồi dùng UUID gốc từ

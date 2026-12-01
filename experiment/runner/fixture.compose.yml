@@ -1,0 +1,52 @@
+name: luatgt-e2e-fixture
+
+services:
+  mysql:
+    image: mysql:8.4.11
+    environment:
+      MYSQL_DATABASE: luatgt
+      MYSQL_USER: luatgt
+      MYSQL_PASSWORD: ${E2E_FIXTURE_PASSWORD:?Set a separate test password}
+      MYSQL_ROOT_PASSWORD: ${E2E_FIXTURE_ROOT_PASSWORD:?Set a separate test root password}
+    volumes: [test-mysql:/var/lib/mysql]
+    healthcheck:
+      test: [CMD-SHELL, 'MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u luatgt luatgt -e "SELECT 1"']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  redis:
+    image: redis:7.4-bookworm
+  backend:
+    image: luatgt-backend:latest
+    volumes: ['../../data/processed/signs/dataset_signs:/app/data/processed/signs/dataset_signs:ro']
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx256m
+      DB_URL: jdbc:mysql://mysql:3306/luatgt?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_USER: luatgt
+      DB_PASSWORD: ${E2E_FIXTURE_PASSWORD:?Set a separate test password}
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${E2E_FIXTURE_JWT_SECRET:?Set a separate test JWT secret}
+      ADMIN_EMAIL: fixture-admin@example.invalid
+      ADMIN_PASSWORD: ${E2E_FIXTURE_PASSWORD:?Set a separate test password}
+      MINIO_USER: e2e-fixture
+      MINIO_PASSWORD: ${E2E_FIXTURE_PASSWORD:?Set a separate test password}
+      KAG_BASE_URL: http://host.docker.internal:18887
+      KAG_RELEASE_ID: playwright-fixture
+      KAG_WEBAPP_SNAPSHOT_ID: playwright-fixture
+      KAG_TOKEN_FILE: /run/secrets/kag-fixture-token
+      TZ: Asia/Ho_Chi_Minh
+    secrets: [kag-fixture-token]
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_started }
+  frontend:
+    image: luatgt-frontend:latest
+    ports: ['127.0.0.1:18081:80']
+    depends_on: [backend]
+
+volumes:
+  test-mysql:
+
+secrets:
+  kag-fixture-token:
+    environment: E2E_FIXTURE_KAG_TOKEN

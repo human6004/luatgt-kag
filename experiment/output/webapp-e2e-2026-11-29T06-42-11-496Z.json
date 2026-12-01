@@ -1,0 +1,151 @@
+{
+  "started_at": "2026-11-29T06:42:11.496Z",
+  "finished_at": "2026-11-29T06:43:00.755Z",
+  "target": "http://127.0.0.1:8081",
+  "role": "USER",
+  "planned": 15,
+  "executed": 13,
+  "passed": 8,
+  "failed": 5,
+  "blocked": 2,
+  "coverage": {
+    "CHAT": {
+      "executed": 4,
+      "planned": 5
+    },
+    "SIGN": {
+      "executed": 3,
+      "planned": 3
+    },
+    "PRACTICE": {
+      "executed": 3,
+      "planned": 3
+    },
+    "EXAM": {
+      "executed": 3,
+      "planned": 4
+    }
+  },
+  "results": [
+    {
+      "id": "CHAT-01",
+      "status": "Đạt",
+      "actual": "Lượt chuyển từ đang xử lý sang ANSWERED, câu trả lời hiển thị và có trong lịch sử.",
+      "comparison": "Khớp, Lượt chuyển từ đang xử lý sang ANSWERED, câu trả lời hiển thị và có trong lịch sử.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 35006
+    },
+    {
+      "id": "CHAT-02",
+      "status": "Đạt",
+      "actual": "Mở đúng văn bản định danh và đoạn chuẩn P.102.",
+      "comparison": "Khớp, Mở đúng văn bản định danh và đoạn chuẩn P.102.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 843
+    },
+    {
+      "id": "CHAT-03",
+      "status": "Đạt",
+      "actual": "Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "comparison": "Khớp, Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 1067
+    },
+    {
+      "id": "CHAT-04",
+      "status": "Bị chặn",
+      "actual": "Chưa có WebApp cách ly nối tới KAG có thể điều khiển.",
+      "comparison": "Chưa đối chiếu",
+      "target": null,
+      "duration_ms": 1
+    },
+    {
+      "id": "CHAT-05",
+      "status": "Không đạt",
+      "actual": "Lượt được lưu UNAVAILABLE nhưng thông báo giao diện khác mong đợi. + actual - expected + 'Trợ lý chưa xử lý xong câu hỏi. Bạn có thể thử lại hoặc hỏi cụ thể hơn.' - 'Dịch vụ chưa khả dụng' ",
+      "comparison": "Không khớp",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 2539
+    },
+    {
+      "id": "SIGN-01",
+      "status": "Đạt",
+      "actual": "Tìm theo mã hiển thị biển P.102.",
+      "comparison": "Khớp, Tìm theo mã hiển thị biển P.102.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 840
+    },
+    {
+      "id": "SIGN-02",
+      "status": "Không đạt",
+      "actual": "locator.fill: Error: strict mode violation: getByLabel('Tìm biển báo') resolved to 2 elements: 1) <input type=\"text\" value=\"P.102\" aria-label=\"Tìm biển báo\" placeholder=\"Tìm biển báo, mã, nội dung…\" class=\"w-full min-w-0 rounded-md border border-control bg-surface px-3 py-2 text-[13.5px] leading-6 text-navy outline-none placeholder:text-muted/70 focus:border-accent-strong focus:ring-2 focus:ring-accent/20 transition-colors pr-10\"/> aka getByRole('textbox', { name: 'Tìm biển báo' }) 2) <button ty",
+      "comparison": "Không khớp",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 711
+    },
+    {
+      "id": "SIGN-03",
+      "status": "Đạt",
+      "actual": "Chi tiết khớp mã, tên và mô tả của bản ghi đã công bố.",
+      "comparison": "Khớp, Chi tiết khớp mã, tên và mô tả của bản ghi đã công bố.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 846
+    },
+    {
+      "id": "PRACTICE-01",
+      "status": "Đạt",
+      "actual": "Phương án chuẩn được đánh dấu đúng.",
+      "comparison": "Khớp, Phương án chuẩn được đánh dấu đúng.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1041
+    },
+    {
+      "id": "PRACTICE-02",
+      "status": "Đạt",
+      "actual": "Phương án được đánh dấu sai, đáp án và giải thích khớp dữ liệu chuẩn.",
+      "comparison": "Khớp, Phương án được đánh dấu sai, đáp án và giải thích khớp dữ liệu chuẩn.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 904
+    },
+    {
+      "id": "PRACTICE-03",
+      "status": "Đạt",
+      "actual": "Quay lại thấy kết quả cũ và tổng số câu đã trả lời vẫn là một.",
+      "comparison": "Khớp, Quay lại thấy kết quả cũ và tổng số câu đã trả lời vẫn là một.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1074
+    },
+    {
+      "id": "EXAM-01",
+      "status": "Không đạt",
+      "actual": "API bắt đầu thi trả HTTP 500. false !== true ",
+      "comparison": "Không khớp",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1426
+    },
+    {
+      "id": "EXAM-02",
+      "status": "Không đạt",
+      "actual": "API bắt đầu thi trả HTTP 500. false !== true ",
+      "comparison": "Không khớp",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 616
+    },
+    {
+      "id": "EXAM-03",
+      "status": "Không đạt",
+      "actual": "API bắt đầu thi trả HTTP 500. false !== true ",
+      "comparison": "Không khớp",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 492
+    },
+    {
+      "id": "EXAM-04",
+      "status": "Bị chặn",
+      "actual": "POST /api/exams trả HTTP 500.",
+      "comparison": "Chưa đối chiếu",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 410
+    }
+  ]
+}

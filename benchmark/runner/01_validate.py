@@ -1,4 +1,4 @@
-"""Step 1: validate the 13-column dataset and optional CSV/JSON parity."""
+"""Step 1: validate the 12-column dataset and optional CSV/JSON parity."""
 import argparse
 from common import BENCH, checked_rows, dataset_id
 

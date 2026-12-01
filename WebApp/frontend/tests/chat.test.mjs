@@ -268,7 +268,7 @@ test("503 refreshes persisted UNAVAILABLE once and never exposes backend error d
   assert.equal(chat.getSnapshot().requestError, unavailableMessage);
   assert.doesNotMatch(chat.getSnapshot().requestError, /KAG-secret-fixture|private/);
   assert.deepEqual(chatView(unavailable), {
-    status: unavailableMessage,
+    status: "Dịch vụ chưa khả dụng",
     answer: "",
     citations: [],
   });
@@ -380,7 +380,7 @@ test("reload preserves abstention and old answered, unavailable and processing r
   assert.deepEqual(chat.getSnapshot().rows, rows);
   assert.equal(chatView(chat.getSnapshot().rows[0]).status, abstainedMessage);
   assert.equal(chatView(chat.getSnapshot().rows[1]).answer, answered.answer);
-  assert.equal(chatView(chat.getSnapshot().rows[2]).status, unavailableMessage);
+  assert.equal(chatView(chat.getSnapshot().rows[2]).status, "Dịch vụ chưa khả dụng");
   assert.match(chatView(chat.getSnapshot().rows[3]).status, /Đang trả lời/);
   assert.equal(chat.getSnapshot().observed, "idle");
   assert.equal(requests.length, 1);

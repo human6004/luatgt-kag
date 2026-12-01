@@ -24,6 +24,8 @@ public class LearningCatalogRepository {
             String key=meta.getColumnLabel(i).toLowerCase(Locale.ROOT); Object value=rs.getObject(i);
             if(value instanceof byte[] bytes) n.put(key,uuid(bytes).toString());
             else if(value instanceof Timestamp time) n.put(key,time.toInstant().toString());
+            // MySQL DATETIME values in this catalog are stored in UTC.
+            else if(value instanceof LocalDateTime time) n.put(key,time.toInstant(ZoneOffset.UTC).toString());
             else if(value instanceof Boolean b) n.put(key,b);
             else if(value instanceof Number number) n.set(key,json.valueToTree(number));
             else if(value==null) n.putNull(key); else n.put(key,value.toString());

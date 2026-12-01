@@ -159,7 +159,9 @@ def main():
     run = read_json(checkpoint)
     if dataset_id(run['dataset_snapshot']) != run['dataset_id']:
         raise ValueError('Checkpoint dataset snapshot changed')
-    errors = validate(run['dataset_snapshot'])
+    # Keep saved 13-column runs evaluable without rewriting their snapshots or IDs.
+    errors = validate([{k: v for k, v in q.items() if k != 'legal_reference_date'}
+                       for q in run['dataset_snapshot']])
     if errors:
         raise ValueError('\n'.join(errors))
     saved = load_csv(args.results)

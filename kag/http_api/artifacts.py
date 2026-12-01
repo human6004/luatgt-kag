@@ -901,6 +901,7 @@ def verify_native_sources(result: AnswerResult, release: ServingRelease, reader,
         lookup = {_sha(canonical_json([r.entity_type,r.entity_id,field]).encode('utf-8')):r
                   for r in release.records for field in (r.field,r.physical_field)}
         documents = {r.entity_id:r for r in release.records if r.entity_type.endswith('.LegalDocument')}
+        signs = [r.metadata for r in release.records if r.sign_id]
         content_question=document_content_question(question)
         if content_question and not result.abstained and (result.answer!=DOCUMENT_CONTENT_ANSWER+
                 '\n\n'.join(c.quote for c in result.citations)):_invalid('SOURCE_VALIDATION_FAILED')
@@ -919,7 +920,7 @@ def verify_native_sources(result: AnswerResult, release: ServingRelease, reader,
             if record.field not in allowed:
                 _invalid('SOURCE_VALIDATION_FAILED')
             item = {'doc_id':record.doc_id,'sign_id':record.sign_id,'metadata':record.metadata}
-            if record.sign_id and not _sign_applicable(question, record.metadata):
+            if record.sign_id and not _sign_applicable(question, record.metadata, related_signs=signs):
                 _invalid('SOURCE_VALIDATION_FAILED')
             if content_question:
                 from kag.legal_prompts import material_constraints, document_title_question, document_number_matches

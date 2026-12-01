@@ -1,0 +1,136 @@
+{
+  "started_at": "2026-11-29T06:36:40.750Z",
+  "finished_at": "2026-11-29T06:37:11.853Z",
+  "target": "http://127.0.0.1:8081",
+  "role": "USER",
+  "planned": 15,
+  "executed": 3,
+  "passed": 1,
+  "failed": 2,
+  "blocked": 12,
+  "coverage": {
+    "CHAT": {
+      "executed": 3,
+      "planned": 5
+    },
+    "SIGN": {
+      "executed": 0,
+      "planned": 3
+    },
+    "PRACTICE": {
+      "executed": 0,
+      "planned": 3
+    },
+    "EXAM": {
+      "executed": 0,
+      "planned": 4
+    }
+  },
+  "results": [
+    {
+      "id": "CHAT-01",
+      "status": "Không đạt",
+      "actual": "Không đọc được bản sao luồng SSE.",
+      "comparison": "Không khớp",
+      "duration_ms": 17845
+    },
+    {
+      "id": "CHAT-02",
+      "status": "Không đạt",
+      "actual": "locator.click: Timeout 10000ms exceeded. Call log: - waiting for getByRole('button', { name: /^\\[\\d+\\].*P\\.102/ }).first() ",
+      "comparison": "Không khớp",
+      "duration_ms": 10482
+    },
+    {
+      "id": "CHAT-03",
+      "status": "Đạt",
+      "actual": "Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "comparison": "Khớp, Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "duration_ms": 695
+    },
+    {
+      "id": "CHAT-04",
+      "status": "Bị chặn",
+      "actual": "Chưa có WebApp cách ly nối tới KAG có thể điều khiển.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 1
+    },
+    {
+      "id": "CHAT-05",
+      "status": "Bị chặn",
+      "actual": "Chưa có WebApp cách ly nối tới KAG có thể điều khiển.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 0
+    },
+    {
+      "id": "SIGN-01",
+      "status": "Bị chặn",
+      "actual": "Thư viện thử nghiệm chưa có biển P.102 đã công bố.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 115
+    },
+    {
+      "id": "SIGN-02",
+      "status": "Bị chặn",
+      "actual": "Thư viện thử nghiệm chưa có biển P.102 đã công bố.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 124
+    },
+    {
+      "id": "SIGN-03",
+      "status": "Bị chặn",
+      "actual": "Thư viện thử nghiệm chưa có biển P.102 đã công bố.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 108
+    },
+    {
+      "id": "PRACTICE-01",
+      "status": "Bị chặn",
+      "actual": "Thiếu chương đã công bố có ít nhất hai câu và đáp án đối chiếu.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 96
+    },
+    {
+      "id": "PRACTICE-02",
+      "status": "Bị chặn",
+      "actual": "Thiếu chương đã công bố có ít nhất hai câu và đáp án đối chiếu.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 110
+    },
+    {
+      "id": "PRACTICE-03",
+      "status": "Bị chặn",
+      "actual": "Thiếu chương đã công bố có ít nhất hai câu và đáp án đối chiếu.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 109
+    },
+    {
+      "id": "EXAM-01",
+      "status": "Bị chặn",
+      "actual": "Chưa có cấu hình đề thi đã công bố đáp ứng kịch bản.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 112
+    },
+    {
+      "id": "EXAM-02",
+      "status": "Bị chặn",
+      "actual": "Chưa có cấu hình đề thi đã công bố đáp ứng kịch bản.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 92
+    },
+    {
+      "id": "EXAM-03",
+      "status": "Bị chặn",
+      "actual": "Chưa có cấu hình đề thi đã công bố đáp ứng kịch bản.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 97
+    },
+    {
+      "id": "EXAM-04",
+      "status": "Bị chặn",
+      "actual": "Tài khoản chưa có bài đã nộp để mở lại.",
+      "comparison": "Chưa đối chiếu",
+      "duration_ms": 122
+    }
+  ]
+}

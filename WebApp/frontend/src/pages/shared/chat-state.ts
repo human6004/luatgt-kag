@@ -101,7 +101,7 @@ export function chatView(row: ChatRecord) {
               : "Hiện tôi chưa tìm được đủ căn cứ pháp lý được xác minh để trả lời chính xác câu hỏi này.",
       ...empty,
     };
-  if (row.state === "UNAVAILABLE") return { status: unavailableMessage, ...empty };
+  if (row.state === "UNAVAILABLE") return { status: chatStateLabel(row.state), ...empty };
   if (row.state === "CANCELLED") return { status: "Đã dừng trả lời", ...empty };
   if (row.state === "PROCESSING") return { status: "Đang trả lời…", ...empty };
   if (

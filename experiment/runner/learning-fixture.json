@@ -1,0 +1,41 @@
+[
+  {
+    "externalId": "E2E-001",
+    "number": 1,
+    "chapter": 1,
+    "chapterName": "Chương thử Playwright",
+    "text": "[E2E] Chọn ký hiệu có giá trị bằng một.",
+    "options": ["Hai", "Một", "Ba"],
+    "correctAnswer": 1,
+    "explanation": "Ký hiệu Một có giá trị bằng một.",
+    "critical": false,
+    "source": "Dữ liệu mô phỏng Playwright",
+    "reviewed": true
+  },
+  {
+    "externalId": "E2E-002",
+    "number": 2,
+    "chapter": 1,
+    "chapterName": "Chương thử Playwright",
+    "text": "[E2E] Chọn ký hiệu có giá trị bằng hai.",
+    "options": ["Hai", "Ba", "Một"],
+    "correctAnswer": 0,
+    "explanation": "Ký hiệu Hai có giá trị bằng hai.",
+    "critical": false,
+    "source": "Dữ liệu mô phỏng Playwright",
+    "reviewed": true
+  },
+  {
+    "externalId": "E2E-003",
+    "number": 3,
+    "chapter": 1,
+    "chapterName": "Chương thử Playwright",
+    "text": "[E2E] Chọn ký hiệu có giá trị bằng ba. Đây là câu điểm liệt thử nghiệm.",
+    "options": ["Một", "Hai", "Ba"],
+    "correctAnswer": 2,
+    "explanation": "Ký hiệu Ba có giá trị bằng ba.",
+    "critical": true,
+    "source": "Dữ liệu mô phỏng Playwright",
+    "reviewed": true
+  }
+]

@@ -19,7 +19,7 @@ from datetime import datetime
 RESULT_FIELDS = ('run_id', 'qid', 'conversation_id', 'turn_index', 'server_conversation_id',
                  'server_message_id', 'started_at', 'finished_at', 'latency_ms', 'status',
                  'http_status', 'api_success', 'timeout', 'error_code', 'attempts',
-                 'response', 'events', 'metadata')
+                 'answer', 'response', 'events', 'metadata')
 GOOD = {'ANSWERED', 'CLARIFY', 'KAG_ABSTAINED'}
 
 
@@ -42,13 +42,22 @@ def settings(path):
     return config
 
 
-def authenticate(client):
-    """Use an environment JWT or login credentials; return owner identity, never log secrets."""
-    token = os.environ.get('BENCHMARK_TOKEN')
+def authenticate(client, env_file=None):
+    """Use environment/file credentials; return owner and secrets for response redaction."""
+    credentials = {}
+    if env_file is not None:
+        from dotenv import dotenv_values
+        with env_file.open(encoding='utf-8-sig') as stream:
+            credentials = dotenv_values(stream=stream, interpolate=False)
+    token = os.environ.get('BENCHMARK_TOKEN') or credentials.get('BENCHMARK_TOKEN')
+    email = (os.environ.get('BENCHMARK_EMAIL') or credentials.get('BENCHMARK_EMAIL')
+             or credentials.get('ADMIN_EMAIL'))
+    password = (os.environ.get('BENCHMARK_PASSWORD') or credentials.get('BENCHMARK_PASSWORD')
+                or credentials.get('ADMIN_PASSWORD'))
     if not token:
-        email, password = os.environ.get('BENCHMARK_EMAIL'), os.environ.get('BENCHMARK_PASSWORD')
         if not email or not password:
-            raise ValueError('Set BENCHMARK_TOKEN or BENCHMARK_EMAIL and BENCHMARK_PASSWORD')
+            raise ValueError('Set BENCHMARK_TOKEN or BENCHMARK_EMAIL and BENCHMARK_PASSWORD, '
+                             'or use --env-file with ADMIN_EMAIL and ADMIN_PASSWORD')
         response = client.post('/api/auth/login', json={'email': email, 'password': password})
         if response.status_code != 200:
             raise ValueError(f'Login failed: HTTP {response.status_code}; response omitted to protect secrets')
@@ -57,7 +66,7 @@ def authenticate(client):
     response = client.get('/api/auth/me')
     if response.status_code != 200:
         raise ValueError('Authentication failed; provide a valid token/account')
-    return str(response.json()['id']), token
+    return str(response.json()['id']), token, password
 
 
 def safe(value, secrets):
@@ -123,6 +132,8 @@ def select_rows(rows, limit):
 
 def save(checkpoint, run):
     """Persist checkpoint first, then rebuild the recoverable CSV snapshot."""
+    for row in run['results'].values():
+        row['answer'] = row['response'].get('answer') or ''
     atomic_json(checkpoint, run)
     write_csv(checkpoint.parent / run['result_file'], list(run['results'].values()), RESULT_FIELDS, replace=True)
 
@@ -221,6 +232,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--dataset', default=str(BENCH / 'data/benchmark.csv'))
     parser.add_argument('--config', default=str(Path(__file__).with_name('config.json')))
+    parser.add_argument('--env-file', type=Path, help='Read login credentials from a .env file; environment variables take priority')
     parser.add_argument('--output-dir', default=str(BENCH / 'output'))
     parser.add_argument('--limit', type=int)
     parser.add_argument('--resume', type=Path, help='checkpoint_*.json from the original run')
@@ -228,8 +240,8 @@ def main():
     config, rows = settings(args.config), checked_rows(args.dataset)
     client_timeout = httpx.Timeout(config['timeout_seconds'], connect=min(10, config['timeout_seconds']))
     with httpx.Client(base_url=config['base_url'], timeout=client_timeout, follow_redirects=False, trust_env=False) as client:
-        owner, token = authenticate(client)
-        secrets = [token, os.environ.get('BENCHMARK_PASSWORD', '')]
+        owner, token, password = authenticate(client, args.env_file)
+        secrets = [token, password]
         if args.resume:
             checkpoint, run = args.resume, read_json(args.resume)
             if run['dataset_id'] != dataset_id(rows) or run['owner_id'] != owner or run['config'] != config:
@@ -258,7 +270,7 @@ def main():
                        source_has_local_changes=bool(dirty.stdout.strip()) if dirty.returncode == 0 else None,
                        corpus_metadata=read_json(ROOT / 'data/metadata/corpus.json'),
                        version_note='Configured system/model versions are declarations; chat API does not expose model version.',
-                       date_policy='WebApp uses current Vietnam date; historical reference dates are skipped.',
+                       date_policy='WebApp uses the current Vietnam date at each query.',
                        results={})
             save(checkpoint, run)
         try:
@@ -271,11 +283,10 @@ def main():
                 record = dict.fromkeys(RESULT_FIELDS, '')
                 record.update(run_id=run['run_id'], qid=qid, conversation_id=question['conversation_id'],
                               turn_index=question['turn_index'], started_at=now(), latency_ms=None,
-                              api_success=False, timeout=False, attempts=0, response={}, events=[], metadata={})
+                              api_success=False, timeout=False, attempts=0, response={}, events=[],
+                              metadata={'query_date': datetime.now(VN).date().isoformat()})
                 run['results'][qid] = record
-                if question['legal_reference_date'] != datetime.now(VN).date().isoformat():
-                    record.update(status='DATE_UNSUPPORTED', error_code='WEBAPP_CURRENT_DATE_ONLY', finished_at=now())
-                elif any(r['status'] not in GOOD for r in prior):
+                if any(r['status'] not in GOOD for r in prior):
                     record.update(status='DEPENDENCY_FAILED', error_code='PREVIOUS_TURN_NOT_SUCCESSFUL', finished_at=now())
                 else:
                     if prior:

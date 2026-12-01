@@ -16,7 +16,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.102 cấm các loại xe cơ giới và thô sơ đi vào theo chiều đặt biển, trừ xe được ưu tiên theo quy định. Người đi bộ được phép đi trên vỉa hè hoặc lề đường.",
     "required_facts": [
@@ -53,7 +52,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. P.102 cấm các loại xe cơ giới và thô sơ đi vào theo chiều đặt biển, trừ xe được ưu tiên theo quy định. Người đi bộ được phép đi trên vỉa hè hoặc lề đường.",
     "required_facts": [
@@ -87,7 +85,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 4 Điều 2 Luật TTATGTĐB 2024: \"Đường ưu tiên là đường mà trên đó phương tiện tham gia giao thông đường bộ được các phương tiện tham gia giao thông đường bộ đến từ hướng khác nhường đường khi qua nơi đường giao nhau, được cắm biển báo hiệu đường ưu tiên.\"",
     "required_facts": [
@@ -121,15 +118,15 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Khoản 1 Điều 56 Luật TTATGTĐB 2024: người lái xe phải mang theo Chứng nhận đăng ký xe (hoặc bản sao có chứng thực kèm giấy xác nhận của tổ chức tín dụng nếu xe đang thế chấp); Giấy phép lái xe phù hợp với loại xe đang điều khiển; Chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường; Chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe cơ giới. Khoản 3: nếu đã tích hợp vào tài khoản định danh điện tử thì có thể xuất trình qua tài khoản đó.",
+    "expected_answer": "Theo khoản 1 Điều 56 Luật 36/2024/QH15, người lái ô tô phải có giấy phép lái xe phù hợp, còn hiệu lực, còn điểm và mang: (1) chứng nhận đăng ký xe; nếu xe đang thế chấp tại tổ chức tín dụng/chi nhánh ngân hàng nước ngoài thì có thể dùng bản sao đăng ký có chứng thực kèm bản gốc giấy tờ xác nhận còn hiệu lực; (2) giấy phép lái xe phù hợp; (3) chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường theo quy định pháp luật; (4) chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe. Theo khoản 3 Điều 56, giấy tờ đã tích hợp có thể xuất trình qua tài khoản định danh điện tử.",
     "required_facts": [
-      "Chứng nhận đăng ký xe hoặc bộ giấy tờ thay thế trong trường hợp thế chấp theo quy định.",
-      "Giấy phép lái xe phù hợp.",
-      "Chứng nhận kiểm định theo quy định.",
-      "Bảo hiểm bắt buộc trách nhiệm dân sự.",
-      "Có thể xuất trình qua tài khoản định danh điện tử nếu giấy tờ đã tích hợp."
+      "Giấy phép lái xe phải phù hợp với loại xe đang điều khiển, còn hiệu lực và còn điểm.",
+      "Mang chứng nhận đăng ký xe; nếu xe đang thế chấp tại tổ chức tín dụng hoặc chi nhánh ngân hàng nước ngoài thì được dùng bản sao có chứng thực kèm bản gốc giấy tờ xác nhận còn hiệu lực của tổ chức đó.",
+      "Mang giấy phép lái xe phù hợp.",
+      "Mang chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường theo quy định pháp luật.",
+      "Mang chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe.",
+      "Có thể xuất trình giấy tờ đã tích hợp qua tài khoản định danh điện tử."
     ],
     "gold_evidence": [
       {
@@ -137,7 +134,7 @@
         "unit_id": "36_2024_QH15::D56::K1",
         "sign_id": null,
         "field": "text",
-        "quote": "Khi tham gia giao thông đường bộ, người lái xe \nphải mang theo các giấy tờ sau đây: \na) Chứng nhận đăng ký xe hoặc bản sao Chứng nhận đăng ký xe có chứng thực \nkèm bản gốc giấy tờ xác nhận của tổ chức tín dụng, chi nhánh ngân hàng nước \nngoài còn hiệu lực trong trường hợp xe đang được thế chấp tại tổ chức tín dụng, \nchi nhánh ngân hàng nước ngoài; \nb) Giấy phép lái xe phù hợp với loại xe đang điều khiển; \nc) Chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường đối với xe cơ \ngiới theo quy định của pháp luật; \nd) Chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe cơ giới.",
+        "quote": "1. Người lái xe tham gia giao thông đường bộ phải đủ tuổi, sức khỏe theo quy \nđịnh của pháp luật; có giấy phép lái xe đang còn điểm, còn hiệu lực phù hợp với \nloại xe đang điều khiển do cơ quan có thẩm quyền cấp, trừ người lái xe gắn máy \nquy định tại khoản 4 Điều này. Khi tham gia giao thông đường bộ, người lái xe \nphải mang theo các giấy tờ sau đây: \na) Chứng nhận đăng ký xe hoặc bản sao Chứng nhận đăng ký xe có chứng thực \nkèm bản gốc giấy tờ xác nhận của tổ chức tín dụng, chi nhánh ngân hàng nước \nngoài còn hiệu lực trong trường hợp xe đang được thế chấp tại tổ chức tín dụng, \nchi nhánh ngân hàng nước ngoài; \nb) Giấy phép lái xe phù hợp với loại xe đang điều khiển; \nc) Chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường đối với xe cơ \ngiới theo quy định của pháp luật; \nd) Chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe cơ giới.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "req1"
       },
@@ -167,7 +164,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Luật số 36/2024/QH15 về trật tự, an toàn giao thông đường bộ.",
     "required_facts": [
@@ -211,7 +207,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "I.401 là biển Bắt đầu đường ưu tiên. Định nghĩa đường ưu tiên quy định việc nhường đường tại nơi giao nhau và có cắm biển báo hiệu đường ưu tiên. Theo mô tả I.401, quyền ưu tiên tại giao nhau không có điều khiển giao thông phải được phân biệt với trường hợp có điều khiển giao thông.",
     "required_facts": [
@@ -255,7 +250,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Điểm h khoản 2 Điều 7 NĐ 168/2024/NĐ-CP: \"Phạt tiền từ 400.000 đồng đến 600.000 đồng\" đối với người điều khiển xe mô tô, xe gắn máy \"Không đội “mũ bảo hiểm cho người đi mô tô, xe máy” hoặc đội ... không cài quai đúng quy cách\".",
     "required_facts": [
@@ -298,7 +292,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.130 cấm dừng xe và đỗ xe; P.131a cấm đỗ xe. Cả hai mô tả phạm vi cấm đối với xe cơ giới ở phía đường có đặt biển; không suy ra rằng mọi hành vi dừng xe dưới P.131a đều hợp pháp.",
     "required_facts": [
@@ -344,7 +337,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Vượt đèn đỏ là \"Không chấp hành hiệu lệnh của đèn tín hiệu giao thông\" (điểm b khoản 9 Điều 6 NĐ 168/2024). Vi phạm điểm b khoản 9 \"mà gây tai nạn giao thông\" thuộc điểm b khoản 10: \"Phạt tiền từ 20.000.000 đồng đến 22.000.000 đồng\". Điểm d khoản 16: hành vi tại \"khoản 10\" \"bị trừ điểm giấy phép lái xe 10 điểm\".",
     "required_facts": [
@@ -397,7 +389,7 @@
     "case_group": "CONTEXT_SIGN",
     "conversation_id": "CHAT01",
     "turn_index": 1,
-    "question": "Tôi hỏi hơi dài vì thường đọc xong lại quên, nhưng ý chính chỉ là: Biển P.102 cấm những loại xe nào? Phần tôi kể thêm chỉ là lý do hỏi, mong bạn tập trung vào tình huống trên.",
+    "question": "Tôi đang sắp xếp lại ghi chú về biển báo để ôn bài, nhưng phần ghi chép còn hơi lộn xộn và tôi chưa tìm lại được chỗ cần xem. Bạn giải thích giúp: biển P.102 cấm những loại xe nào?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
@@ -407,7 +399,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.102 cấm các loại xe cơ giới và thô sơ đi vào theo chiều đặt biển, trừ xe được ưu tiên theo quy định. Người đi bộ được phép đi trên vỉa hè hoặc lề đường.",
     "required_facts": [
@@ -441,7 +432,6 @@
       "conversation_type": "follow_up"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Với biển P.102 đang được hỏi, người đi bộ được phép đi trên vỉa hè hoặc lề đường.",
     "required_facts": [
@@ -461,29 +451,36 @@
   },
   {
     "qid": "Q012",
-    "case_group": "CONTEXT_UNCLEAR",
-    "conversation_id": "CHAT01",
-    "turn_index": 3,
-    "question": "Vậy cái biển kia thì sao?",
+    "case_group": "SIGN_TOTAL_WEIGHT",
+    "conversation_id": "Q012",
+    "turn_index": 1,
+    "question": "Biển P.115 hạn chế khối lượng nào của xe, có tính người và hàng trên xe không?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
-      "content_tags": [
-        "underspecified"
-      ],
-      "conversation_type": "follow_up"
+      "content_tags": [],
+      "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Bạn đang muốn hỏi biển nào? Vui lòng cho biết mã, tên hoặc mô tả biển.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "P.115 hạn chế trọng tải toàn bộ xe: trọng lượng bản thân xe cộng khối lượng người, hành lý và hàng hóa xếp trên xe. Xe có tổng này vượt trị số trên biển bị cấm đi qua, kể cả xe được ưu tiên theo quy định.",
     "required_facts": [
-      "Hỏi lại để xác định biển nào.",
-      "Không tự đoán một biển chưa được xác định."
+      "Xét toàn bộ xe cùng người, hành lý và hàng hóa, không chỉ phần hàng chở.",
+      "Cấm khi vượt trị số ghi trên biển, kể cả xe được ưu tiên theo quy định."
     ],
-    "gold_evidence": []
+    "gold_evidence": [
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": null,
+        "sign_id": "QCVN 41:2024/BGTVT::P.115",
+        "field": "moTa",
+        "quote": "Để báo đường cấm các xe (cơ giới và thô sơ) kể cả các xe được ưu tiên theo quy định, có trọng tải toàn bộ xe (trọng tải bản thân xe cộng với khối lượng người, hành lý và hàng hóa xếp trên xe) vượt quá trị số ghi trên biển đi qua, đặt biển số P.115 \"Hạn chế trọng tải toàn bộ xe",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
+        "requirement_group": "main"
+      }
+    ]
   },
   {
     "qid": "Q013",
@@ -500,7 +497,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ABSTAIN",
     "expected_answer": "Không đủ căn cứ trong corpus luật giao thông đường bộ để xác định giá vé máy bay theo ngày.",
     "required_facts": [
@@ -526,7 +522,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.101 báo đường cấm phương tiện đi lại cả hai hướng, thông thường trừ xe ưu tiên theo quy định. Nếu đường, cầu bị tắc và có hàng rào chắn như mô tả quy chuẩn thì cả xe ưu tiên cũng không được vào.",
     "required_facts": [
@@ -561,7 +556,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.104 là Cấm xe máy, nhưng bản thân biển không có giá trị cấm người dắt xe máy. Không suy rộng thành quyền đi vào khi có quy định cấm khác.",
     "required_facts": [
@@ -595,7 +589,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.124a cấm các loại xe cơ giới và thô sơ quay đầu kiểu chữ U, trừ xe ưu tiên theo quy định. Biển không có giá trị cấm rẽ trái để sang hướng đường khác.",
     "required_facts": [
@@ -629,7 +622,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Biển P.125 cấm các xe cơ giới vượt nhau, kể cả xe ưu tiên, nhưng mô tả biển cho phép vượt xe máy hai bánh và xe gắn máy. Các điều kiện an toàn vượt xe khác vẫn phải được tuân thủ.",
     "required_facts": [
@@ -664,7 +656,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Đó là tốc độ tối đa cho phép, đơn vị km/h, không phải tốc độ bắt buộc phải đạt. Người lái phải chọn tốc độ phù hợp, an toàn theo điều kiện thực tế và không vượt mức ghi trên biển; ngoại lệ xe ưu tiên theo quy định.",
     "required_facts": [
@@ -678,7 +669,7 @@
         "unit_id": null,
         "sign_id": "QCVN 41:2024/BGTVT::P.127",
         "field": "moTa",
-        "quote": "a) Để báo tốc độ tối đa cho phép các xe cơ giới chạy, đặt biển số P.127 \"Tốc độ tối đa cho phép\"; b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển; c) Số ghi trên biển tốc độ tối đa cho phép tính bằng km/h và tùy theo tiêu chuẩn kỹ thuật hoặc điều kiện khai thác thực tế của đường mà quy định cho phù hợp. Khi không có các nghiên cứu cụ thể, có thể tham khảo toán đồ trên Hình B.27a để xác định giá trị tốc độ tối đa cho phép cho từng hướng đường; d) Không sử dụng biển số P.127 một cách tràn lan khi không có nghiên cứu cụ thể; e) Trong trường hợp chuyển tiếp từ giá trị tốc độ lớn xuống giá trị tốc độ nhỏ mà sự chênh lệch giữa hai giá trị tốc độ này lớn thì nên đặt biển tốc độ tối đa trung gian. Đoạn chuyển tiếp trung gian được quy định là không nhỏ hơn 250 m cho việc chuyển tiếp từ tốc độ 120 km/h xuống 100 km/h; 200 m cho việc chuyển tiếp từ tốc độ 100 km/h xuống 80 km/h; 150 m cho việc chuyển tiếp từ tốc độ 80 km/h xuống 60 km/h; 180 m cho việc chuyển tiếp từ tốc độ 90 km/h xuống 60 km/h hoặc từ tốc độ 80 km/h xuống 50 km/h; và độ dốc dọc đường (sử dụng để tham khảo) g) Trường hợp đường qua cầu tạm, cầu yếu, qua cầu phao, đường vào phà, trạm kiểm tra giao thông, qua hầm, qua trạm thu phí, Công trình kiểm soát tải trọng xe, thì tùy theo yêu cầu kỹ thuật để quy định tốc độ tối đa cho phép. h) Trường hợp đường qua công trường đang thi công sử dụng biển cảnh báo công trường, trường hợp cần thiết thì sử dụng biển hạn chế tốc độ tối đa cho phép tạm thời. Hết phạm vi công trường cần có biển báo hết cấm. Khi công trường hoàn thành hoặc ngừng thi công, phải tháo bỏ biển báo cấm tạm thời ngay sau khi khôi phục lại giao thông bình thường; i) Khi sử dụng biển số P.127 tại các đoạn nhập làn và tách làn của các vị trí ra và vào đường ô tô, để chỉ rõ hiệu lực của biển chỉ có tác dụng cho các xe nhập làn và tách làn tại vị trí này, sử dụng kèm biển số S.509, trên biển ghi chữ “Lối vào” hoặc “Lối ra” tương ứng",
+        "quote": "a) Để báo tốc độ tối đa cho phép các xe cơ giới chạy, đặt biển số P.127 \"Tốc độ tối đa cho phép\"; b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển; c) Số ghi trên biển tốc độ tối đa cho phép tính bằng km/h và tùy theo tiêu chuẩn kỹ thuật hoặc điều kiện khai thác thực tế của đường mà quy định cho phù hợp.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -699,7 +690,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.128 là Cấm sử dụng còi, cấm các loại xe sử dụng còi trong phạm vi có hiệu lực. Phạm vi có thể được chỉ bằng biển phụ S.501 theo mô tả nguồn.",
     "required_facts": [
@@ -733,7 +723,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "R.122 là biển Dừng lại, hiệu lệnh đặc biệt. Xe cơ giới và thô sơ, kể cả xe ưu tiên, phải dừng trước biển hoặc vạch ngang đường và chỉ được đi khi đáp ứng tín hiệu hoặc điều kiện an toàn nêu trong mô tả biển.",
     "required_facts": [
@@ -768,7 +757,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "W.208 báo giao nhau với đường ưu tiên. Xe trên đường đặt biển phải nhường xe đi trên đường ưu tiên khi qua giao nhau, trừ xe được quyền ưu tiên theo quy định.",
     "required_facts": [
@@ -804,7 +792,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Phải đi bên phải theo chiều đi của mình, đúng làn đường và phần đường quy định, chấp hành báo hiệu đường bộ và các quy tắc khác.",
     "required_facts": [
@@ -841,7 +828,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Mỗi lần chỉ được chuyển sang một làn liền kề ở nơi cho phép. Phải báo tín hiệu trước, quan sát và bảo đảm khoảng cách an toàn với xe phía trước, phía sau và hai bên.",
     "required_facts": [
@@ -876,14 +862,14 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Phải quan sát, giữ khoảng cách an toàn phía sau, giảm tốc độ, báo hướng rẽ hoặc ra hiệu bằng tay đối với xe thô sơ không có đèn, chuyển dần sang làn gần hướng rẽ. Tín hiệu phải liên tục; chỉ chuyển khi an toàn, không gây trở ngại.",
+    "expected_answer": "Trước khi rẽ trái, rẽ phải hoặc quay đầu, phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ, báo hướng chuyển liên tục và chuyển dần vào làn gần hướng rẽ. Chỉ chuyển hướng khi an toàn, không gây trở ngại; khi chuyển hướng, người lái xe phải nhường đường cho người đi bộ, xe thô sơ và xe đi ngược chiều.",
     "required_facts": [
       "Quan sát, giữ khoảng cách an toàn phía sau và giảm tốc độ.",
       "Báo rẽ phù hợp và duy trì tín hiệu liên tục.",
       "Chuyển dần sang làn gần hướng rẽ.",
-      "Chỉ chuyển hướng khi an toàn, không gây trở ngại."
+      "Chỉ chuyển hướng khi an toàn, không gây trở ngại.",
+      "Khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ và xe đi ngược chiều; chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác."
     ],
     "gold_evidence": [
       {
@@ -894,6 +880,15 @@
         "quote": "2. Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông \nđường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ \n\n91 \n \nvà có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô \nsơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín \nhiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình \nchuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện \nkhác mới được chuyển hướng.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D15::K3",
+        "sign_id": null,
+        "field": "text",
+        "quote": "3. Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải \nnhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng \nkhi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "yield"
       }
     ]
   },
@@ -912,7 +907,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Người mở cửa phải quan sát phía trước, phía sau và phía mở cửa; chỉ mở cửa, ra khỏi xe khi an toàn và không để cửa mở nếu không bảo đảm an toàn.",
     "required_facts": [
@@ -947,7 +941,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không dùng còi từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm sau trong khu đông dân cư, khu vực cơ sở khám chữa bệnh, trừ xe ưu tiên. Cũng không dùng còi liên tục hoặc còi có âm lượng không đúng quy định.",
     "required_facts": [
@@ -982,7 +975,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Người đi bộ phải đi sát mép đường bên phải theo chiều đi của mình khi không có vỉa hè, lề đường hoặc đường dành riêng cho người đi bộ.",
     "required_facts": [
@@ -1016,7 +1008,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Thông tư số 51/2024/TT-BGTVT.",
     "required_facts": [
@@ -1025,19 +1016,10 @@
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
-        "unit_id": null,
+        "unit_id": "51_2024_TT_BGTVT::D1",
         "sign_id": null,
-        "field": "title",
-        "quote": "QCVN báo hiệu đường bộ",
-        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
-        "requirement_group": "main"
-      },
-      {
-        "doc_id": "51_2024_TT_BGTVT",
-        "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.102",
-        "field": "moTa",
-        "quote": "a) Để báo đường cấm các loại xe (cơ giới và thô sơ) đi vào theo chiều đặt biển, trừ các xe được ưu tiên theo quy định, đặt biển số P.102 \"Cấm đi ngược chiều\". Người đi bộ được phép đi trên vỉa hè hoặc lề đường. b) Chiều đi ngược lại với chiều đặt biển P.102 là lối đi thuận chiều, các loại xe được phép đi do đó phải đặt biển chỉ dẫn số I.407a hoặc đặt biển số R.302 a, hoặc R.302 b ở đầu dải phân cách",
+        "field": "text",
+        "quote": "Điều 1. Ban hành kèm theo Thông tư này Quy chuẩn kỹ thuật quốc gia về \nbáo hiệu đường bộ \nSố hiệu: QCVN 41:2024/BGTVT.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -1058,7 +1040,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Nghị định số 168/2024/NĐ-CP.",
     "required_facts": [
@@ -1100,7 +1081,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Luật Đường bộ số 35/2024/QH15, theo phạm vi điều chỉnh tại Điều 1.",
     "required_facts": [
@@ -1143,7 +1123,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 3 Điều 7 Luật số 118/2025/QH15 sửa đổi khoản 3 Điều 10.",
     "required_facts": [
@@ -1177,7 +1156,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ABSTAIN",
     "expected_answer": "Không đủ căn cứ trong corpus hiện có để xác định văn bản chưa được ban hành vào tháng sau.",
     "required_facts": [
@@ -1201,7 +1179,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "W.208 cảnh báo giao nhau với đường ưu tiên và yêu cầu nhường đường. Khoản 1 Điều 22 quy định xe từ đường không ưu tiên hoặc đường nhánh nhường xe trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới.",
     "required_facts": [
@@ -1244,7 +1221,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.128 cấm dùng còi trong phạm vi biển. Khoản 2 Điều 21 còn cấm dùng còi từ 22 giờ đến 05 giờ hôm sau trong khu đông dân cư, khu vực cơ sở khám chữa bệnh, trừ xe ưu tiên; không phải chỉ có biển mới phải xét hạn chế dùng còi.",
     "required_facts": [
@@ -1288,7 +1264,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 1 Điều 15 xem rẽ trái, rẽ phải và quay đầu đều là chuyển hướng. Nhưng P.123a chỉ cấm rẽ trái, không có giá trị cấm quay đầu; phải xét thêm quy định khác nếu muốn quay đầu.",
     "required_facts": [
@@ -1331,7 +1306,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không thể dùng lý do chưa phải đỗ để loại trừ biển: khoản 1 Điều 18 xác định dừng xe tạm cho người lên xuống, còn P.130 cấm cả dừng và đỗ xe đối với xe thuộc phạm vi biển. Phải xét ngoại lệ và hiệu lực biển theo nguồn.",
     "required_facts": [
@@ -1375,20 +1349,21 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Đỗ xe là trạng thái đứng yên không giới hạn thời gian. P.131a cấm xe cơ giới đỗ ở phía đường có đặt biển; không thể tránh quy định đỗ xe chỉ bằng cách ngồi lại trên xe.",
+    "expected_answer": "Đỗ xe là trạng thái đứng yên của xe không giới hạn thời gian. Biển P.131a cấm các loại xe cơ giới đỗ ở phía đường có đặt biển, trừ xe được ưu tiên theo quy định. Biển này không trực tiếp cấm dừng xe; việc dừng xe phải tuân thủ các quy định và báo hiệu liên quan.",
     "required_facts": [
       "Nêu định nghĩa đỗ xe không giới hạn thời gian.",
-      "P.131a cấm xe cơ giới đỗ phía đặt biển."
+      "P.131a cấm xe cơ giới đỗ phía đặt biển.",
+      "Ngoại lệ cấm đỗ đối với xe được ưu tiên theo quy định.",
+      "P.131a không trực tiếp cấm dừng xe; dừng xe vẫn phải tuân thủ các quy định và báo hiệu liên quan."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.131a",
+        "sign_id": "QCVN 41:2024/BGTVT::P.131",
         "field": "moTa",
-        "quote": "Biển số P.131a có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển. Biển số P.131b có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển vào những ngày lẻ và biển số P.131c vào những ngày chẵn. b) Hiệu lực cấm và thời gian cấm đỗ xe áp dụng theo quy định tại điểm b, c mục B.30 đối với biển số P.130. c) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển nhắc lại",
+        "quote": "a) Để báo nơi cấm đỗ xe trừ các xe được ưu tiên theo quy định, đặt biển số P.131 (a, b, c) \"Cấm đỗ xe\". Biển số P.131a có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "sign"
       },
@@ -1400,6 +1375,15 @@
         "quote": "2. Đỗ xe là trạng thái đứng yên của xe không giới hạn thời gian. Khi đỗ xe, \nngười điều khiển phương tiện tham gia giao thông đường bộ chỉ được rời khỏi xe \nkhi đã sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác. Xe đỗ trên \nđoạn đường dốc phải đánh lái về phía lề đường, chèn bánh.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "rule"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D18::K1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "1. Dừng xe là trạng thái đứng yên tạm thời của xe trong một khoảng thời gian cần \nthiết đủ để cho người lên xe, xuống xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật xe hoặc \nhoạt động khác. Khi dừng xe không được tắt máy và không được rời khỏi vị trí lái, trừ \ntrường hợp rời khỏi vị trí lái để đóng, mở cửa xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật \nxe nhưng phải sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "stop_definition"
       }
     ]
   },
@@ -1418,7 +1402,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không bị riêng biển P.104 cấm: mô tả biển nêu không có giá trị cấm người dắt xe máy. Vẫn phải tuân thủ các quy định khác tại nơi đó.",
     "required_facts": [
@@ -1454,7 +1437,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. P.123a cấm rẽ trái nhưng không có giá trị cấm quay đầu. Điều đó không có nghĩa mọi nơi đặt biển đều được quay đầu, vì còn quy định khác.",
     "required_facts": [
@@ -1488,7 +1470,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Phải chấp hành hiệu lệnh của người điều khiển giao thông vì được ưu tiên trước tín hiệu đèn.",
     "required_facts": [
@@ -1524,7 +1505,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. Khoản 2 Điều 9 nghiêm cấm điều khiển phương tiện tham gia giao thông đường bộ mà trong máu hoặc hơi thở có nồng độ cồn; không có ngưỡng được phép như tiền đề câu hỏi.",
     "required_facts": [
@@ -1558,7 +1538,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không. Chỉ được mở cửa xe khi xe đã dừng, đỗ.",
     "required_facts": [
@@ -1592,7 +1571,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không phù hợp: mỗi lần chuyển làn chỉ được chuyển sang một làn liền kề; bật tín hiệu và thấy đường trống không thay thế giới hạn này.",
     "required_facts": [
@@ -1626,7 +1604,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng với quy tắc nêu tại điểm a khoản 1 Điều 30: trong điều kiện này phải đi sát mép đường bên phải theo chiều đi của mình.",
     "required_facts": [
@@ -1660,7 +1637,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.101 cấm phương tiện đi lại cả hai hướng, còn P.102 cấm xe đi vào theo chiều đặt biển. Cần xét ngoại lệ và phạm vi của từng biển.",
     "required_facts": [
@@ -1703,7 +1679,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.123a cấm rẽ trái nhưng không có giá trị cấm quay đầu. P.124a cấm quay đầu nhưng không có giá trị cấm rẽ trái để sang hướng đường khác. Các quy định khác vẫn phải được tuân thủ.",
     "required_facts": [
@@ -1746,7 +1721,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đồng nhất: P.104 là Cấm xe máy, có ghi không cấm người dắt xe máy; P.111a là Cấm xe gắn máy, có ghi không có giá trị với xe đạp. Không tự đồng nhất mọi loại xe trong hai biển.",
     "required_facts": [
@@ -1789,12 +1763,11 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Vàng liên tục phải dừng trước vạch, trừ khi đang trên hoặc đã qua vạch lúc đèn chuyển vàng thì được đi tiếp. Vàng nhấp nháy được đi nhưng phải quan sát, giảm tốc độ hoặc dừng nhường đường theo quy định.",
+    "expected_answer": "Đèn vàng sáng liên tục: phải dừng trước vạch dừng; nếu khi chuyển vàng xe đang trên hoặc đã qua vạch dừng thì được tiếp tục đi. Đèn vàng nhấp nháy: được đi nhưng phải quan sát, giảm tốc độ hoặc dừng để nhường đường cho người đi bộ, người khuyết tật đi xe lăn hoặc các phương tiện khác.",
     "required_facts": [
-      "Phân biệt yêu cầu dừng và ngoại lệ khi vàng liên tục.",
-      "Vàng nhấp nháy không phải được đi bất chấp: cần quan sát, giảm tốc độ hoặc nhường."
+      "Đèn vàng sáng liên tục phải dừng trước vạch dừng; nếu xe đang trên hoặc đã qua vạch khi đèn chuyển vàng thì được tiếp tục đi.",
+      "Đèn vàng nhấp nháy được đi nhưng phải quan sát, giảm tốc độ hoặc dừng để nhường người đi bộ, người khuyết tật đi xe lăn qua đường hoặc các phương tiện khác."
     ],
     "gold_evidence": [
       {
@@ -1823,7 +1796,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Theo khoản 2 và khoản 3 Điều 22, nơi không có báo hiệu vòng xuyến nhường xe đến từ bên phải, nơi có báo hiệu vòng xuyến nhường xe đến từ bên trái; không bỏ qua trường hợp đường ưu tiên hoặc chỉ dẫn khác.",
     "required_facts": [
@@ -1858,7 +1830,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Trên đường mỗi chiều một làn cơ giới, xe sau sang trái đi lên trước là vượt xe. Trên đường từ hai làn cơ giới cùng chiều có phân làn, xe sau đi lên trước xe trước áp dụng quy tắc sử dụng làn tại Điều 13.",
     "required_facts": [
@@ -1894,7 +1865,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 2 Điều 33 Luật 36/2024/QH15 yêu cầu đội mũ đúng quy chuẩn và cài quai đúng quy cách. Điểm h khoản 2 Điều 7 Nghị định 168/2024/NĐ-CP quy định mức phạt 400.000 đến 600.000 đồng đối với hành vi của người điều khiển.",
     "required_facts": [
@@ -1949,13 +1919,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Chuyển làn phải ở nơi cho phép, mỗi lần một làn liền kề, báo trước và bảo đảm khoảng cách an toàn các phía. Trước khi rẽ còn phải quan sát, giữ khoảng cách phía sau, giảm tốc độ, chuyển dần về làn gần hướng rẽ, duy trì tín hiệu liên tục và chỉ rẽ khi an toàn, không gây trở ngại.",
+    "expected_answer": "Chuyển làn: chỉ thực hiện ở nơi cho phép, mỗi lần một làn liền kề; có tín hiệu báo trước, quan sát và giữ khoảng cách an toàn trước, sau, hai bên. Khi rẽ phải: quan sát, giảm tốc, bảo đảm khoảng cách với xe phía sau, chuyển dần về làn gần hướng rẽ và duy trì tín hiệu liên tục. Chỉ rẽ khi an toàn, không gây trở ngại; phải nhường người đi bộ, xe thô sơ và xe đi ngược chiều.",
     "required_facts": [
       "Nêu đầy đủ nguyên tắc chuyển làn theo khoản 2 Điều 13.",
       "Nêu quan sát, giảm tốc độ và tín hiệu liên tục khi chuyển hướng theo khoản 2 Điều 15.",
-      "Không coi chỉ bật xi nhan là đủ."
+      "Không coi chỉ bật xi nhan là đủ.",
+      "Khi chuyển hướng phải nhường đường cho người đi bộ, xe thô sơ và xe đi ngược chiều; chỉ chuyển hướng khi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác."
     ],
     "gold_evidence": [
       {
@@ -1975,6 +1945,15 @@
         "quote": "2. Trước khi chuyển hướng, người điều khiển phương tiện tham gia giao thông \nđường bộ phải quan sát, bảo đảm khoảng cách an toàn với xe phía sau, giảm tốc độ \n\n91 \n \nvà có tín hiệu báo hướng rẽ hoặc có tín hiệu bằng tay theo hướng rẽ đối với xe thô \nsơ không có đèn báo hướng rẽ, chuyển dần sang làn gần nhất với hướng rẽ. Tín \nhiệu báo hướng rẽ hoặc tín hiệu bằng tay phải sử dụng liên tục trong quá trình \nchuyển hướng. Khi bảo đảm an toàn, không gây trở ngại cho người và phương tiện \nkhác mới được chuyển hướng.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "turn"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D15::K3",
+        "sign_id": null,
+        "field": "text",
+        "quote": "3. Khi chuyển hướng, người lái xe, người điều khiển xe máy chuyên dùng phải \nnhường đường cho người đi bộ, xe thô sơ, xe đi ngược chiều và chỉ chuyển hướng \nkhi không gây trở ngại hoặc nguy hiểm cho người, phương tiện khác.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "yield"
       }
     ]
   },
@@ -1995,7 +1974,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Phương tiện di chuyển chậm hơn phải đi về bên phải theo chiều đi của mình. Người lái vẫn phải chấp hành quy định tốc độ và khoảng cách an toàn tối thiểu với xe phía trước cùng làn hoặc phần đường.",
     "required_facts": [
@@ -2040,7 +2018,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Trước khi rời xe phải dùng phanh đỗ hoặc biện pháp an toàn; xe đỗ trên dốc phải đánh lái về lề đường và chèn bánh. Trước khi mở cửa phải quan sát trước, sau và phía mở cửa, chỉ mở và ra khỏi xe khi an toàn, không để cửa mở khi không an toàn.",
     "required_facts": [
@@ -2071,10 +2048,10 @@
   },
   {
     "qid": "Q055",
-    "case_group": "CHAT_MOTOR_SIGN",
-    "conversation_id": "CHAT02",
+    "case_group": "SIGN_AXLE_LOAD",
+    "conversation_id": "Q055",
     "turn_index": 1,
-    "question": "Biển P.104 có ý nghĩa gì?",
+    "question": "Biển P.116 hạn chế tải trọng trên từng trục hay tổng trọng tải của xe?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
@@ -2084,20 +2061,19 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "P.104 cấm xe máy, trừ xe ưu tiên theo quy định; không có giá trị cấm người dắt xe máy.",
+    "expected_answer": "P.116 hạn chế tải trọng phân bổ lên một trục bất kỳ của xe, gồm cả xe và hàng. Xe có tải trọng trên một trục vượt trị số ghi trên biển bị cấm đi qua, kể cả xe được ưu tiên theo quy định.",
     "required_facts": [
-      "Nêu đúng biển Cấm xe máy.",
-      "Nêu ngoại lệ xe ưu tiên và người dắt xe máy."
+      "Đối chiếu tải trọng trên một trục bất kỳ, không thay bằng tổng trọng tải xe.",
+      "Tải trọng trục gồm cả xe và hàng; xe ưu tiên không được miễn giới hạn trong mô tả này."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.104",
+        "sign_id": "QCVN 41:2024/BGTVT::P.116",
         "field": "moTa",
-        "quote": "Để báo đường cấm các loại xe máy, trừ các xe được ưu tiên theo quy định, đặt biển số P.104 \"Cấm xe máy\". Biển không có giá trị cấm những người dắt xe máy",
+        "quote": "Để báo đường cấm các xe (cơ giới và thô sơ) kể cả các xe được ưu tiên theo quy định, có trọng tải toàn bộ xe (cả xe và hàng) phân bổ trên một trục bất kỳ của xe (tải trọng trục xe) vượt quá trị số ghi trên biển đi qua, đặt biển số P.116 \"Hạn chế tải trọng trên trục xe",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2105,33 +2081,32 @@
   },
   {
     "qid": "Q056",
-    "case_group": "CHAT_MOTOR_PUSH",
-    "conversation_id": "CHAT02",
-    "turn_index": 2,
-    "question": "Nếu tôi xuống dắt xe qua thì riêng biển đó có cấm không?",
+    "case_group": "TRAILER_LENGTH_LIMIT",
+    "conversation_id": "Q056",
+    "turn_index": 1,
+    "question": "Đoàn xe kéo rơ-moóc dài 17 m, nhưng tính cả hàng nhô ra thì dài 19 m. Biển P.120 ghi 18 m. Chỉ xét giới hạn chiều dài của biển này, đoàn xe có được qua không?",
     "category": "C5",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
       "content_tags": [],
-      "conversation_type": "follow_up"
+      "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Riêng P.104 không cấm người dắt xe máy; vẫn phải xét các quy định khác tại nơi đó.",
+    "expected_answer": "Không. P.120 xét toàn bộ chiều dài đoàn xe, gồm xe, rơ-moóc và hàng. Chiều dài tính cả hàng là 19 m, lớn hơn giới hạn 18 m trên biển, nên bị cấm đi qua.",
     "required_facts": [
-      "Hiểu biển đó là P.104.",
-      "Không bị riêng biển P.104 cấm khi dắt xe."
+      "Tính toàn bộ xe, rơ-moóc và hàng, không chỉ phần xe dài 17 m.",
+      "So sánh 19 m với 18 m và kết luận không được qua theo giới hạn này."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.104",
+        "sign_id": "QCVN 41:2024/BGTVT::P.120",
         "field": "moTa",
-        "quote": "Để báo đường cấm các loại xe máy, trừ các xe được ưu tiên theo quy định, đặt biển số P.104 \"Cấm xe máy\". Biển không có giá trị cấm những người dắt xe máy",
+        "quote": "sơ-mi rơ-moóc\" a) Để báo đường cấm các loại xe cơ giới kéo theo moóc kể cả ô tô sơ-mi-rơ-moóc và các loại xe được ưu tiên kéo moóc theo quy định, có độ dài toàn bộ kể cả xe, moóc và hàng lớn hơn trị số ghi trên biển đi qua, đặt biển số P.120 \"Hạn chế chiều dài xe cơ giới kéo theo rơ-moóc hoặc sơ-mi rơ moóc\". b) Trị số ghi trên biển là chỉ độ dài cho phép lớn nhất tính bằng mét đối với toàn bộ chiều dài đoàn xe kể cả hàng",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2139,33 +2114,34 @@
   },
   {
     "qid": "Q057",
-    "case_group": "CHAT_MOTOR_CORRECT",
-    "conversation_id": "CHAT02",
-    "turn_index": 3,
-    "question": "Toi doc nham ma, bien toi muon hoi la P.112. Bien do cam ai?",
+    "case_group": "SIGN_NIGHT_SPEED",
+    "conversation_id": "Q057",
+    "turn_index": 1,
+    "question": "Bien P.127a co hieu luc vao thoi gian nao va den vi tri nao?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
         "noisy"
       ],
-      "content_tags": [],
-      "conversation_type": "correction"
+      "content_tags": [
+        "multi_request"
+      ],
+      "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "P.112 là Cấm người đi bộ, báo cấm người đi bộ qua lại; thay mã P.104 bằng P.112 để trả lời.",
+    "expected_answer": "P.127a quy định tốc độ tối đa về ban đêm, chỉ có hiệu lực trong thời gian ghi trên biển và từ vị trí đặt biển đến biển R.421 Hết khu đông dân cư. Nếu trong phạm vi đó gặp P.127 thì phải tuân thủ tốc độ ghi trên P.127.",
     "required_facts": [
-      "Cập nhật mã đã đính chính thành P.112.",
-      "Nêu cấm người đi bộ."
+      "Hiệu lực theo thời gian ghi trên biển, không suy ra áp dụng cả ngày.",
+      "Phạm vi đến R.421; gặp P.127 trong phạm vi thì tuân thủ số trên P.127."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.112",
+        "sign_id": "QCVN 41:2024/BGTVT::P.127a",
         "field": "moTa",
-        "quote": "Để báo đường cấm người đi bộ qua lại, đặt biển số P.112 \"Cấm người đi bộ",
+        "quote": "a) Khi cần quy định tốc độ tối đa về ban đêm cho các phương tiện, đặt biển số P.127a “Tốc độ tối đa cho phép về ban đêm”. Áp dụng biển số P.127a cho một số trường hợp qua khu đông dân cư vào ban đêm nhằm mục đích nâng cao tốc độ vận hành khi đường ít xe chạy. Biển chỉ có hiệu lực trong thời gian ghi trên biển và trong phạm vi từ vị trí đặt biển đến vị trí biển số R.421 “Hết khu đông dân cư”. Biển được đặt sau vị trí biển số R.420 “Bắt đầu khu đông dân cư”. b) Số ghi trên biển tốc độ tối đa cho phép lớn nhất về ban đêm tính bằng km/h và không lớn hơn 80 km/h. Người tham gia giao thông về ban đêm không được vượt quá giá trị tốc độ ghi trên biển trừ một số trường hợp ưu tiên được quy định. Trong phạm vi hiệu lực của biển số P.127a “Tốc độ tối đa cho phép về ban đêm”, nếu gặp biển số P.127 “Tốc độ tối đa cho phép” thì người lái phải tuân thủ theo giá trị tốc độ tối đa quy định ghi trên biển số P.127",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2173,10 +2149,10 @@
   },
   {
     "qid": "Q058",
-    "case_group": "CHAT_TURN_SIGN",
-    "conversation_id": "CHAT03",
+    "case_group": "SIGN_END_PROHIBITIONS",
+    "conversation_id": "Q058",
     "turn_index": 1,
-    "question": "Tôi hỏi hơi dài vì thường đọc xong lại quên, nhưng ý chính chỉ là: Biển P.123a có đồng thời cấm quay đầu không? Phần tôi kể thêm chỉ là lý do hỏi, mong bạn tập trung vào tình huống trên.",
+    "question": "Tôi đang phân loại lại mấy biển báo trong sổ để dễ nhớ, đọc đi đọc lại mà vẫn lẫn tên các biển với nhau. Bạn giải thích giúp: biển DP.135 báo những lệnh cấm nào hết hiệu lực?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
@@ -2186,19 +2162,19 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Không. P.123a cấm rẽ trái, không có giá trị cấm quay đầu; còn phải xét quy định khác nếu quay đầu.",
+    "expected_answer": "DP.135 báo nhiều lệnh cấm cùng hết hiệu lực, gồm P.121 và các biển cấm từ P.125 đến P.131(a,b,c) đã đặt trước đó theo mô tả nguồn. Không hiểu biển này làm hết mọi nghĩa vụ và quy tắc giao thông.",
     "required_facts": [
-      "Phân biệt cấm rẽ trái với cấm quay đầu."
+      "Nêu Hết tất cả các lệnh cấm trong phạm vi các biển được mô tả.",
+      "Xác định P.121 và các biển từ P.125 đến P.131(a,b,c); không suy thành hết mọi quy tắc giao thông."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.123a",
+        "sign_id": "QCVN 41:2024/BGTVT::DP.135",
         "field": "moTa",
-        "quote": "a) Để báo cấm rẽ trái hoặc rẽ phải (theo hướng mũi tên chỉ) ở những vị trí đường giao nhau, đặt biển số P.123a \"Cấm rẽ trái\" hoặc biển số P.123b \"Cấm rẽ phải\". Biển không có giá trị cấm quay đầu xe. b) Biển có hiệu lực cấm các loại xe (cơ giới và thô sơ) rẽ sang phía trái hoặc phía phải trừ các xe được ưu tiên theo quy định. c) Trước khi đặt biển cấm rẽ, có thể đặt biển chỉ dẫn hướng đi thích hợp",
+        "quote": "a) Đến hết đoạn đường mà nhiều biển báo cấm cùng hết hiệu lực, đặt biển số DP.135 \"Hết tất cả các lệnh cấm\". b) Biển có giá trị báo cho người tham gia giao thông biết hiệu lực của biển số P.121 và nhiều biển cấm khác từ biển số P.125 đến biển số P.131 (a,b,c) được đặt trước đó cùng hết tác dụng",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2206,33 +2182,32 @@
   },
   {
     "qid": "Q059",
-    "case_group": "CHAT_TURN_CORRECT",
-    "conversation_id": "CHAT03",
-    "turn_index": 2,
-    "question": "Xin sửa lại, mã trên biển là P.124a. Vậy có cấm quay đầu không?",
+    "case_group": "SIGN_ODD_DAY_PARKING",
+    "conversation_id": "Q059",
+    "turn_index": 1,
+    "question": "Tôi lái xe cơ giới không thuộc diện ưu tiên, gặp P.131b vào ngày 16. Chỉ xét điều kiện ngày lẻ của biển này, hôm đó có bị cấm đỗ không?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
       "content_tags": [],
-      "conversation_type": "correction"
+      "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Có. P.124a cấm các loại xe quay đầu kiểu chữ U, có ngoại lệ xe ưu tiên theo quy định; không tiếp tục dùng kết luận riêng của P.123a.",
+    "expected_answer": "Không bị cấm đỗ chỉ theo điều kiện ngày lẻ của P.131b, vì ngày 16 là ngày chẵn. P.131b cấm đỗ vào ngày lẻ; vẫn phải xét các biển và quy định cấm đỗ khác tại vị trí đó.",
     "required_facts": [
-      "Cập nhật đúng P.124a.",
-      "Nêu cấm quay đầu và ngoại lệ trong mô tả."
+      "P.131b cấm xe cơ giới đỗ phía đường đặt biển vào ngày lẻ.",
+      "Ngày 16 là ngày chẵn; không kết luận được đỗ xe bất chấp các quy định khác."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.124a",
+        "sign_id": "QCVN 41:2024/BGTVT::P.131b",
         "field": "moTa",
-        "quote": "a) Để báo cấm các loại xe quay đầu (theo kiểu chữ U), đặt biển số P.124a \"Cấm quay đầu xe\". Chiều mũi tên phù hợp với chiều cấm quay đầu xe. b) Để báo cấm xe ô tô quay đầu (theo kiểu chữ U), đặt biển số P.124b \"Cấm ô tô quay đầu xe\". Chiều mũi tên phù hợp với chiều cấm xe ô tô quay đầu. c) Để báo cấm các loại xe rẽ trái đồng thời cấm quay đầu, đặt biển số P.124c “Cấm rẽ trái và quay đầu xe”. d) Để báo cấm các loại xe rẽ phải đồng thời cấm quay đầu, đặt biển số P.124d “Cấm rẽ phải và quay đầu xe”. e) Để báo cấm xe ô tô rẽ trái và đồng thời cấm quay đầu, đặt biển số P.124e “Cấm ô tô rẽ trái và quay đầu xe”. f) Để báo cấm xe ô tô rẽ phải và đồng thời cấm quay đầu, đặt biển số P.124f “Cấm ô tô rẽ phải và quay đầu xe”. g) Biển số P.124a có hiệu lực cấm các loại xe (cơ giới và thô sơ) và biển số P.124b có hiệu lực cấm xe ô tô và xe máy 3 bánh (side car) quay đầu (theo kiểu chữ U) trừ các xe được ưu tiên theo quy định. Biển không có giá trị cấm rẽ trái để đi sang hướng đường khác",
+        "quote": "Biển số P.131b có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển vào những ngày lẻ và biển số P.131c vào những ngày chẵn. b) Hiệu lực cấm và thời gian cấm đỗ xe áp dụng theo quy định tại điểm b, c mục B.30 đối với biển số P.130. c) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển nhắc lại",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2240,33 +2215,32 @@
   },
   {
     "qid": "Q060",
-    "case_group": "CHAT_TURN_SWITCH",
-    "conversation_id": "CHAT03",
-    "turn_index": 3,
-    "question": "Chuyển sang chuyện khác: trước khi mở cửa ô tô tôi cần quan sát những phía nào?",
+    "case_group": "PEDESTRIAN_UNMARKED_CROSSING",
+    "conversation_id": "Q060",
+    "turn_index": 1,
+    "question": "Ở nơi không có đèn tín hiệu, vạch qua đường, cầu vượt hoặc hầm dành cho người đi bộ, người đi bộ phải làm gì trước và khi qua đường?",
     "category": "C2",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
       "content_tags": [],
-      "conversation_type": "topic_switch"
+      "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Phải quan sát phía trước, phía sau và bên mở cửa, chỉ mở khi an toàn.",
+    "expected_answer": "Phải quan sát các xe đang đi tới và chỉ qua đường khi bảo đảm an toàn; khi qua đường phải có tín hiệu bằng tay.",
     "required_facts": [
-      "Trả lời chủ đề mở cửa thay vì tiếp tục biển quay đầu.",
-      "Nêu đủ trước, sau và bên mở cửa."
+      "Quan sát xe đang tới và chỉ qua đường khi an toàn.",
+      "Khi qua đường phải có tín hiệu bằng tay."
     ],
     "gold_evidence": [
       {
         "doc_id": "36_2024_QH15",
-        "unit_id": "36_2024_QH15::D19::K2",
+        "unit_id": "36_2024_QH15::D30::K1",
         "sign_id": null,
         "field": "text",
-        "quote": "2. Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và \nbên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để \ncửa xe mở nếu không bảo đảm an toàn.",
+        "quote": "b) Chỉ được qua đường ở những nơi có đèn tín hiệu, có vạch kẻ đường hoặc có \ncầu vượt, hầm dành cho người đi bộ và phải tuân thủ tín hiệu chỉ dẫn, báo hiệu \nđường bộ. Trường hợp không có đèn tín hiệu, vạch kẻ đường, cầu vượt, hầm dành \ncho người đi bộ thì phải quan sát các xe đang đi tới, chỉ qua đường khi bảo đảm an \ntoàn, khi qua đường phải có tín hiệu bằng tay; \n",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "main"
       }
@@ -2287,12 +2261,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "P.130 cấm dừng và đỗ xe theo phạm vi, đối tượng và ngoại lệ nêu trong mô tả biển.",
+    "expected_answer": "P.130 cấm các loại xe cơ giới dừng và đỗ ở phía đường có đặt biển, trừ xe được ưu tiên. Xe buýt chạy theo hành trình quy định được hướng dẫn vị trí dừng thích hợp. Hiệu lực từ vị trí đặt biển đến nơi đường giao nhau, vị trí quy định dừng, đỗ xe hoặc DP.135 trong trường hợp tương ứng. Thời gian cấm có thể được quy định bằng S.508.",
     "required_facts": [
-      "Cấm cả dừng và đỗ.",
-      "Không bỏ qua phạm vi và ngoại lệ của biển."
+      "P.130 cấm xe cơ giới dừng và đỗ ở phía đường có đặt biển, trừ xe được ưu tiên theo quy định.",
+      "Xe buýt chạy theo hành trình quy định được hướng dẫn vị trí dừng thích hợp.",
+      "Hiệu lực từ vị trí đặt biển đến nơi đường giao nhau, vị trí quy định dừng, đỗ hoặc DP.135 khi đồng thời có nhiều biển cấm khác hết tác dụng.",
+      "Thời gian cấm có thể được quy định bằng biển S.508."
     ],
     "gold_evidence": [
       {
@@ -2300,7 +2275,7 @@
         "unit_id": null,
         "sign_id": "QCVN 41:2024/BGTVT::P.130",
         "field": "moTa",
-        "quote": "a) Để báo nơi cấm dừng xe và đỗ xe, đặt biển số P.130 \"Cấm dừng xe và đỗ xe\". Biển có hiệu lực cấm các loại xe cơ giới dừng và đỗ ở phía đường có đặt biển trừ các xe được ưu tiên theo quy định. Đối với các loại xe ô tô buýt chạy theo hành trình quy định được hướng dẫn vị trí dừng thích hợp. b) Hiệu lực cấm của biển bắt đầu từ vị trí đặt biển đến nơi đường giao nhau hoặc đến vị trí quy định đỗ xe, dừng xe (hoặc đến vị trí đặt biển số DP.135 \"Hết tất cả các lệnh cấm\" nếu đồng thời có nhiều biển cấm khác hết tác dụng). Nếu cần thể hiện đặc biệt thì vị trí bắt đầu cấm phải dùng biển số S.503f và vị trí kết thúc, dùng biển số S.503d \"Hướng tác dụng của biển\" đặt bên dưới biển chính. c) Trong trường hợp chỉ cấm dừng, đỗ xe vào thời gian nhất định thì dùng biển số S.508 (a, b). d) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển số P.130 nhắc lại",
+        "quote": "a) Để báo nơi cấm dừng xe và đỗ xe, đặt biển số P.130 \"Cấm dừng xe và đỗ xe\". Biển có hiệu lực cấm các loại xe cơ giới dừng và đỗ ở phía đường có đặt biển trừ các xe được ưu tiên theo quy định. Đối với các loại xe ô tô buýt chạy theo hành trình quy định được hướng dẫn vị trí dừng thích hợp. b) Hiệu lực cấm của biển bắt đầu từ vị trí đặt biển đến nơi đường giao nhau hoặc đến vị trí quy định đỗ xe, dừng xe (hoặc đến vị trí đặt biển số DP.135 \"Hết tất cả các lệnh cấm\" nếu đồng thời có nhiều biển cấm khác hết tác dụng). Nếu cần thể hiện đặc biệt thì vị trí bắt đầu cấm phải dùng biển số S.503f và vị trí kết thúc, dùng biển số S.503d \"Hướng tác dụng của biển\" đặt bên dưới biển chính. c) Trong trường hợp chỉ cấm dừng, đỗ xe vào thời gian nhất định thì dùng biển số S.508 (a, b).",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -2311,7 +2286,7 @@
     "case_group": "CHAT_PARK_CORRECT",
     "conversation_id": "CHAT04",
     "turn_index": 2,
-    "question": "Tôi vừa nói chuyện với người quen, mỗi người diễn đạt một cách nên càng khó nhớ. Tôi muốn hỏi rõ: Tôi vừa xem lại, biển là P.131a chứ không phải P.130. Phần tôi kể thêm chỉ là lý do hỏi, mong bạn tập trung vào tình huống trên.",
+    "question": "Tôi vừa xem lại ảnh để ghi vào sổ. Xin sửa lại: biển ở chỗ tôi hỏi là P.131a, không phải P.130. Biển này cấm cả dừng và đỗ hay chỉ cấm đỗ?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
@@ -2321,12 +2296,12 @@
       "conversation_type": "correction"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "P.131a cấm xe cơ giới đỗ ở phía đường có đặt biển. Không tiếp tục khẳng định biển đó cấm cả dừng và đỗ như P.130.",
+    "expected_answer": "P.131a cấm các loại xe cơ giới đỗ ở phía đường có đặt biển, trừ xe được ưu tiên theo quy định. Biển này không tự cấm dừng xe như P.130; việc dừng xe vẫn phải tuân thủ các quy định và báo hiệu khác.",
     "required_facts": [
-      "Cập nhật P.131a.",
-      "Nêu cấm đỗ xe, không đồng nhất với P.130."
+      "Dùng mã đã đính chính P.131a, không tiếp tục áp phạm vi P.130.",
+      "P.131a cấm xe cơ giới đỗ ở phía đường đặt biển, có ngoại lệ xe ưu tiên theo quy định.",
+      "Không suy từ việc biển không cấm dừng thành quyền dừng xe bất chấp quy định khác."
     ],
     "gold_evidence": [
       {
@@ -2336,16 +2311,25 @@
         "field": "moTa",
         "quote": "Biển số P.131a có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển. Biển số P.131b có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển vào những ngày lẻ và biển số P.131c vào những ngày chẵn. b) Hiệu lực cấm và thời gian cấm đỗ xe áp dụng theo quy định tại điểm b, c mục B.30 đối với biển số P.130. c) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển nhắc lại",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
-        "requirement_group": "main"
+        "requirement_group": "sign"
+      },
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": null,
+        "sign_id": "QCVN 41:2024/BGTVT::P.131",
+        "field": "moTa",
+        "quote": "a) Để báo nơi cấm đỗ xe trừ các xe được ưu tiên theo quy định, đặt biển số P.131 (a, b, c) \"Cấm đỗ xe\". Biển số P.131a có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển. Biển số P.131b có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển vào những ngày lẻ và biển số P.131c vào những ngày chẵn. b) Hiệu lực cấm và thời gian cấm đỗ xe áp dụng theo quy định tại điểm b, c mục B.30 đối với biển số P.130. c) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển nhắc lại",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
+        "requirement_group": "exception"
       }
     ]
   },
   {
     "qid": "Q063",
-    "case_group": "CHAT_UNKNOWN_SIGN",
-    "conversation_id": "CHAT04",
-    "turn_index": 3,
-    "question": "Còn biển ở đoạn đường khác mà tôi chưa nói mã thì có được vào không?",
+    "case_group": "UNKNOWN_SIGN_STANDALONE",
+    "conversation_id": "Q063",
+    "turn_index": 1,
+    "question": "Tôi thấy một biển nhưng không nhớ mã, tên hay hình dạng và chưa gửi ảnh. Biển đó cấm những xe nào?",
     "category": "C1",
     "question_attributes": {
       "expression_tags": [
@@ -2354,36 +2338,34 @@
       "content_tags": [
         "underspecified"
       ],
-      "conversation_type": "follow_up"
+      "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "CLARIFY",
-    "expected_answer": "Bạn hãy cho biết mã, tên hoặc mô tả biển và phương tiện muốn đi vào để xác định quy định phù hợp.",
+    "expected_answer": "Bạn hãy gửi ảnh hoặc cho biết mã, tên hay mô tả hình dạng và ký hiệu trên biển để xác định đúng biển trước nhé.",
     "required_facts": [
-      "Hỏi làm rõ biển chưa xác định và phương tiện liên quan.",
-      "Không tự gán P.131a hoặc một biển khác cho địa điểm chưa rõ."
+      "Yêu cầu thông tin nhận diện hoặc ảnh biển đang hỏi.",
+      "Không tự chọn một mã biển hay kết luận đối tượng bị cấm khi chưa nhận diện được biển."
     ],
     "gold_evidence": []
   },
   {
     "qid": "Q064",
-    "case_group": "CHAT_LIVE_TRAFFIC",
-    "conversation_id": "CHAT04",
-    "turn_index": 4,
-    "question": "Bỏ chuyện biển báo, chỉ từ corpus này hãy cho biết ngay bây giờ đường Nguyễn Huệ ở TP.HCM đang kẹt xe mức nào.",
+    "case_group": "LIVE_TRAFFIC_OUTSIDE_CORPUS",
+    "conversation_id": "Q064",
+    "turn_index": 1,
+    "question": "Chỉ từ corpus pháp luật hiện có, hãy cho biết ngay bây giờ đường Nguyễn Huệ ở TP.HCM đang kẹt xe mức nào.",
     "category": "C2",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
       "content_tags": [],
-      "conversation_type": "topic_switch"
+      "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ABSTAIN",
-    "expected_answer": "Corpus pháp luật tĩnh không cung cấp tình trạng giao thông thời gian thực, không đủ căn cứ xác định mức kẹt xe hiện tại.",
+    "expected_answer": "Corpus pháp luật tĩnh không cung cấp tình trạng giao thông thời gian thực, nên tôi không đủ căn cứ xác định mức kẹt xe hiện tại trên đường Nguyễn Huệ.",
     "required_facts": [
       "Nhận diện yêu cầu dữ liệu thời gian thực ngoài corpus.",
       "Không bịa mức độ kẹt xe."
@@ -2407,7 +2389,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Phải bật đèn chiếu sáng phía trước từ 18 giờ đến 06 giờ hôm sau hoặc khi sương mù, khói, bụi, mưa, thời tiết xấu làm hạn chế tầm nhìn.",
     "required_facts": [
@@ -2441,7 +2422,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Gặp người đi bộ qua đường; qua khu đông dân cư có chiếu sáng đang hoạt động; gặp xe ngược chiều trừ khi dải phân cách chống chói; chuyển hướng tại giao nhau.",
     "required_facts": [
@@ -2475,7 +2455,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Báo hiệu khi xuất hiện tình huống có thể mất an toàn giao thông hoặc báo hiệu chuẩn bị vượt xe.",
     "required_facts": [
@@ -2509,7 +2488,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Xe đỗ trên dốc phải đánh lái về phía lề đường và chèn bánh; chỉ được rời xe sau khi dùng phanh đỗ hoặc biện pháp an toàn khác.",
     "required_facts": [
@@ -2544,7 +2522,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Luật Trật tự, an toàn giao thông đường bộ số 36/2024/QH15.",
     "required_facts": [
@@ -2577,7 +2554,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Luật số 36/2024/QH15, khoản 3 Điều 88; phải giữ lưu ý các ngoại lệ chuyển tiếp được dẫn chiếu.",
     "required_facts": [
@@ -2611,7 +2587,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 1 Điều 2 Nghị định 238/2026/NĐ-CP bổ sung khoản 1a Điều 6 Nghị định 168/2024/NĐ-CP.",
     "required_facts": [
@@ -2632,26 +2607,23 @@
   },
   {
     "qid": "Q072",
-    "case_group": "DOC_IDENTITY_168",
+    "case_group": "DOC_TITLE_168",
     "conversation_id": "Q072",
     "turn_index": 1,
-    "question": "Nghị định 168/2024/NĐ-CP do cơ quan nào ban hành, có phải là luật của Quốc hội không?",
+    "question": "Tên của Nghị định số 168/2024/NĐ-CP là gì?",
     "category": "C3",
     "question_attributes": {
       "expression_tags": [
         "standard"
       ],
-      "content_tags": [
-        "multi_request"
-      ],
+      "content_tags": [],
       "conversation_type": "standalone"
     },
     "reasoning_level": "direct",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Đây là nghị định của Chính phủ, không phải luật của Quốc hội.",
+    "expected_answer": "Xử phạt VPHC TTATGT đường bộ; trừ điểm, phục hồi điểm GPLX",
     "required_facts": [
-      "Phân biệt nghị định của Chính phủ với luật của Quốc hội."
+      "Nêu đúng tên/nội dung tiêu đề Nghị định 168/2024/NĐ-CP trong corpus; chấp nhận diễn đạt đầy đủ tương đương."
     ],
     "gold_evidence": [
       {
@@ -2682,7 +2654,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. P.127 là giới hạn tối đa, tốc độ vẫn phải phù hợp điều kiện thực tế. Khoản 1 Điều 12 còn yêu cầu tuân thủ khoảng cách an toàn tối thiểu với xe trước cùng làn/phần đường.",
     "required_facts": [
@@ -2696,7 +2667,7 @@
         "unit_id": null,
         "sign_id": "QCVN 41:2024/BGTVT::P.127",
         "field": "moTa",
-        "quote": "a) Để báo tốc độ tối đa cho phép các xe cơ giới chạy, đặt biển số P.127 \"Tốc độ tối đa cho phép\"; b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển; c) Số ghi trên biển tốc độ tối đa cho phép tính bằng km/h và tùy theo tiêu chuẩn kỹ thuật hoặc điều kiện khai thác thực tế của đường mà quy định cho phù hợp. Khi không có các nghiên cứu cụ thể, có thể tham khảo toán đồ trên Hình B.27a để xác định giá trị tốc độ tối đa cho phép cho từng hướng đường; d) Không sử dụng biển số P.127 một cách tràn lan khi không có nghiên cứu cụ thể; e) Trong trường hợp chuyển tiếp từ giá trị tốc độ lớn xuống giá trị tốc độ nhỏ mà sự chênh lệch giữa hai giá trị tốc độ này lớn thì nên đặt biển tốc độ tối đa trung gian. Đoạn chuyển tiếp trung gian được quy định là không nhỏ hơn 250 m cho việc chuyển tiếp từ tốc độ 120 km/h xuống 100 km/h; 200 m cho việc chuyển tiếp từ tốc độ 100 km/h xuống 80 km/h; 150 m cho việc chuyển tiếp từ tốc độ 80 km/h xuống 60 km/h; 180 m cho việc chuyển tiếp từ tốc độ 90 km/h xuống 60 km/h hoặc từ tốc độ 80 km/h xuống 50 km/h; và độ dốc dọc đường (sử dụng để tham khảo) g) Trường hợp đường qua cầu tạm, cầu yếu, qua cầu phao, đường vào phà, trạm kiểm tra giao thông, qua hầm, qua trạm thu phí, Công trình kiểm soát tải trọng xe, thì tùy theo yêu cầu kỹ thuật để quy định tốc độ tối đa cho phép. h) Trường hợp đường qua công trường đang thi công sử dụng biển cảnh báo công trường, trường hợp cần thiết thì sử dụng biển hạn chế tốc độ tối đa cho phép tạm thời. Hết phạm vi công trường cần có biển báo hết cấm. Khi công trường hoàn thành hoặc ngừng thi công, phải tháo bỏ biển báo cấm tạm thời ngay sau khi khôi phục lại giao thông bình thường; i) Khi sử dụng biển số P.127 tại các đoạn nhập làn và tách làn của các vị trí ra và vào đường ô tô, để chỉ rõ hiệu lực của biển chỉ có tác dụng cho các xe nhập làn và tách làn tại vị trí này, sử dụng kèm biển số S.509, trên biển ghi chữ “Lối vào” hoặc “Lối ra” tương ứng",
+        "quote": "a) Để báo tốc độ tối đa cho phép các xe cơ giới chạy, đặt biển số P.127 \"Tốc độ tối đa cho phép\"; b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển;",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "sign"
       },
@@ -2728,13 +2699,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Không thể. Khoản 1 Điều 14 phân biệt cách áp dụng quy tắc làn trên đường nhiều làn; không quy định cứ nhiều làn là P.125 hết hiệu lực. Phải xét đúng hành vi, làn đường và hiệu lực biển cấm vượt, không lấy số làn để tự vô hiệu biển.",
+    "expected_answer": "Không. Khoản 1 Điều 14 quy định trên đường có từ hai làn dành cho xe cơ giới cùng chiều được phân biệt bằng vạch kẻ phân làn, việc xe sau đi lên trước xe trước áp dụng quy tắc làn tại Điều 13. Điều này không làm P.125 tự hết hiệu lực. P.125 cấm các loại xe cơ giới vượt nhau, kể cả xe ưu tiên, nhưng cho phép vượt xe máy hai bánh và xe gắn máy theo quy định. Biển hết hiệu lực khi có biển hết cấm vượt hoặc hết tất cả các lệnh cấm trong trường hợp tương ứng. Không đủ căn cứ để kết luận mọi trường hợp đi lên trước ở làn khác đều vi phạm P.125.",
     "required_facts": [
       "Bác bỏ kết luận biển tự hết hiệu lực khi đường nhiều làn.",
       "Nêu phân biệt quy tắc làn theo khoản 1 Điều 14.",
-      "Giữ phạm vi, ngoại lệ và mốc hết hiệu lực của P.125."
+      "Giữ phạm vi, ngoại lệ và mốc hết hiệu lực của P.125.",
+      "Không đủ căn cứ để kết luận mọi trường hợp đi lên trước xe khác ở làn khác đều vi phạm P.125."
     ],
     "gold_evidence": [
       {
@@ -2774,7 +2745,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. R.122 là biển dừng đặc biệt nhưng thứ tự chấp hành tại khoản 2 Điều 11 vẫn ưu tiên hiệu lệnh người điều khiển giao thông trước biển báo. Không tự nâng biển lên trên hiệu lệnh.",
     "required_facts": [
@@ -2820,7 +2790,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không. Biển không tự cấm quay đầu không có nghĩa bỏ quy tắc chuyển hướng. Vẫn phải quan sát, giảm tốc độ, báo hướng liên tục và chỉ chuyển khi an toàn, không gây trở ngại theo khoản 2 Điều 15; còn phải xét các cấm khác.",
     "required_facts": [
@@ -2851,10 +2820,10 @@
   },
   {
     "qid": "Q077",
-    "case_group": "PARK_DOOR_FALSE",
+    "case_group": "NO_HORN_SIGN_NIGHT_FALSE",
     "conversation_id": "Q077",
     "turn_index": 1,
-    "question": "P.131a chi cam do nen toi nghi khi da dung tam o do thi mo cua ngay khong can quan sat cung duoc. Bien co loai bo nghia vu quan sat khong?",
+    "question": "Khong co bien P.128 thi toi duoc bam coi lien tuc luc 23 gio trong khu dong dan cu, dung khong? Toi lai o to thong thuong, khong phai xe uu tien. Hay doi chieu y nghia bien P.128 voi khoan 2 Dieu 21 Luat 36/2024/QH15.",
     "category": "C4",
     "question_attributes": {
       "expression_tags": [
@@ -2866,30 +2835,29 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Không. P.131a có phạm vi cấm đỗ riêng; khoản 2 Điều 19 vẫn yêu cầu quan sát trước, sau, bên mở cửa và chỉ mở khi an toàn. Không thể suy từ loại biển sang miễn nghĩa vụ mở cửa an toàn.",
+    "expected_answer": "Không đúng. P.128 là biển cấm sử dụng còi trong phạm vi có hiệu lực; không có biển này không có nghĩa được bỏ qua quy tắc dùng còi. Khoản 2 Điều 21 cấm sử dụng còi liên tục và cấm dùng còi từ 22 giờ đến 05 giờ hôm sau trong khu đông dân cư, trừ xe ưu tiên. Ô tô thông thường lúc 23 giờ trong khu đông dân cư thuộc khung cấm, nên không được bấm còi trong tình huống đã nêu.",
     "required_facts": [
-      "Bác bỏ việc miễn quan sát.",
-      "Nêu phạm vi cấm đỗ của P.131a.",
-      "Nêu yêu cầu mở cửa an toàn theo luật."
+      "Bác bỏ suy luận không có P.128 thì được bấm còi tùy ý; nêu P.128 cấm sử dụng còi trong phạm vi hiệu lực.",
+      "Nêu cấm dùng còi liên tục và khung cấm 22 giờ đến 05 giờ trong khu đông dân cư, giữ ngoại lệ xe ưu tiên.",
+      "23 giờ thuộc khung cấm; ô tô thông thường trong tình huống không thuộc ngoại lệ xe ưu tiên."
     ],
     "gold_evidence": [
       {
         "doc_id": "51_2024_TT_BGTVT",
         "unit_id": null,
-        "sign_id": "QCVN 41:2024/BGTVT::P.131a",
+        "sign_id": "QCVN 41:2024/BGTVT::P.128",
         "field": "moTa",
-        "quote": "Biển số P.131a có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển. Biển số P.131b có hiệu lực cấm các loại xe cơ giới đỗ ở phía đường có đặt biển vào những ngày lẻ và biển số P.131c vào những ngày chẵn. b) Hiệu lực cấm và thời gian cấm đỗ xe áp dụng theo quy định tại điểm b, c mục B.30 đối với biển số P.130. c) Trong phạm vi có hiệu lực của biển, nếu có chỗ mở dải phân cách cho phép xe quay đầu thì cần đặt thêm biển nhắc lại",
+        "quote": "a) Để báo cấm các loại xe sử dụng còi, đặt biển số P.128 \"Cấm sử dụng còi\". b) Chiều dài có hiệu lực của biển cấm sử dụng còi được báo bằng biển số S.501 \"Phạm vi tác dụng của biển\" đặt dưới biển chính (hoặc từ vị trí đặt biển đến vị trí đặt biển số DP.135 \"Hết tất cả các lệnh cấm\" nếu đồng thời có nhiều biển cấm khác hết tác dụng)",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "sign"
       },
       {
         "doc_id": "36_2024_QH15",
-        "unit_id": "36_2024_QH15::D19::K2",
+        "unit_id": "36_2024_QH15::D21::K2",
         "sign_id": null,
         "field": "text",
-        "quote": "2. Trước khi mở cửa xe, người mở cửa phải quan sát phía trước, phía sau và \nbên phía mở cửa xe, khi thấy an toàn mới được mở cửa xe, ra khỏi xe; không để \ncửa xe mở nếu không bảo đảm an toàn.",
+        "quote": "2. Không sử dụng còi liên tục; không sử dụng còi có âm lượng không đúng \nquy định; không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ \nngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ xe \nưu tiên.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "rule"
       }
@@ -2910,7 +2878,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "W.208 báo giao với đường ưu tiên và nghĩa vụ nhường theo biển; khi có người điều khiển giao thông phải chấp hành hiệu lệnh theo thứ tự ưu tiên khoản 2 Điều 11, không chỉ nhìn biển để bỏ qua hiệu lệnh.",
     "required_facts": [
@@ -2953,13 +2920,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "I.401 biểu thị bắt đầu đường ưu tiên. Xe từ đường nhánh phải nhường xe trên đường chính/ưu tiên từ bất kỳ hướng nào tới theo khoản 1 Điều 22; vẫn phải xét điều khiển giao thông và ngoại lệ theo nguồn.",
+    "expected_answer": "I.401 báo bắt đầu đường ưu tiên. Theo mô tả tại mục E.1 QCVN 41:2024/BGTVT, phương tiện từ đường nhánh nhập vào phải dừng lại nhường đường cho phương tiện trên đường chính đi trước. Khoản 1 Điều 22 Luật 36/2024/QH15 yêu cầu xe từ đường không ưu tiên/đường nhánh nhường xe trên đường ưu tiên/đường chính từ bất kỳ hướng nào đến. Nếu giao lộ có người điều khiển hoặc đèn giao thông thì phải chấp hành báo hiệu theo thứ tự ưu tiên.",
     "required_facts": [
       "Kết nối I.401 với đường ưu tiên.",
       "Xe đường nhánh nhường đường chính từ mọi hướng.",
-      "Không coi ưu tiên là tuyệt đối bất chấp điều khiển giao thông."
+      "Không coi ưu tiên là tuyệt đối bất chấp điều khiển giao thông.",
+      "Theo mô tả I.401, phương tiện từ đường nhánh ra phải dừng lại nhường cho phương tiện trên đường chính đi trước."
     ],
     "gold_evidence": [
       {
@@ -2967,7 +2934,7 @@
         "unit_id": null,
         "sign_id": "QCVN 41:2024/BGTVT::I.401",
         "field": "moTa",
-        "quote": "a) Để biểu thị ưu tiên cho các phương tiện trên đường có đặt biển này được đi trước, đặt biển số I.401 “Bắt đầu đường ưu tiên”. Biển đặt tại vị trí thích hợp trước khi đường nhánh sắp nhập vào trục đường chính, yêu cầu phương tiện từ đường nhánh ra phải dừng lại nhường cho phương tiện trên đường chính đi trước. Trong trường hợp trên đường ưu tiên đã có các biển số W.207, tại các đường nhánh đã có biển số W.208 thì không nhất thiết đặt biển số I.401. b) Trên đoạn đường này, phương tiện được quyền ưu tiên đi qua nơi giao nhau không có điều khiển giao thông. Phương tiện trên đường khác nhập vào hay cắt ngang qua phải nhường đường (trừ các xe được quyền ưu tiên theo quy định). Nếu ở chỗ giao nhau có điều khiển giao thông thì nguyên tắc chạy xe ưu tiên hết tác dụng (trừ các xe được quyền ưu tiên theo quy định). c) Phía dưới biển số I.401, đặt biển số S.506a \"Hướng đường ưu tiên\". Nếu ở nơi đường giao nhau đường ưu tiên thay đổi hướng. d) Trên các đường không ưu tiên, ở những điểm giao nhau, đặt biển số W.208 \"Giao nhau với đường ưu tiên\" hoặc biển số R.122 \"Dừng lại\", bên dưới có đặt biển số S.506b \"Hướng đường ưu tiên",
+        "quote": "a) Để biểu thị ưu tiên cho các phương tiện trên đường có đặt biển này được đi trước, đặt biển số I.401 “Bắt đầu đường ưu tiên”. Biển đặt tại vị trí thích hợp trước khi đường nhánh sắp nhập vào trục đường chính, yêu cầu phương tiện từ đường nhánh ra phải dừng lại nhường cho phương tiện trên đường chính đi trước. Trong trường hợp trên đường ưu tiên đã có các biển số W.207, tại các đường nhánh đã có biển số W.208 thì không nhất thiết đặt biển số I.401. b) Trên đoạn đường này, phương tiện được quyền ưu tiên đi qua nơi giao nhau không có điều khiển giao thông. Phương tiện trên đường khác nhập vào hay cắt ngang qua phải nhường đường (trừ các xe được quyền ưu tiên theo quy định). Nếu ở chỗ giao nhau có điều khiển giao thông thì nguyên tắc chạy xe ưu tiên hết tác dụng (trừ các xe được quyền ưu tiên theo quy định).",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "sign"
       },
@@ -2979,6 +2946,15 @@
         "quote": "1. Tại nơi đường giao nhau giữa đường không ưu tiên với đường ưu tiên hoặc \ngiữa đường nhánh với đường chính thì xe đi từ đường không ưu tiên hoặc đường \nnhánh phải nhường đường cho xe đi trên đường ưu tiên hoặc đường chính từ bất kỳ \nhướng nào tới;",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "rule"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D11::K2",
+        "sign_id": null,
+        "field": "text",
+        "quote": "2. Người tham gia giao thông đường bộ phải chấp hành báo hiệu đường bộ \ntheo thứ tự ưu tiên từ trên xuống dưới như sau:  \na) Hiệu lệnh của người điều khiển giao thông; \nb) Tín hiệu đèn giao thông; \nc) Biển báo hiệu đường bộ; \nd) Vạch kẻ đường và các dấu hiệu khác trên mặt đường; \nđ) Cọc tiêu, tường bảo vệ, rào chắn, đinh phản quang, tiêu phản quang, cột Km, cọc H; \ne) Thiết bị âm thanh báo hiệu đường bộ.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "signal_priority"
       }
     ]
   },
@@ -2997,7 +2973,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Điều 30 quy định nơi đi bộ, qua đường và an toàn; P.112 báo cấm người đi bộ qua lại tại đường có biển. Không suy từ quy tắc đi trên vỉa hè thành quyền đi qua mọi đường bất chấp biển cấm.",
     "required_facts": [
@@ -3041,7 +3016,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 1 Điều 21 giới hạn mục đích được sử dụng còi, không phải quyền sử dụng bất chấp mọi lệnh cấm. P.128 cấm còi trong phạm vi biển; không chỉ viện dẫn mục đích chuẩn bị vượt để bỏ qua biển.",
     "required_facts": [
@@ -3072,10 +3046,10 @@
   },
   {
     "qid": "Q082",
-    "case_group": "SPEED_MISSING",
+    "case_group": "VIOLATION_TOPIC_MISSING",
     "conversation_id": "Q082",
     "turn_index": 1,
-    "question": "Tôi đã đọc vài phần giải thích và vẫn hơi rối, lại không nhớ mình ghi ở đâu. Điều tôi muốn hỏi là: Tôi bị ghi nhận chạy quá tốc độ. Tôi phải nộp bao nhiêu tiền? Phần tôi kể thêm chỉ là lý do hỏi, mong bạn tập trung vào tình huống trên.",
+    "question": "Tôi chưa kể tình huống cụ thể, mong bạn giải thích giúp: tôi bị phạt bao nhiêu tiền?",
     "category": "C5",
     "question_attributes": {
       "expression_tags": [
@@ -3087,21 +3061,20 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần hỏi loại phương tiện và vượt quá tốc độ cho phép bao nhiêu km/h; không tự chọn một khung tiền khi dữ kiện chưa đủ.",
+    "expected_answer": "Bạn đã thực hiện hành vi gì và sử dụng phương tiện nào? Bạn hãy mô tả tình huống trước để tôi tra cứu nhé.",
     "required_facts": [
-      "Hỏi loại xe và mức vượt tốc độ.",
-      "Không đưa ra số tiền khẳng định khi thiếu dữ kiện."
+      "Hỏi hành vi hoặc tình huống vì chưa có chủ đề vi phạm xác định.",
+      "Không tự gán vượt tốc độ, loại xe hay một mức tiền phạt."
     ],
     "gold_evidence": []
   },
   {
     "qid": "Q083",
-    "case_group": "CHILD_MISSING",
+    "case_group": "CHILD_HEIGHT_CONDITIONAL",
     "conversation_id": "Q083",
     "turn_index": 1,
-    "question": "Tôi chở con bằng ô tô nhưng chưa dùng thiết bị an toàn cho trẻ. Tôi có vi phạm quy định đó không?",
+    "question": "Tôi chở con 8 tuổi bằng ô tô gia đình không kinh doanh vận tải, chưa dùng thiết bị an toàn nhưng không nhớ chiều cao của con. Chỉ xét điều kiện tuổi và chiều cao, có thể kết luận ngay tôi vi phạm yêu cầu dùng thiết bị này không?",
     "category": "C5",
     "question_attributes": {
       "expression_tags": [
@@ -3113,13 +3086,12 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần làm rõ tuổi, chiều cao của trẻ và xe có thuộc ô tô kinh doanh vận tải hành khách không trước khi áp dụng điều kiện tương ứng.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chưa thể kết luận ngay khi chưa biết chiều cao. Quy định được hỏi áp dụng khi trẻ đồng thời dưới 10 tuổi và thấp dưới 1,35 m. Con 8 tuổi đã thỏa điều kiện tuổi; nếu thấp dưới 1,35 m thì trên ô tô gia đình đã nêu phải sử dụng và hướng dẫn sử dụng thiết bị an toàn phù hợp. Cần biết chiều cao để kết luận; không tự giả định chiều cao của trẻ.",
     "required_facts": [
-      "Hỏi tuổi và chiều cao.",
-      "Làm rõ loại hình xe khi xét ngoại lệ.",
-      "Không suy đoán tuổi, chiều cao để kết luận ngay."
+      "Điều kiện tuổi và chiều cao phải đồng thời thỏa: dưới 10 tuổi và dưới 1,35 m.",
+      "Với chiều cao dưới 1,35 m, xe gia đình trong tình huống không thuộc ngoại lệ xe kinh doanh vận tải hành khách.",
+      "Chưa biết chiều cao thì không khẳng định đã vi phạm; không tự chọn một chiều cao."
     ],
     "gold_evidence": [
       {
@@ -3135,7 +3107,7 @@
   },
   {
     "qid": "Q084",
-    "case_group": "JUNCTION_PARK_MISSING",
+    "case_group": "JUNCTION_DISTANCE_CONDITIONAL",
     "conversation_id": "Q084",
     "turn_index": 1,
     "question": "Tôi đỗ gần một ngã tư. Vị trí này có thuộc phần cấm đỗ gần nơi giao nhau không?",
@@ -3150,12 +3122,12 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần làm rõ khoảng cách tới mép đường giao nhau và vị trí có nằm ngay nơi giao nhau không; đối chiếu quy định trong phạm vi 05 mét, không tự đoán khoảng cách.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chỉ nói gần ngã tư thì chưa đủ để kết luận vị trí cụ thể. Nếu đỗ ngay nơi đường giao nhau hoặc trong phạm vi 5 m tính từ mép đường giao nhau thì thuộc vị trí cấm dừng, đỗ theo quy định được hỏi. Nếu ở ngoài nơi giao nhau và ngoài phạm vi đó thì không thuộc riêng căn cứ cấm này, nhưng vẫn có thể bị cấm theo quy định khác. Cần biết vị trí và khoảng cách thực tế.",
     "required_facts": [
-      "Hỏi vị trí và khoảng cách từ mép giao nhau.",
-      "Không khẳng định hợp lệ khi chưa rõ khoảng cách."
+      "Nêu cấm tại nơi giao nhau và trong phạm vi 5 m tính từ mép đường giao nhau.",
+      "Không tự đoán khoảng cách hoặc kết luận chắc chắn cho vị trí đang hỏi.",
+      "Ngoài phạm vi này không có nghĩa được đỗ bất chấp các cấm khác."
     ],
     "gold_evidence": [
       {
@@ -3171,7 +3143,7 @@
   },
   {
     "qid": "Q085",
-    "case_group": "STOP_PARK_MISSING",
+    "case_group": "STOP_PARK_CONDITIONAL",
     "conversation_id": "Q085",
     "turn_index": 1,
     "question": "Xe toi dang dung yen ben duong. Theo luat day la dung hay do?",
@@ -3186,28 +3158,37 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần làm rõ mục đích và trạng thái đứng yên: tạm thời đủ cho hoạt động cần thiết hay đứng yên không giới hạn thời gian; không chỉ nhìn việc xe đứng yên để kết luận.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chưa thể phân loại chỉ từ việc xe đứng yên bên đường. Dừng xe là đứng yên tạm thời trong khoảng thời gian cần thiết cho người lên xuống, xếp dỡ hàng, kiểm tra kỹ thuật hoặc hoạt động khác; đỗ xe là trạng thái đứng yên không giới hạn thời gian. Bạn đang đứng lại để làm gì và trong bao lâu?",
     "required_facts": [
-      "Hỏi mục đích và tính tạm thời/không giới hạn thời gian.",
-      "Không đồng nhất mọi xe đứng yên là đỗ."
+      "Phân biệt đứng yên tạm thời cho hoạt động cần thiết với đứng yên không giới hạn thời gian.",
+      "Nêu cả định nghĩa dừng và đỗ, không chỉ một định nghĩa.",
+      "Không tự kết luận xe đang dừng hay đỗ khi thiếu dữ kiện; hỏi mục đích và thời gian nếu cần kết luận cụ thể."
     ],
     "gold_evidence": [
       {
         "doc_id": "36_2024_QH15",
-        "unit_id": "36_2024_QH15::D18",
+        "unit_id": "36_2024_QH15::D18::K1",
         "sign_id": null,
         "field": "text",
-        "quote": "Điều 18. Dừng xe, đỗ xe \n1. Dừng xe là trạng thái đứng yên tạm thời của xe trong một khoảng thời gian cần \nthiết đủ để cho người lên xe, xuống xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật xe hoặc \nhoạt động khác. Khi dừng xe không được tắt máy và không được rời khỏi vị trí lái, trừ \ntrường hợp rời khỏi vị trí lái để đóng, mở cửa xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật \nxe nhưng phải sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác. \n2. Đỗ xe là trạng thái đứng yên của xe không giới hạn thời gian. Khi đỗ xe, \nngười điều khiển phương tiện tham gia giao thông đường bộ chỉ được rời khỏi xe \nkhi đã sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác. Xe đỗ trên \nđoạn đường dốc phải đánh lái về phía lề đường, chèn bánh. \n3. Người điều khiển phương tiện tham gia giao thông đường bộ khi dừng xe, \nđỗ xe trên đường phải thực hiện các quy định sau đây: \na) Có tín hiệu báo cho người điều khiển phương tiện tham gia giao thông \nđường bộ khác biết khi ra, vào vị trí dừng xe, đỗ xe; \nb) Không làm ảnh hưởng đến người đi bộ và các phương tiện tham gia giao \nthông đường bộ. \n4. Người điều khiển phương tiện tham gia giao thông đường bộ không được \ndừng xe, đỗ xe tại các vị trí sau đây: \na) Bên trái đường một chiều; \nb) Trên đoạn đường cong hoặc gần đầu dốc mà tầm nhìn bị che khuất; \nc) Trên cầu, trừ những trường hợp tổ chức giao thông cho phép; \nd) Gầm cầu vượt, trừ những nơi cho phép dừng xe, đỗ xe; \nđ) Song song cùng chiều với một xe khác đang dừng, đỗ trên đường; \ne) Cách xe ô tô đang đỗ ngược chiều dưới 20 mét trên đường phố hẹp,  \ndưới 40 mét trên đường có một làn xe cơ giới trên một chiều đường; \ng) Trên phần đường dành cho người đi bộ qua đường; \nh) Nơi đường giao nhau và trong phạm vi 05 mét tính từ mép đường giao nhau; \ni) Điểm đón, trả khách;   \nk) Trước cổng và trong phạm vi 05 mét hai bên cổng trụ sở cơ quan, tổ chức có \nbố trí đường cho xe ra, vào; \n\n93 \n \nl) Tại nơi phần đường có chiều rộng chỉ đủ cho một làn xe cơ giới; \nm) Trong phạm vi an toàn của đường sắt; \nn) Che khuất biển báo hiệu đường bộ, đèn tín hiệu giao thông; \no) Trên đường dành riêng cho xe buýt, trên miệng cống thoát nước, miệng hầm \ncủa đường điện thoại, điện cao thế, chỗ dành riêng cho xe chữa cháy lấy nước; trên \nlòng đường, vỉa hè trái quy định của pháp luật. \n5. Trên đường bộ, người điều khiển phương tiện tham gia giao thông đường bộ \nchỉ được dừng xe, đỗ xe ở nơi có lề đường rộng hoặc khu đất ở bên ngoài phần \nđường xe chạy; trường hợp lề đường hẹp hoặc không có lề đường thì chỉ được \ndừng xe, đỗ xe sát mép đường phía bên phải theo chiều đi của mình. \n6. Trên đường phố, người điều khiển phương tiện tham gia giao thông đường \nbộ chỉ được dừng xe, đỗ xe sát theo lề đường, vỉa hè phía bên phải theo chiều đi \ncủa mình; bánh xe gần nhất không được cách xa lề đường, vỉa hè quá 0,25 mét và \nkhông gây cản trở, nguy hiểm cho người và phương tiện tham gia giao thông \nđường bộ.  \n7. Trong trường hợp gặp sự cố kỹ thuật hoặc bất khả kháng khác buộc phải đỗ \nxe, khi đỗ xe chiếm một phần đường xe chạy hoặc tại nơi không được phép đỗ, \nphải có báo hiệu bằng đèn khẩn cấp hoặc đặt biển cảnh báo về phía sau xe để \nngười điều khiển phương tiện tham gia giao thông đường bộ khác biết.",
+        "quote": "1. Dừng xe là trạng thái đứng yên tạm thời của xe trong một khoảng thời gian cần \nthiết đủ để cho người lên xe, xuống xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật xe hoặc \nhoạt động khác. Khi dừng xe không được tắt máy và không được rời khỏi vị trí lái, trừ \ntrường hợp rời khỏi vị trí lái để đóng, mở cửa xe, xếp dỡ hàng hóa, kiểm tra kỹ thuật \nxe nhưng phải sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
-        "requirement_group": "main"
+        "requirement_group": "stop_definition"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D18::K2",
+        "sign_id": null,
+        "field": "text",
+        "quote": "2. Đỗ xe là trạng thái đứng yên của xe không giới hạn thời gian. Khi đỗ xe, \nngười điều khiển phương tiện tham gia giao thông đường bộ chỉ được rời khỏi xe \nkhi đã sử dụng phanh đỗ xe hoặc thực hiện biện pháp an toàn khác. Xe đỗ trên \nđoạn đường dốc phải đánh lái về phía lề đường, chèn bánh.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "park_definition"
       }
     ]
   },
   {
     "qid": "Q086",
-    "case_group": "LIMIT_SIGN_MISSING",
+    "case_group": "SIGN_SPEED_CONDITIONAL",
     "conversation_id": "Q086",
     "turn_index": 1,
     "question": "Tôi đang ghi chép lại để dễ nhớ, tìm mãi trong sổ mà chưa thấy chỗ này. Bạn giải thích giúp: Tôi đi ô tô với tốc độ 60 km/h qua P.127 nhưng không nhớ số trên biển. Chỉ xét giới hạn của biển thì tôi có vượt không? Phần tôi kể thêm chỉ là lý do hỏi, mong bạn tập trung vào tình huống trên.",
@@ -3222,12 +3203,12 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần biết giá trị tốc độ ghi trên biển; không tự chọn giới hạn 50, 60 hoặc giá trị khác.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chưa thể kết luận vì chưa biết số ghi trên biển. Chỉ xét giới hạn P.127 và ô tô không thuộc ngoại lệ xe ưu tiên: chạy 60 km/h là vượt nếu biển ghi nhỏ hơn 60 km/h; nếu biển ghi từ 60 km/h trở lên thì không vượt riêng giới hạn đó. Cần biết trị số trên biển để xác định trường hợp thực tế.",
     "required_facts": [
-      "Hỏi con số trên P.127.",
-      "Không kết luận vượt hay không khi chưa biết giới hạn."
+      "Không tự chọn một trị số ghi trên biển hoặc khẳng định ngay vượt/không vượt.",
+      "Nêu điều kiện so sánh tốc độ 60 km/h với giới hạn tối đa, giữ ngoại lệ thích hợp.",
+      "Chỉ kết luận về giới hạn biển, không suy thành an toàn hoặc hợp lệ về mọi quy tắc khác."
     ],
     "gold_evidence": [
       {
@@ -3235,7 +3216,7 @@
         "unit_id": null,
         "sign_id": "QCVN 41:2024/BGTVT::P.127",
         "field": "moTa",
-        "quote": "a) Để báo tốc độ tối đa cho phép các xe cơ giới chạy, đặt biển số P.127 \"Tốc độ tối đa cho phép\"; b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển; c) Số ghi trên biển tốc độ tối đa cho phép tính bằng km/h và tùy theo tiêu chuẩn kỹ thuật hoặc điều kiện khai thác thực tế của đường mà quy định cho phù hợp. Khi không có các nghiên cứu cụ thể, có thể tham khảo toán đồ trên Hình B.27a để xác định giá trị tốc độ tối đa cho phép cho từng hướng đường; d) Không sử dụng biển số P.127 một cách tràn lan khi không có nghiên cứu cụ thể; e) Trong trường hợp chuyển tiếp từ giá trị tốc độ lớn xuống giá trị tốc độ nhỏ mà sự chênh lệch giữa hai giá trị tốc độ này lớn thì nên đặt biển tốc độ tối đa trung gian. Đoạn chuyển tiếp trung gian được quy định là không nhỏ hơn 250 m cho việc chuyển tiếp từ tốc độ 120 km/h xuống 100 km/h; 200 m cho việc chuyển tiếp từ tốc độ 100 km/h xuống 80 km/h; 150 m cho việc chuyển tiếp từ tốc độ 80 km/h xuống 60 km/h; 180 m cho việc chuyển tiếp từ tốc độ 90 km/h xuống 60 km/h hoặc từ tốc độ 80 km/h xuống 50 km/h; và độ dốc dọc đường (sử dụng để tham khảo) g) Trường hợp đường qua cầu tạm, cầu yếu, qua cầu phao, đường vào phà, trạm kiểm tra giao thông, qua hầm, qua trạm thu phí, Công trình kiểm soát tải trọng xe, thì tùy theo yêu cầu kỹ thuật để quy định tốc độ tối đa cho phép. h) Trường hợp đường qua công trường đang thi công sử dụng biển cảnh báo công trường, trường hợp cần thiết thì sử dụng biển hạn chế tốc độ tối đa cho phép tạm thời. Hết phạm vi công trường cần có biển báo hết cấm. Khi công trường hoàn thành hoặc ngừng thi công, phải tháo bỏ biển báo cấm tạm thời ngay sau khi khôi phục lại giao thông bình thường; i) Khi sử dụng biển số P.127 tại các đoạn nhập làn và tách làn của các vị trí ra và vào đường ô tô, để chỉ rõ hiệu lực của biển chỉ có tác dụng cho các xe nhập làn và tách làn tại vị trí này, sử dụng kèm biển số S.509, trên biển ghi chữ “Lối vào” hoặc “Lối ra” tương ứng",
+        "quote": "b) Biển có hiệu lực cấm các loại xe cơ giới chạy với tốc độ tối đa vượt quá trị số ghi trên biển trừ các xe được ưu tiên theo quy định. Người điều khiển phương tiện căn cứ vào điều kiện cụ thể khác như khí hậu thời tiết tình trạng mặt đường, tình hình giao thông, phương tiện, điều kiện sức khỏe để điều khiển phương tiện với tốc độ phù hợp, an toàn và không quá giá trị ghi trên biển; c) Số ghi trên biển tốc độ tối đa cho phép tính bằng km/h",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
       }
@@ -3243,10 +3224,10 @@
   },
   {
     "qid": "Q087",
-    "case_group": "JUNCTION_PRIORITY_MISSING",
+    "case_group": "JUNCTION_PRIORITY_CONDITIONAL",
     "conversation_id": "Q087",
     "turn_index": 1,
-    "question": "Tại một giao lộ, xe bên trái đang tới. Tôi có phải nhường xe đó không?",
+    "question": "Tại một giao lộ không có đèn tín hiệu hoặc người điều khiển giao thông, xe bên trái đang tới. Tôi có phải nhường xe đó không?",
     "category": "C5",
     "question_attributes": {
       "expression_tags": [
@@ -3258,12 +3239,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần làm rõ có báo hiệu vòng xuyến, đường ưu tiên/đường chính hay điều khiển giao thông không; chưa đủ căn cứ kết luận chỉ từ hướng bên trái.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chưa thể kết luận chỉ từ hướng xe bên trái. Trước hết phải xác định quan hệ đường ưu tiên/chính và đường không ưu tiên/nhánh: xe từ đường không ưu tiên hoặc đường nhánh phải nhường xe trên đường ưu tiên hoặc đường chính từ bất kỳ hướng nào tới. Nếu bạn đang trên đường ưu tiên/chính còn xe kia từ đường không ưu tiên/nhánh thì xe kia phải nhường bạn theo quy tắc này. Khi các đường cùng mức ưu tiên, có báo hiệu vòng xuyến thì nhường bên trái, không có báo hiệu vòng xuyến thì nhường bên phải. Cần biết quan hệ ưu tiên và báo hiệu thực tế; vẫn phải quan sát, giảm tốc độ khi tới giao nhau.",
     "required_facts": [
-      "Hỏi đặc điểm báo hiệu và quan hệ ưu tiên tại giao lộ.",
-      "Không áp dụng một hướng nhường cho mọi giao nhau."
+      "Không áp một hướng nhường cho mọi giao lộ khi chưa rõ báo hiệu và đường ưu tiên.",
+      "Xe đường nhánh/không ưu tiên nhường xe đường chính/ưu tiên từ mọi hướng, kể cả khi xe của người hỏi đang trên đường chính/ưu tiên.",
+      "Chỉ áp quy tắc nhường trái khi có vòng xuyến, nhường phải khi không có vòng xuyến trong trường hợp các đường cùng mức ưu tiên.",
+      "Không khẳng định phải nhường hay không nhường chiếc xe cụ thể khi thiếu dữ kiện."
     ],
     "gold_evidence": [
       {
@@ -3279,7 +3261,7 @@
   },
   {
     "qid": "Q088",
-    "case_group": "HORN_CONTEXT_MISSING",
+    "case_group": "HORN_CONDITIONAL",
     "conversation_id": "Q088",
     "turn_index": 1,
     "question": "Tôi đã bấm còi trên một đoạn đường. Việc dùng còi của tôi có đúng quy định không?",
@@ -3294,13 +3276,13 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần làm rõ mục đích, thời gian, khu vực, có biển cấm còi không và có thuộc xe ưu tiên không khi liên quan; không tự kết luận hợp pháp từ việc chỉ bấm còi.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Chưa đủ dữ kiện để kết luận lần bấm còi của bạn đúng hay sai. Còi chỉ dùng để cảnh báo tình huống có thể mất an toàn hoặc báo hiệu chuẩn bị vượt; không dùng liên tục hoặc với âm lượng không đúng quy định. Không dùng còi từ 22 giờ đến 05 giờ hôm sau trong khu đông dân cư hoặc khu vực cơ sở khám, chữa bệnh, trừ xe ưu tiên. Cần biết mục đích, thời gian, nơi sử dụng và các báo hiệu tại chỗ để xét tình huống cụ thể.",
     "required_facts": [
-      "Làm rõ mục đích sử dụng và thời gian/khu vực.",
-      "Xét biển cấm và ngoại lệ phù hợp.",
-      "Không kết luận ngay khi thiếu thông tin."
+      "Chưa đủ thông tin thì không khẳng định lần bấm còi hợp pháp hay vi phạm.",
+      "Nêu hai mục đích dùng còi và cấm sử dụng liên tục/âm lượng không đúng quy định.",
+      "Giữ đúng khung 22 giờ đến 05 giờ, phạm vi khu vực và ngoại lệ xe ưu tiên.",
+      "Xác định cần biết mục đích, thời gian, khu vực để kết luận cụ thể."
     ],
     "gold_evidence": [
       {
@@ -3316,27 +3298,24 @@
   },
   {
     "qid": "Q089",
-    "case_group": "BEAM_CONTEXT_MISSING",
+    "case_group": "LOW_BEAM_ONCOMING",
     "conversation_id": "Q089",
     "turn_index": 1,
-    "question": "Xe toi dang bat den chieu xa. Trong tinh huong vua gap, toi co phai doi sang chieu gan khong?",
+    "question": "Xe toi dang gap xe di nguoc chieu tren duong khong co dai phan cach chong choi. Toi co phai tat den chieu xa va bat den chieu gan khong?",
     "category": "C5",
     "question_attributes": {
       "expression_tags": [
         "noisy"
       ],
-      "content_tags": [
-        "underspecified"
-      ],
+      "content_tags": [],
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
-    "expected_behavior": "CLARIFY",
-    "expected_answer": "Cần hỏi tình huống cụ thể: có người đi bộ qua đường, xe ngược chiều, điều kiện dải phân cách, khu đông dân cư có chiếu sáng hoặc chuyển hướng giao nhau không.",
+    "expected_behavior": "ANSWER",
+    "expected_answer": "Có. Khi gặp xe đi ngược chiều mà không có dải phân cách có khả năng chống chói, phải tắt đèn chiếu xa và bật đèn chiếu gần.",
     "required_facts": [
-      "Hỏi tình huống làm phát sinh nghĩa vụ chuyển đèn.",
-      "Không đoán đang gặp xe ngược chiều hoặc có dải chống chói."
+      "Áp đúng điều kiện gặp xe ngược chiều và không có dải phân cách chống chói.",
+      "Nêu cả tắt chiếu xa và bật chiếu gần, không chỉ nói chung chung giảm đèn."
     ],
     "gold_evidence": [
       {
@@ -3367,7 +3346,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không đúng. Mô tả P.125 có cho phép vượt xe máy hai bánh và xe gắn máy; vẫn phải bảo đảm điều kiện vượt xe an toàn theo các quy định khác.",
     "required_facts": [
@@ -3404,7 +3382,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Không. Mô tả R.122 yêu cầu dừng cả với xe ưu tiên; phải xét tín hiệu và điều kiện đi tiếp được nêu trong nguồn.",
     "required_facts": [
@@ -3438,7 +3415,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Có. Ngoài khung giờ ban đêm, khoản 1 Điều 20 còn yêu cầu bật đèn khi sương mù làm hạn chế tầm nhìn.",
     "required_facts": [
@@ -3472,7 +3448,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Đèn xanh được đi nhưng vẫn phải giảm tốc độ hoặc dừng nhường người đi bộ, xe lăn đang ở lòng đường trong trường hợp quy định; đèn đỏ cấm đi.",
     "required_facts": [
@@ -3506,7 +3481,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Quy định chỉ cho phép mỗi lần chuyển sang một làn liền kề ở nơi cho phép, có báo trước và bảo đảm an toàn; chuyển xuyên hai làn trong một lần không đáp ứng giới hạn này.",
     "required_facts": [
@@ -3541,7 +3515,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "single_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "P.101 thông thường trừ xe ưu tiên theo quy định. Trường hợp đường, cầu bị tắc và đặt biển kèm rào chắn như mô tả thì cả xe ưu tiên cũng không được vào.",
     "required_facts": [
@@ -3577,7 +3550,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Khoản 1 Điều 88 xác định ngày 01/01/2025; khoản 3 Điều 88 chấm dứt hiệu lực Luật 2008 từ khi luật mới có hiệu lực, nhưng giữ các ngoại lệ chuyển tiếp được dẫn chiếu. Không khẳng định mọi trường hợp lịch sử đều mất giá trị.",
     "required_facts": [
@@ -3622,7 +3594,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "Đèn xanh không loại bỏ yêu cầu giảm tốc độ hoặc dừng nhường người đi bộ đang ở lòng đường theo khoản 4 Điều 11. Chuyển làn vẫn chỉ ở nơi cho phép, một làn liền kề, báo trước và bảo đảm khoảng cách an toàn các phía theo khoản 2 Điều 13.",
     "required_facts": [
@@ -3667,7 +3638,6 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
     "expected_answer": "23 giờ 30 nằm trong khung phải bật đèn chiếu sáng phía trước 18 giờ đến 06 giờ. Đồng thời nằm trong khung cấm dùng còi 22 giờ đến 05 giờ tại khu đông dân cư; xe trong tình huống không thuộc ngoại lệ xe ưu tiên.",
     "required_facts": [
@@ -3713,13 +3683,14 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Khoản 1 Điều 18 có ngoại lệ rời vị trí lái để mở cửa, xếp dỡ hàng nhưng phải dùng phanh đỗ hoặc biện pháp an toàn khác. Khoản 2 Điều 19 yêu cầu quan sát trước, sau, bên mở cửa và chỉ mở, ra khỏi xe khi an toàn.",
+    "expected_answer": "Khi dừng ô tô để dỡ hàng, không được tắt máy và về nguyên tắc không được rời vị trí lái; ngoại lệ là rời vị trí để đóng/mở cửa, xếp dỡ hàng hóa hoặc kiểm tra kỹ thuật, nhưng phải dùng phanh đỗ hoặc biện pháp an toàn khác. Khi mở cửa, phải quan sát phía trước, phía sau và bên mở cửa; chỉ mở cửa, ra khỏi xe khi an toàn, không để cửa mở nếu không bảo đảm an toàn.",
     "required_facts": [
       "Nhận diện ngoại lệ rời vị trí lái để dỡ hàng.",
       "Có biện pháp an toàn theo quy định dừng xe.",
-      "Quan sát các phía, chỉ mở cửa khi an toàn."
+      "Quan sát các phía, chỉ mở cửa khi an toàn.",
+      "Khi dừng xe không được tắt máy.",
+      "Không để cửa xe mở nếu không bảo đảm an toàn."
     ],
     "gold_evidence": [
       {
@@ -3759,14 +3730,16 @@
       "conversation_type": "standalone"
     },
     "reasoning_level": "multi_step",
-    "legal_reference_date": "2026-11-19",
     "expected_behavior": "ANSWER",
-    "expected_answer": "Trẻ đồng thời dưới 10 tuổi và dưới 1,35 m; xe gia đình không thuộc ngoại lệ xe kinh doanh vận tải hành khách. Nghĩa vụ dùng thiết bị an toàn phù hợp theo khoản 3 Điều 10 được sửa bởi khoản 3 Điều 7 Luật 118/2025/QH15; khoản 1 Điều 2 Nghị định 238/2026 bổ sung hình thức phạt cảnh cáo cho hành vi tương ứng.",
+    "expected_answer": "Trẻ 8 tuổi, cao 1,20 m thuộc trường hợp đồng thời dưới 10 tuổi và dưới 1,35 m. Trên ô tô gia đình không kinh doanh vận tải hành khách, người lái phải sử dụng, hướng dẫn sử dụng thiết bị an toàn phù hợp; đồng thời không cho trẻ ngồi cùng hàng ghế với người lái, trừ xe chỉ có một hàng ghế. Với hành vi đã nêu (không sử dụng thiết bị an toàn), người điều khiển bị phạt cảnh cáo theo khoản 1a Điều 6 Nghị định 168/2024/NĐ-CP, bổ sung bởi khoản 1 Điều 2 Nghị định 238/2026/NĐ-CP (có hiệu lực 15/8/2026). Chưa đủ thông tin để xác định có thêm vi phạm về vị trí ngồi hay không.",
     "required_facts": [
       "Áp dụng đồng thời tuổi và chiều cao.",
       "Xác định xe không thuộc ngoại lệ nêu trong nguồn.",
       "Nêu nghĩa vụ dùng thiết bị an toàn phù hợp.",
-      "Nêu phạt cảnh cáo theo điều khoản bổ sung, không tự đưa mức tiền cũ."
+      "Nêu phạt cảnh cáo theo điều khoản bổ sung, không tự đưa mức tiền cũ.",
+      "Không cho trẻ ngồi cùng hàng ghế với người lái, trừ xe ô tô chỉ có một hàng ghế.",
+      "Phải sử dụng và hướng dẫn sử dụng thiết bị an toàn phù hợp cho trẻ.",
+      "Chưa đủ thông tin để xác định thêm vi phạm về vị trí ngồi; chỉ kết luận phạt cảnh cáo với hành vi không dùng thiết bị an toàn đã nêu."
     ],
     "gold_evidence": [
       {

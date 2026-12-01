@@ -129,12 +129,12 @@ class Retriever:
                          and r.field == 'title' and document_number_matches(r.metadata, title_number)}
             return [(r.entity_type,r.entity_id) for r in documents.values()] if len(documents) == 1 else []
         codes = {v.casefold() for v in re.findall(r'\b[A-ZĐ]{1,4}\.\d+[a-z]?(?:-\d+)?\b',question,re.I)}
-        if len(codes) == 1:
+        keys = []
+        if codes:
             signs = {r.entity_id:r for r in self.source_records
                      if r.entity_type == self.namespace+'.TrafficSign' and r.field in ('moTa','mo_ta')}
             matches = [r for r in signs.values() if (r.metadata.get('ma_bien') or '').casefold() in codes
                        and qcvn_matches(question,r.metadata.get('qcvn'))]
-            keys = []
             for record in sorted(matches,key=lambda r:r.entity_id):
                 while record is not None:
                     key = record.entity_type,record.entity_id
@@ -150,15 +150,13 @@ class Retriever:
                     if source is None or source.metadata.get('qcvn') != record.metadata.get('qcvn'):
                         return []
                     record = source
-            if keys:
-                return keys
         bindings = _reference_bindings(question)
         # shortcut: only unambiguous typed references; multi-target questions retain semantic retrieval.
         if not bindings or any(len({b[i] for b in bindings if b[i] is not None}) > 1 for i in range(4)):
-            return []
+            return keys
         document, article, clause, point = max(bindings, key=lambda b: sum(v is not None for v in b))
         if not document or not article:
-            return []
+            return keys
         wanted = dict(zip(('dieu_number','khoan_number','diem_letter'),
                           (value.split(' ',1)[1] if value else None for value in (article,clause,point))))
         kind = 'Diem' if point else 'Khoan' if clause else 'Dieu'
@@ -166,10 +164,11 @@ class Retriever:
                    and r.metadata.get('unit_type') == kind
                    and all(str(r.metadata.get(key) or '').casefold() == (value or '') for key,value in wanted.items())]
         if len(matches) != 1:
-            return []
+            return keys
         record = matches[0]
         chain = [record.entity_id, *unit_chain(record.entity_id, self._unit_link)]
-        return [(record.entity_type, identity) for identity in chain] if len(chain) <= top_k else []
+        keys = list(dict.fromkeys([*keys, *((record.entity_type, identity) for identity in chain)]))
+        return keys if len(keys) <= top_k else []
 
     def retrieve(self,question,*,top_k=10,expand=False,include_parents=False):
         positive_limit(top_k,self.search_k)

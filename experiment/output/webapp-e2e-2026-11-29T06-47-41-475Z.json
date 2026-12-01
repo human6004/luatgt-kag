@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-11-29T06:47:41.475Z",
+  "finished_at": "2026-11-29T06:47:44.832Z",
+  "target": "http://127.0.0.1:18081",
+  "role": "USER",
+  "planned": 1,
+  "executed": 1,
+  "passed": 1,
+  "failed": 0,
+  "blocked": 0,
+  "coverage": {
+    "EXAM": {
+      "executed": 1,
+      "planned": 1
+    }
+  },
+  "results": [
+    {
+      "id": "EXAM-04",
+      "status": "Đạt",
+      "actual": "Lịch sử mở đúng bài và trả lại điểm, trạng thái, các lựa chọn đã lưu.",
+      "comparison": "Khớp, Lịch sử mở đúng bài và trả lại điểm, trạng thái, các lựa chọn đã lưu.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1441
+    }
+  ]
+}

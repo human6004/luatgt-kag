@@ -1,0 +1,151 @@
+{
+  "started_at": "2026-11-29T07:34:11.778Z",
+  "finished_at": "2026-11-29T07:35:53.882Z",
+  "target": "http://127.0.0.1:8081",
+  "role": "USER",
+  "planned": 15,
+  "executed": 15,
+  "passed": 15,
+  "failed": 0,
+  "blocked": 0,
+  "coverage": {
+    "CHAT": {
+      "executed": 5,
+      "planned": 5
+    },
+    "SIGN": {
+      "executed": 3,
+      "planned": 3
+    },
+    "PRACTICE": {
+      "executed": 3,
+      "planned": 3
+    },
+    "EXAM": {
+      "executed": 4,
+      "planned": 4
+    }
+  },
+  "results": [
+    {
+      "id": "CHAT-01",
+      "status": "Đạt",
+      "actual": "Lượt chuyển từ đang xử lý sang ANSWERED, câu trả lời hiển thị và có trong lịch sử.",
+      "comparison": "Khớp, Lượt chuyển từ đang xử lý sang ANSWERED, câu trả lời hiển thị và có trong lịch sử.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 72361
+    },
+    {
+      "id": "CHAT-02",
+      "status": "Đạt",
+      "actual": "Mở đúng văn bản định danh và đoạn chuẩn P.102.",
+      "comparison": "Khớp, Mở đúng văn bản định danh và đoạn chuẩn P.102.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 891
+    },
+    {
+      "id": "CHAT-03",
+      "status": "Đạt",
+      "actual": "Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "comparison": "Khớp, Nội dung hội thoại khớp sau tải lại và không phát sinh lượt mới.",
+      "target": "http://127.0.0.1:8081",
+      "duration_ms": 943
+    },
+    {
+      "id": "CHAT-04",
+      "status": "Đạt",
+      "actual": "Lượt vẫn dừng sau khi nhả phản hồi và tải lại, không có nội dung đến muộn.",
+      "comparison": "Khớp, Lượt vẫn dừng sau khi nhả phản hồi và tải lại, không có nội dung đến muộn.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 8208
+    },
+    {
+      "id": "CHAT-05",
+      "status": "Đạt",
+      "actual": "WebApp hiển thị đúng thông báo dịch vụ chưa khả dụng.",
+      "comparison": "Khớp, WebApp hiển thị đúng thông báo dịch vụ chưa khả dụng.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 2165
+    },
+    {
+      "id": "SIGN-01",
+      "status": "Đạt",
+      "actual": "Tìm theo mã hiển thị biển P.102.",
+      "comparison": "Khớp, Tìm theo mã hiển thị biển P.102.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 803
+    },
+    {
+      "id": "SIGN-02",
+      "status": "Đạt",
+      "actual": "Hiển thị thông báo rỗng và bỏ kết quả cũ.",
+      "comparison": "Khớp, Hiển thị thông báo rỗng và bỏ kết quả cũ.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 692
+    },
+    {
+      "id": "SIGN-03",
+      "status": "Đạt",
+      "actual": "Chi tiết khớp mã, tên và mô tả của bản ghi đã công bố.",
+      "comparison": "Khớp, Chi tiết khớp mã, tên và mô tả của bản ghi đã công bố.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 785
+    },
+    {
+      "id": "PRACTICE-01",
+      "status": "Đạt",
+      "actual": "Phương án chuẩn được đánh dấu đúng.",
+      "comparison": "Khớp, Phương án chuẩn được đánh dấu đúng.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1497
+    },
+    {
+      "id": "PRACTICE-02",
+      "status": "Đạt",
+      "actual": "Phương án được đánh dấu sai, đáp án và giải thích khớp dữ liệu chuẩn.",
+      "comparison": "Khớp, Phương án được đánh dấu sai, đáp án và giải thích khớp dữ liệu chuẩn.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1034
+    },
+    {
+      "id": "PRACTICE-03",
+      "status": "Đạt",
+      "actual": "Quay lại thấy kết quả cũ và tổng số câu đã trả lời vẫn là một.",
+      "comparison": "Khớp, Quay lại thấy kết quả cũ và tổng số câu đã trả lời vẫn là một.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1576
+    },
+    {
+      "id": "EXAM-01",
+      "status": "Đạt",
+      "actual": "Bắt đầu bài 3 câu và đồng hồ đếm ngược.",
+      "comparison": "Khớp, Bắt đầu bài 3 câu và đồng hồ đếm ngược.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 2071
+    },
+    {
+      "id": "EXAM-02",
+      "status": "Đạt",
+      "actual": "Đạt với 3/3 câu đúng.",
+      "comparison": "Khớp, Đạt với 3/3 câu đúng.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 2026
+    },
+    {
+      "id": "EXAM-03",
+      "status": "Đạt",
+      "actual": "2/3 vẫn không đạt do sai câu điểm liệt.",
+      "comparison": "Khớp, 2/3 vẫn không đạt do sai câu điểm liệt.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 1926
+    },
+    {
+      "id": "EXAM-04",
+      "status": "Đạt",
+      "actual": "Lịch sử mở đúng bài và trả lại điểm, trạng thái, các lựa chọn đã lưu.",
+      "comparison": "Khớp, Lịch sử mở đúng bài và trả lại điểm, trạng thái, các lựa chọn đã lưu.",
+      "target": "http://127.0.0.1:18081",
+      "duration_ms": 920
+    }
+  ]
+}

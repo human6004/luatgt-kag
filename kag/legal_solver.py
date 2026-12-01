@@ -344,29 +344,34 @@ def _effectivity_warnings(items, payload, as_of):
     return warnings
 
 
-def _sign_applicable(query, metadata):
+def _sign_applicable(query, metadata, *, related_signs=()):
     fields = ('record_type', 'description_scope', 'verification_status')
     if not isinstance(query, str) or not query.strip():
         return not any(field in metadata for field in fields)
     if not qcvn_matches(query, metadata.get('qcvn')):
         return False
-    if not any(field in metadata for field in fields):
-        return True  # Legacy evidence keeps its existing guards, without assigning new authority.
     codes = {code.casefold() for code in re.findall(r'\b[A-ZĐ]{1,4}\.\d+[a-z]?(?:-\d+)?\b', query, re.I)}
-    if codes and codes != {str(metadata.get('ma_bien') or '').casefold()}:
-        return False
+    if not any(field in metadata for field in fields):
+        return not codes or str(metadata.get('ma_bien') or '').casefold() in codes
     from kag.builder.inputs import SIGN_RECORD_TYPES, SIGN_DESCRIPTION_SCOPES
     kind, scope = metadata.get('record_type'), metadata.get('description_scope')
-    if (metadata.get('verification_status') != 'verified_pdf' or kind not in SIGN_RECORD_TYPES
+    if (metadata.get('verification_status') in ('source_conflict', 'reference_only')
+            or kind not in SIGN_RECORD_TYPES
             or kind == 'unverified_code' or scope not in SIGN_DESCRIPTION_SCOPES or scope == 'unverified'):
+        return False
+    # Shared parent text needs a recorded child link, not a guessed code prefix.
+    shared_parent = kind == 'family' and scope == 'family_shared' and any(
+        sign.get('parent_sign_id') == f"{metadata.get('qcvn')}::{metadata.get('ma_bien')}"
+        and sign.get('qcvn') == metadata.get('qcvn') and _sign_applicable(query, sign)
+        for sign in related_signs)
+    if codes and str(metadata.get('ma_bien') or '').casefold() not in codes and not shared_parent:
         return False
     group = bool(re.search(r'\b(?:nhóm|họ)\s+(?:biển\b|[A-ZĐ]{1,4}\.)', query, re.I))
     common = bool(re.search(r'\b(?:quy định|ý nghĩa|nội dung|mô tả)\s+chung\b', query, re.I))
-    if kind == 'family':
-        return group or common
-    if group:
+    if group and kind != 'family':
         return False
-    return scope == 'specific' or common
+    # A family can have its own rule; named variants retain their contextual/shared description.
+    return scope == 'specific' or bool(codes) or group or common
 
 
 _VEHICLE_ALIASES = {
@@ -679,25 +684,29 @@ def _direct_source_rows(question, payload, as_of):
     full, short = _direct_references(question)
     coordinates = [(number, tuple(part.casefold().split()[-1] if part else None for part in (article,clause,point)))
                    for number,article,clause,point in _reference_bindings(question) if article or clause or point]
+    signs = [item['metadata'] for item in payload['items'] if item['sign_id']]
+    has_sign_code = bool(re.search(r'\b[A-ZĐ]{1,4}\.\d+[a-z]?(?:-\d+)?\b', question, re.I))
     rows = []
     for item in payload['items']:
         document = payload['documents'][item['doc_id']]
         if ((as_of is not None and not _current(item, payload['documents'], as_of))
-                or (item['sign_id'] and not _sign_applicable(question,item['metadata']))):
+                or (item['sign_id'] and not _sign_applicable(question,item['metadata'],related_signs=signs))):
             continue
         metadata = item['metadata']
+        named_sign = bool(item['sign_id'] and has_sign_code)
         origin = (metadata.get('source_record') or {}).get('origin') or {}
         penalty = (metadata.get('penalty_source_record') or {}).get('record') or {}
         if origin.get('source_discrepancies') or (penalty.get('fine_rule') or {}).get('source_discrepancy'):
             continue
         kind = (document.get('loai') or '').casefold()
-        if (full or short) and not (any(document_number_matches(document, number) for number in full)
+        # A law reference constrains legal units, not a separately named traffic sign.
+        if not named_sign and (full or short) and not (any(document_number_matches(document, number) for number in full)
                 or any(requested in (kind,'văn bản') and (document.get(field) or '').startswith(number+'/')
                        for field in ('so_hieu', 'official_so_hieu') for requested,number in short)):
             continue
         own_coordinates = [str(item['metadata'].get(field) or '').casefold()
                            for field in ('dieu_number','khoan_number','diem_letter')]
-        if coordinates and not any(
+        if not named_sign and coordinates and not any(
                 (not number or document_number_matches(document, number))
                 and all(value is None or value == own for value, own in zip(coord, own_coordinates))
                 for number,coord in coordinates):
@@ -796,6 +805,8 @@ _DIRECT_PROMPT = (
     'hỏi xử phạt khi lưu thông thì dùng quy định xử phạt giao thông. Nếu hỏi tốc độ hoặc nồng độ cụ thể, '
     'chọn khoản có dải chứa giá trị đó. Gộp điều kiện, tiền phạt và điểm trừ liên quan vào cùng đoạn hoặc trường hợp. '
     'Nếu nguồn chỉ đủ một phần, trả riêng kết luận có căn cứ và ghi rõ phạm vi còn thiếu. '
+    'Với biển báo, phân biệt từng mã trong trích đoạn, giữ điều kiện và ngoại lệ; '
+    'không áp dụng điều kiện của biến thể khác cho mã đang hỏi. '
     'Với câu hỏi chung, nêu quy định chung thay vì chỉ nêu ngoại lệ hẹp. Nếu thiếu nguồn riêng cho đối tượng đặc biệt, '
     'nói rõ chưa tìm thấy và không khẳng định mức chung áp dụng nguyên vẹn. '
     'Chọn answer, hoặc cases với 2–4 trường hợp nếu quy định khác nhau theo loại xe hay chủ thể chưa nêu. '
@@ -875,7 +886,9 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
                 if prior is None or item['score'] is not None and (
                         prior['score'] is None or item['score'] > prior['score']):
                     merged[key] = item
-        exact = retriever._exact_keys(document_lookup or question, pipeline.top_k)[:1]
+        exact = retriever._exact_keys(document_lookup or question, pipeline.top_k)
+        exact = ([key for key in exact if key[0].endswith('.TrafficSign')]
+                 + [key for key in exact if not key[0].endswith('.TrafficSign')][:1])
         refs = {} if document_lookup else retriever.same_article_referrers(merged.values(), priority=exact)
         missing = {key for keys in refs.values() for key in keys} - merged.keys()
         if missing:

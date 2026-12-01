@@ -1,20 +1,20 @@
 """Shared dataset, source verification and durable UTF-8 artifact helpers.
 
-Inputs are the 13-column CSV/JSON and repository corpus; no inference or network.
+Inputs are the 12-column CSV/JSON and repository corpus; no inference or network.
 """
 import csv
 import hashlib
 import json
 import math
 import os
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / 'benchmark'
 VN = timezone(timedelta(hours=7), 'Asia/Ho_Chi_Minh')
 COLUMNS = ('qid', 'case_group', 'conversation_id', 'turn_index', 'question',
-           'category', 'question_attributes', 'reasoning_level', 'legal_reference_date',
+           'category', 'question_attributes', 'reasoning_level',
            'expected_behavior', 'expected_answer', 'required_facts', 'gold_evidence')
 JSON_COLUMNS = ('question_attributes', 'required_facts', 'gold_evidence')
 STYLES = {'standard', 'noisy', 'verbose'}
@@ -89,7 +89,7 @@ def load_rows(path):
         with path.open(encoding='utf-8-sig', newline='') as stream:
             reader = csv.DictReader(stream)
             if reader.fieldnames != list(COLUMNS):
-                raise ValueError('CSV must have exactly the 13 documented columns, in order')
+                raise ValueError('CSV must have exactly the 12 documented columns, in order')
             rows = list(reader)
         for row in rows:
             for key in JSON_COLUMNS:
@@ -138,7 +138,7 @@ def validate(rows, *, check_sources=True):
         def error(message):
             errors.append(prefix + message)
         if not isinstance(r, dict) or set(r) != set(COLUMNS):
-            error('exactly 13 columns required')
+            error('exactly 12 columns required')
             continue
         for key in ('qid', 'case_group', 'conversation_id', 'question', 'expected_answer'):
             if not isinstance(r[key], str) or not r[key].strip():
@@ -166,11 +166,6 @@ def validate(rows, *, check_sources=True):
             error('invalid reasoning_level')
         if r['expected_behavior'] not in ('ANSWER', 'CLARIFY', 'ABSTAIN'):
             error('invalid expected_behavior')
-        try:
-            if date.fromisoformat(r['legal_reference_date']).isoformat() != r['legal_reference_date']:
-                raise ValueError()
-        except (ValueError, TypeError):
-            error('legal_reference_date must be YYYY-MM-DD')
         attrs = r['question_attributes']
         if not isinstance(attrs, dict) or set(attrs) != {'expression_tags', 'content_tags', 'conversation_type'}:
             error('invalid question_attributes structure')
