@@ -2,6 +2,7 @@ package vn.luatgt.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import java.io.*;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.*;
 import java.util.concurrent.*;
 import org.springframework.data.domain.PageRequest;
@@ -23,10 +24,21 @@ public class ChatService {
     // ponytail: one monolith instance admits 8 concurrent streams; use a shared admission limit when running multiple replicas.
     private final Semaphore streams=new Semaphore(8);
     private final ConcurrentHashMap<UUID,Pending> pending=new ConcurrentHashMap<>();
-    private static final class Pending {
+    private final class Pending {
         final ChatMessage chat; final FutureTask<JsonNode> call; final CountDownLatch drained=new CountDownLatch(1);
+        final ArrayDeque<JsonNode> updates=new ArrayDeque<>();
+        final Map<String,ObjectNode> steps=new LinkedHashMap<>();
+        int sequence;
         boolean responseClosed;
-        Pending(ChatMessage chat,Callable<JsonNode> call) {this.chat=chat;this.call=new FutureTask<>(call);}
+        Pending(ChatMessage chat,java.util.function.Function<Pending,JsonNode> answer) {
+            this.chat=chat;
+            this.call=new FutureTask<>(()->answer.apply(this));
+        }
+        synchronized void publish(JsonNode event) {
+            if(!chat.state.equals("PROCESSING")||Thread.currentThread().isInterrupted()) throw new CancellationException();
+            updates.add(recordStep(this,event));
+            notifyAll();
+        }
     }
     public ChatService(ChatRepository chats,ContentRepository contents,ContentService data,KagClient kag,RateLimit rate,KagSchema schema,LegalUnitService units) { this.chats=chats; this.contents=contents; this.data=data; this.kag=kag; this.rate=rate; this.schema=schema; this.units=units; }
     private ChatMessage start(UUID owner,ChatRequest input) {
@@ -64,17 +76,31 @@ public class ChatService {
     @org.springframework.beans.factory.annotation.Value("${app.kag-query-timeout-seconds:600}")
     private int queryTimeoutSeconds;
 
-    private JsonNode answer(ChatMessage chat,Context context,long deadline) {
+    private ObjectNode contextStep(String status,String detail) {
+        return data.mapper().createObjectNode().put("stepId","context").put("stage","context").put("status",status)
+            .put("title","Xác định câu hỏi").put("detail",detail);
+    }
+    private JsonNode answer(Pending job,Context context,long deadline) {
+        var chat=job.chat;
+        job.publish(contextStep("running","Đang đọc câu hỏi và ngữ cảnh hội thoại."));
         var root=context==null?null:context.root();
         List<Map<String,String>> earlier=context==null?List.of():context.earlier().stream().map(this::contextTurn).toList();
         List<Map<String,String>> recent=context==null?List.of():context.recent().stream().map(this::contextTurn).toList();
         KagClient.ChatContext prepared;
+        boolean fallback=false;
         try {
             prepared=kag.chatContext(request(chat.ownerId,chat.question),root==null?"":Objects.toString(root.contextSummary,""),earlier,recent,deadline);
         } catch(RuntimeException e) {
             prepared=new KagClient.ChatContext(chat.question,"","","");
             earlier=List.of();
+            fallback=true;
         }
+        String contextDetail=fallback?"Dùng câu hỏi gốc để tra cứu.":!prepared.clarification().isEmpty()?"Cần bổ sung thông tin để tra cứu.":
+            !prepared.reply().isEmpty()?"Có thể trả lời trực tiếp trong hội thoại.":"Đã xác định câu hỏi cần tra cứu.";
+        if(!prepared.searchQueries().isEmpty()) {
+            contextDetail="Đã chuẩn bị "+prepared.searchQueries().size()+" truy vấn từ câu hỏi và ngữ cảnh.";
+        }
+        job.publish(contextStep("completed",contextDetail));
         if(!earlier.isEmpty()) chats.updateContext(chat.ownerId,root.id,root.contextThrough,context.earlier().getLast().id,prepared.summary());
         if(!prepared.clarification().isEmpty())
             return data.mapper().createObjectNode().put("state","CLARIFY").put("clarification",prepared.clarification());
@@ -83,7 +109,7 @@ public class ChatService {
         chat.understoodQuestion=prepared.question().equals(chat.question.strip())?null:prepared.question();
         Map<String,Object> query=new HashMap<>(request(chat.ownerId,prepared.question()));
         if(!prepared.searchQueries().isEmpty()) query.put("search_queries",prepared.searchQueries());
-        return kag.query(query,chat.id,deadline);
+        return kag.query(query,chat.id,deadline,job::publish);
     }
     private Map<String,Object> request(UUID owner,String question) { return Map.of("user_id",owner,"message",question,"context_id","","schema_contract",schema.identity()); }
     private void complete(ChatMessage chat,JsonNode response) {
@@ -125,6 +151,7 @@ public class ChatService {
         var result=new LinkedHashMap<String,Object>(Map.of("id",c.id,"conversationId",c.conversationId==null?c.id:c.conversationId,
             "conversationTitle",Objects.toString(c.conversationTitle,""),
             "question",c.question,"answer",c.answer==null?"":c.answer,"citations",parse(c.citations),"state",c.state,"createdAt",c.createdAt));
+        result.put("progress",c.progress==null?List.of():parse(c.progress));
         if(c.mode!=null) result.put(Set.of("reply","answer","cases","related").contains(c.mode)?"mode":"reason",c.mode);
         if(c.understoodQuestion!=null&&!"PROCESSING".equals(c.state)) result.put("understoodQuestion",c.understoodQuestion);
         if("UNAVAILABLE".equals(c.state)) result.put("reason",Objects.toString(c.mode,"technical"));
@@ -132,31 +159,52 @@ public class ChatService {
     }
     private JsonNode parse(String value) { try { return data.mapper().readTree(value); } catch(Exception e) { throw new IllegalStateException(e); } }
     public StreamingResponseBody progress(UUID owner,ChatRequest input) {
+        return progress(owner,input,true);
+    }
+    public StreamingResponseBody progress(UUID owner,ChatRequest input,boolean sendProgress) {
         if(!streams.tryAcquire()) throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Đang có nhiều truy vấn, vui lòng thử lại");
         long deadline=System.currentTimeMillis()+1000L*queryTimeoutSeconds;
         Pending job;
         try {
             rate.check("chat:"+owner,20,60);
             var context=context(owner,input.conversationId()); var chat=start(owner,input);
-            job=new Pending(chat,()->answer(chat,context,deadline)); pending.put(chat.id,job);
+            job=new Pending(chat,work->answer(work,context,deadline)); pending.put(chat.id,job);
         } catch(RuntimeException e) {streams.release();throw e;}
         return output -> {
+            Map<String,Object> started;
+            synchronized(job) {started=view(job.chat);}
             Thread.startVirtualThread(()->{
                 try {job.call.run();}
-                finally {job.drained.countDown();release(job);}
+                finally {synchronized(job) {job.drained.countDown();job.notifyAll();release(job);}}
             });
             try {
-                emit(output,"started",view(job.chat));
+                emit(output,"started",started);
                 while(true) {
-                    try {
-                        var result=job.call.get(1,TimeUnit.SECONDS);
-                        synchronized(job) {if(job.chat.state.equals("PROCESSING")) complete(job.chat,result);}
-                        break;
-                    } catch(TimeoutException e) {
+                    JsonNode update;
+                    synchronized(job) {
+                        if(!job.chat.state.equals("PROCESSING")) break;
+                        long remaining=deadline-System.currentTimeMillis();
+                        if(remaining<=0) {
+                            job.chat.mode="CHAT_TIMEOUT";unavailable(job);job.call.cancel(true);break;
+                        }
+                        if(job.updates.isEmpty()&&!job.call.isDone())
+                            job.wait(Math.min(1000,remaining));
+                        if(!job.chat.state.equals("PROCESSING")) break;
+                        var next=job.updates.poll();
+                        if(next==null&&job.call.isDone()) {
+                            complete(job.chat,job.call.get());
+                            break;
+                        }
+                        update=next;
+                    }
+                    if(update!=null) {
+                        if(sendProgress) emit(output,"progress",update);
+                    }
+                    else {
                         output.write(": waiting\n\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));output.flush();
                     }
                 }
-                synchronized(job) {emit(output,"done",view(job.chat));}
+                synchronized(job) {emit(output,job.chat.state.equals("UNAVAILABLE")?"error":"done",view(job.chat));}
             } catch(CancellationException e) {
                 synchronized(job) {emit(output,job.chat.state.equals("CANCELLED")?"done":"error",view(job.chat));}
             } catch(UncheckedIOException e) {
@@ -180,8 +228,23 @@ public class ChatService {
             }
         };
     }
+    private ObjectNode recordStep(Pending job,JsonNode next) {
+        ObjectNode event=next.deepCopy();
+        event.put("schemaVersion",1).put("sequence",++job.sequence).put("messageId",job.chat.id.toString())
+            .put("requestId",job.chat.id.toString());
+        job.steps.put(event.path("stepId").asText(),event);
+        job.chat.progress=data.write(data.mapper().valueToTree(job.steps.values()));
+        return event;
+    }
+    private void closeSteps(Pending job,String status,String detail) {
+        for(var step:job.steps.values()) {
+            if(step.path("status").asText().equals("running"))
+                step.put("status",status).put("detail",detail).put("sequence",++job.sequence);
+        }
+        job.chat.progress=data.write(data.mapper().valueToTree(job.steps.values()));
+    }
     private void unavailable(Pending job) {
-        if(job.chat.state.equals("PROCESSING")) {job.chat.state="UNAVAILABLE";chats.save(job.chat);}
+        if(job.chat.state.equals("PROCESSING")) {closeSteps(job,"failed","Bước xử lý bị gián đoạn.");job.chat.state="UNAVAILABLE";chats.save(job.chat);}
     }
     private void release(Pending job) {
         synchronized(job) {
@@ -200,6 +263,7 @@ public class ChatService {
         synchronized(job) {
             if(!job.chat.ownerId.equals(owner)) throw ApiErrors.missing();
             if(job.chat.state.equals("PROCESSING")) {
+                closeSteps(job,"cancelled","Đã dừng theo yêu cầu.");
                 job.chat.state="CANCELLED";job.chat.answer=null;job.chat.citations="[]";chats.save(job.chat);
                 job.call.cancel(true);
             }
@@ -236,7 +300,11 @@ public class ChatService {
         var rows=chats.conversationHistory(owner,ids);
         String next=more?rows.stream().filter(row->lastId.equals(row.conversationId==null?row.id:row.conversationId))
             .findFirst().map(row->row.createdAt+"|"+lastId).orElse(""):"";
-        return new HistoryPage(rows.stream().map(this::view).toList(),next);
+        return new HistoryPage(rows.stream().map(row->{
+            Pending job=pending.get(row.id);
+            if(job!=null && job.chat.ownerId.equals(owner)) synchronized(job) {return view(job.chat);}
+            return view(row);
+        }).toList(),next);
     }
     @org.springframework.transaction.annotation.Transactional
     public void deleteConversation(UUID owner,UUID id) {

@@ -97,6 +97,64 @@ body {
   }
 }
 
+/* Chat activity timeline: decorative only, never driven by timers. */
+.activity-in {
+  animation: activity-in 260ms ease-out both;
+}
+
+.activity-collapse {
+  transition: grid-template-rows 240ms ease, opacity 200ms ease, visibility 240ms;
+}
+
+.activity-shimmer {
+  background: linear-gradient(90deg, var(--color-accent-strong) 0 35%, var(--color-progress) 50%, var(--color-accent-strong) 65% 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: activity-shimmer 2.4s linear infinite;
+}
+
+.activity-pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  animation: activity-pulse 1.8s ease-out infinite;
+}
+
+@keyframes activity-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@keyframes activity-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@keyframes activity-pulse {
+  from { transform: scale(1); opacity: 0.6; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-in,
+  .activity-pulse::after {
+    animation: none;
+  }
+
+  .activity-collapse {
+    transition: none;
+  }
+
+  .activity-shimmer {
+    animation: none;
+    background: none;
+    color: var(--color-accent-strong);
+  }
+}
+
 .question-bank-table {
   width: 100%;
   min-width: 60rem;

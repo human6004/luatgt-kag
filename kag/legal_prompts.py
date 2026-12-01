@@ -14,6 +14,13 @@ _SEARCH_SANCTIONS = ('bao nhiêu tiền', 'bao nhiêu điểm', 'mấy điểm',
                      'tước giấy phép', 'tước bằng', 'tước', 'giữ bằng')
 _SEARCH_SANCTION = re.compile(r'\b(?:'+'|'.join(map(re.escape, sorted(_SEARCH_SANCTIONS,key=len,reverse=True)))+r')\b', re.I)
 _LEGAL_TRACE = ContextVar('legal_trace', default=None)
+_CHAT_PROGRESS = ContextVar('chat_progress', default=None)
+
+
+def chat_progress(stage, status, detail, sources=(), *, step_id=None):
+    sink = _CHAT_PROGRESS.get()
+    if sink is not None:
+        sink(stage, status, detail, sources, step_id or stage)
 
 
 def sanction_free_query(question):

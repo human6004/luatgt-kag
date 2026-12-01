@@ -30,7 +30,7 @@ class ConfigurationTests(unittest.TestCase):
         app = server.create_app()
         self.assertTrue({'/v1/health','/v1/graph/release','/v1/query',
                          '/v1/retrieve'} <= {r.path for r in app.routes})
-        self.assertNotIn('/v1/query/stream',{r.path for r in app.routes})
+        self.assertIn('/v1/query/stream',{r.path for r in app.routes})
         self.assertIsNone(app.state.serving_release)
         self.assertIsNone(app.state.runtime_settings)
         self.assertIsNone(app.openapi_url)
@@ -292,7 +292,7 @@ class PackagedASGITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status_code,503)
         self.assertEqual(result.json()['error']['code'],'RELEASE_UNAVAILABLE')
 
-    async def test_query_preserves_fail_closed_response_and_removed_stream_is_not_found(self):
+    async def test_query_and_stream_preserve_fail_closed_response(self):
         payload={'user_id':'00000000-0000-4000-8000-000000000001','message':'q','context_id':'',
             'schema_contract':{'namespace':'VietRoadTraffic','schema_sha256':'a'*64,'contract_sha256':'b'*64}}
         result = await self.client.post('/v1/query',headers={'authorization':'Bearer '+'q'*64},json=payload)
@@ -300,7 +300,8 @@ class PackagedASGITests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.json()['error']['code'],'RELEASE_UNAVAILABLE')
         self.assertEqual(result.headers['cache-control'],'no-store')
         result = await self.client.post('/v1/query/stream',headers={'authorization':'Bearer '+'q'*64},json=payload)
-        self.assertEqual(result.status_code,404)
+        self.assertEqual(result.status_code,503)
+        self.assertEqual(result.json()['error']['code'],'RELEASE_UNAVAILABLE')
 
 
 if __name__ == '__main__':

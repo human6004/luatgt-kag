@@ -14,7 +14,7 @@ import re
 import tempfile
 from pathlib import Path
 import time
-from uuid import uuid4
+from uuid import UUID, uuid4
 from zoneinfo import ZoneInfo
 
 from fastapi import FastAPI, Request
@@ -155,6 +155,89 @@ class _SafeHTTP:
                 scope['state']['retrieve_verified'] = False
                 response = _failure(Request(scope), 'INTERNAL_ERROR')
                 await response(scope, receive, safe_send)
+
+
+class _QueryStream(Response):
+    """One producer and one ASGI sender. The query owns the disconnect watcher."""
+    media_type = 'application/x-ndjson'
+
+    def __init__(self, request, query):
+        super().__init__(media_type=self.media_type)
+        self.request, self.query = request, query
+        del self.headers['content-length']
+
+    async def __call__(self, scope, receive, send):
+        from kag.legal_prompts import _CHAT_PROGRESS
+        request = self.request
+        request_id = request.headers.get('x-chat-request-id', request.state.request_id)
+        try:
+            if len(request.headers.getlist('x-chat-request-id')) > 1 or str(UUID(request_id)) != request_id:
+                raise ValueError
+        except ValueError:
+            raise ApiFailure('INVALID_REQUEST') from None
+
+        titles = {'retrieval':'Tra cứu căn cứ', 'selection':'Chọn căn cứ', 'synthesis':'Tổng hợp câu trả lời', 'checks':'Kiểm tra kết quả'}
+        loop = asyncio.get_running_loop()
+        # Up to three prepared queries and the original, plus selection, synthesis and checks.
+        queue = asyncio.Queue(maxsize=17)
+        seen = set()
+
+        def progress(stage, status, detail, sources, step_id):
+            key = step_id, status
+            if stage not in titles or status not in ('running','completed') or key in seen or len(seen) >= 16:
+                return
+            seen.add(key)
+            event = dict(schemaVersion=1, requestId=request_id, sequence=len(seen), stepId=step_id,
+                         stage=stage, status=status, title=titles[stage], detail=detail)
+            if sources:
+                event['sources'] = sources
+            queue.put_nowait({'type':'progress', 'progress':event})
+
+        async def run():
+            token = _CHAT_PROGRESS.set(lambda *args: loop.call_soon_threadsafe(progress, *args))
+            try:
+                return await self.query(request)
+            finally:
+                _CHAT_PROGRESS.reset(token)
+                loop.call_soon(queue.put_nowait, None)
+
+        async def deliver(message):
+            remaining = request.state.request_deadline-time.monotonic()
+            if remaining <= 0:
+                raise ApiFailure('QUERY_TIMEOUT')
+            try:
+                await asyncio.wait_for(send(message), remaining)
+            except asyncio.TimeoutError:
+                raise ApiFailure('QUERY_TIMEOUT') from None
+
+        task = asyncio.create_task(run())
+        started = False
+        try:
+            while True:
+                event = await queue.get()
+                if event is None:
+                    final = task.result()
+                    chunk = b'{"type":"result","result":'+final.body+b'}\n'
+                else:
+                    chunk = json.dumps(event, ensure_ascii=False, separators=(',',':')).encode()+b'\n'
+                if not started:
+                    self.headers.update(request.state.stream_pins)
+                    await deliver({'type':'http.response.start','status':200,'headers':self.raw_headers})
+                    started = True
+                await deliver({'type':'http.response.body','body':chunk,'more_body':event is not None})
+                if event is None:
+                    return
+        except ApiFailure as exc:
+            if not started:
+                raise
+            request.state.query_verified = False
+            error = json.dumps({'type':'error', 'error':{'code':exc.code}}).encode()+b'\n'
+            # The deadline may just have expired. Never wait on an unresponsive peer.
+            await asyncio.wait_for(send({'type':'http.response.body','body':error,'more_body':False}), 1)
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
 
 def _local(request: Request) -> bool:
@@ -944,7 +1027,17 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
             await admit_request(request,'query')
             raise ApiFailure('NOT_READY')
 
+        def query_headers(as_of):
+            source_header=('X-KAG-Source-Snapshot-ID',settings.source_snapshot_id) if artifacts.dataset_sources(release) else (
+                'X-WebApp-Snapshot-ID',settings.webapp_snapshot_id)
+            return {'X-KAG-Release-ID':release.release_id,source_header[0]:source_header[1],'X-KAG-As-Of':as_of.isoformat()}
+
+        if request.url.path.endswith('/stream'):
+            request.state.stream_pins = query_headers(core._today())
+
         async def finalize(instance, result, parsed):
+            from kag.legal_prompts import chat_progress
+            chat_progress('checks', 'running', 'Đang đối chiếu kết quả với bộ nguồn đang phục vụ.')
             def identity():
                 instance.budget.response_remaining()
                 if core._today() != instance.as_of:
@@ -1007,16 +1100,19 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
                 if sources() != verified:
                     raise ApiFailure('SOURCE_VALIDATION_FAILED')
                 request.state.authority_guard = identity
-                source_header=('X-KAG-Source-Snapshot-ID',settings.source_snapshot_id) if artifacts.dataset_sources(release) else (
-                    'X-WebApp-Snapshot-ID',settings.webapp_snapshot_id)
-                return raw, {'X-KAG-Release-ID':release.release_id,
-                    source_header[0]:source_header[1],'X-KAG-As-Of':instance.as_of.isoformat()},instance.as_of
-            return await asyncio.to_thread(verified_bytes)
+                return raw, query_headers(instance.as_of),instance.as_of
+            checked = await asyncio.to_thread(verified_bytes)
+            count = len(result.citations)
+            chat_progress('checks', 'completed', f'Đã đối chiếu {count} trích dẫn với nguồn.' if count
+                          else 'Đã kiểm tra kết quả không kèm trích dẫn.')
+            return checked
 
         raw,headers,as_of = await delegated_operation(request,supervisor.query(request,settings,release,
             finalize=finalize,factory=app.state.runtime_factory))
         if core._today() != as_of:
             raise ApiFailure('DATE_BOUNDARY_CHANGED')
+        if hasattr(request.state, 'stream_pins') and request.state.stream_pins != headers:
+            raise ApiFailure('RELEASE_MISMATCH')
         if time.monotonic() >= request.state.request_deadline:
             raise ApiFailure('QUERY_TIMEOUT')
         request.state.query_verified, request.state.query_as_of = True, as_of
@@ -1025,6 +1121,10 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
     @app.post('/v1/query')
     async def query(request: Request):
         return await verified_query(request)
+
+    @app.post('/v1/query/stream')
+    async def query_stream(request: Request):
+        return _QueryStream(request, verified_query)
 
     @app.post('/v1/chat/context')
     async def chat_context(request: Request):

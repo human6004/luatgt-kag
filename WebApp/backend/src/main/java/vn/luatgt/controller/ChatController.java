@@ -15,9 +15,10 @@ public class ChatController {
     private final ChatService service;
     public ChatController(ChatService service) { this.service=service; }
     @PostMapping(value="/stream",produces=MediaType.TEXT_EVENT_STREAM_VALUE)
-    ResponseEntity<StreamingResponseBody> stream(@Valid @RequestBody ChatRequest input,JwtAuthenticationToken auth) {
+    ResponseEntity<StreamingResponseBody> stream(@Valid @RequestBody ChatRequest input,JwtAuthenticationToken auth,
+            @RequestParam(defaultValue="false") boolean progress) {
         var owner=AuthService.user(auth);
-        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM).cacheControl(CacheControl.noStore()).header("X-Accel-Buffering","no").body(service.progress(owner,input));
+        return ResponseEntity.ok().contentType(MediaType.TEXT_EVENT_STREAM).cacheControl(CacheControl.noStore()).header("X-Accel-Buffering","no").body(service.progress(owner,input,progress));
     }
     @PostMapping("/{id}/stop") Map<String,Object> stop(@PathVariable UUID id,JwtAuthenticationToken auth) {return service.stop(AuthService.user(auth),id);}
     @GetMapping ResponseEntity<List<Map<String,Object>>> history(@RequestParam(required=false) String before,@RequestParam(required=false) UUID selected,JwtAuthenticationToken auth) {

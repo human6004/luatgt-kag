@@ -67,9 +67,11 @@ class KagClientTest {
                 }
                 if(requestId!=null) exchange.getResponseHeaders().set("X-Request-ID",requestId);
                 if(cacheControl!=null) exchange.getResponseHeaders().set("Cache-Control",cacheControl);
-                exchange.getResponseHeaders().set("Content-Type",media);
+                boolean stream=exchange.getRequestURI().getPath().equals("/v1/query/stream")&&status==200;
+                exchange.getResponseHeaders().set("Content-Type",stream?"application/x-ndjson":media);
                 if(encoding!=null) exchange.getResponseHeaders().set("Content-Encoding",encoding);
-                byte[] bytes=raw!=null?raw:body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                String payload=stream?"{\"type\":\"result\",\"result\":"+body+"}\n":body;
+                byte[] bytes=raw!=null?raw:payload.getBytes(java.nio.charset.StandardCharsets.UTF_8);
                 try { exchange.sendResponseHeaders(status,bytes.length); try(var out=exchange.getResponseBody()) { out.write(bytes); } }
                 catch(java.io.IOException expectedDisconnect) { exchange.close(); }
             });

@@ -15,7 +15,7 @@ from kag.builder.codec import canonical_json, decode_properties
 from kag.interface import LLMClient, SolverPipelineABC
 from kag.legal_prompts import (CandidateError, DOCUMENT_CONTENT_PREFIX, _reference_bindings, _DOCUMENT, _UNSOURCED_LEGAL, sanction_free_query,
                                document_number_matches, document_title_question, exact_source_question,
-                               legal_timing, legal_trace, material_constraints, qcvn_matches)
+                               chat_progress, legal_timing, legal_trace, material_constraints, qcvn_matches)
 from kag.retriever.neo4j import positive_limit
 from kag.retriever.retriever import Retriever, unit_chain
 
@@ -857,9 +857,15 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
         return _abstain('outside Vietnamese road-traffic law', 'out_of_scope')
     retriever = pipeline.retriever
     if exact_source_question(question):
-        return (await asyncio.to_thread(exact_source_answer, question, source_records=retriever.source_records,
+        chat_progress('retrieval', 'running', 'Đang tra cứu văn bản được nêu trong câu hỏi.')
+        result = (await asyncio.to_thread(exact_source_answer, question, source_records=retriever.source_records,
                                         contract=retriever.contract, partial=pipeline.partial)
                 or _abstain('no exact source', 'no_source'))
+        anchors = material_constraints(question)
+        reference = ' · '.join(sorted(anchors['references']) + sorted(anchors['documents']))
+        chat_progress('retrieval', 'completed', f'Tìm được {len(result.citations)} trích dẫn khớp yêu cầu.',
+                      [reference] if result.citations and reference and len(reference) <= 96 else [])
+        return result
     document_lookup = document_content_question(question)
     dates = sorted(set(_mentioned_dates(question))) if not document_lookup else []
     future = [day for day in dates if day > as_of]
@@ -868,13 +874,21 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
     def retrieve():
         merged = {}
         queries = pipeline.search_queries or [_fallback_query(question)]
-        for query in dict.fromkeys(filter(None, (*queries, question))):
-            for item in retriever.retrieve(query, top_k=pipeline.top_k, expand=pipeline.expand, include_parents=True):
+        for index, query in enumerate(dict.fromkeys(filter(None, (*queries, question))), 1):
+            step_id = f'retrieval-{index}'
+            anchors = material_constraints(query)
+            terms = sorted(anchors['scope'] | anchors['references'] | anchors['documents'])
+            detail = f'Truy vấn {index}' + (' · ' + ', '.join(terms)[:200] if terms else '')
+            chat_progress('retrieval', 'running', detail, step_id=step_id)
+            found = retriever.retrieve(query, top_k=pipeline.top_k, expand=pipeline.expand, include_parents=True)
+            for item in found:
                 key = item['entity_type'], item['entity_id']
                 prior = merged.get(key)
                 if prior is None or item['score'] is not None and (
                         prior['score'] is None or item['score'] > prior['score']):
                     merged[key] = item
+            chat_progress('retrieval', 'completed', f'{detail}. Tìm thấy {len(found)} kết quả.', step_id=step_id)
+        chat_progress('selection', 'running', 'Đang chọn đoạn nguồn phù hợp với câu hỏi.')
         exact = retriever._exact_keys(document_lookup or question, pipeline.top_k)[:1]
         refs = {} if document_lookup else retriever.same_article_referrers(merged.values(), priority=exact)
         missing = {key for keys in refs.values() for key in keys} - merged.keys()
@@ -894,6 +908,17 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
     rows = _direct_source_rows(document_lookup or question, payload, None if document_lookup else as_of)
     if document_lookup:
         rows = [row for row in rows if row[0]['entity_type'].endswith('.LegalUnit') and row[1].field == 'text']
+    # Only structured legal identifiers may appear in public progress.
+    labels = []
+    for item, *_ in rows:
+        number = payload['documents'][item['doc_id']].get('so_hieu')
+        if isinstance(number, str) and _DOCUMENT.fullmatch(number) and len(number) <= 48:
+            label = ' '.join(filter(None, (_unit_references(item['metadata']), number)))
+            if len(label) <= 96 and label not in labels:
+                labels.append(label)
+            if len(labels) == 4:
+                break
+    chat_progress('selection', 'completed', f'Có {len(rows)} đoạn nguồn được chọn để xem xét.', labels)
     if not rows:
         return _abstain('no eligible source', 'no_source')
     numbers = {(item['entity_type'], item['entity_id']): n for n, (item, *_) in enumerate(rows, 1)}
@@ -910,6 +935,7 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
     legal_trace('direct.evidence', characters=len(content), items=[(n, row[0]['entity_id'])
                                                                   for n, row in enumerate(rows, 1)])
     from kag.http_api.artifacts import ArtifactFailure, _json
+    chat_progress('synthesis', 'running', f'Đang tổng hợp câu trả lời từ {len(rows)} đoạn nguồn.')
     for attempt in range(2):
         with legal_timing('direct.model'):
             raw = await asyncio.to_thread(pipeline.llm, messages=messages)
@@ -923,6 +949,7 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
                 raise CandidateError('invalid direct answer JSON') from None
     if type(value) is not dict or value.get('mode') not in ('answer', 'cases', 'clarify', 'no_source'):
         raise CandidateError('invalid direct answer mode')
+    chat_progress('synthesis', 'completed', 'Đã nhận kết quả tổng hợp để kiểm tra.')
     if document_lookup:
         selected = value.get('citations', ())
         citations = tuple(rows[n-1][1] for n in dict.fromkeys(

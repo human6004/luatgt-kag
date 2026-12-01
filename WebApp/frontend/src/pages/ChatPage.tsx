@@ -2,11 +2,14 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { api, send as request } from "../api";
 import { useAdmin } from "../admin/store";
 import { Notice, useTask } from "./shared/shared";
+import ActivityTimeline from "./shared/ChatActivity";
 import {
   citationAnswerPrefix,
   citationOriginalUrl,
   createChat,
+  chatStateLabel,
   chatView,
+  type ChatProgress,
   loadCitationDocument,
   loadCitationSource,
 } from "./shared/chat-state";
@@ -39,6 +42,8 @@ interface Message {
   role: "user" | "bot";
   text: string;
   status?: string;
+  state?: string;
+  progress?: ChatProgress[];
   mode?: string;
   understoodQuestion?: string;
   citations?: LegalReference[];
@@ -149,6 +154,8 @@ export default function ChatPage() {
           understoodQuestion: row.understoodQuestion,
           text: view.answer,
           status: view.status,
+          state: row.state,
+          progress: row.progress,
           citations: view.citations.map((c) => ({
             title:
               typeof c.source?.document_metadata.title === "string" &&
@@ -190,7 +197,8 @@ export default function ChatPage() {
   const historyBusy = data.loading || data.loadingMore || task.busy;
   const blocked = data.busy || historyBusy;
   const deleteBlocked = (id: string) => historyBusy || (data.busy && data.currentId === id);
-  const endRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const citationTriggerRef = useRef<HTMLButtonElement | null>(null);
   const citationCloseRef = useRef<HTMLButtonElement>(null);
@@ -208,9 +216,13 @@ export default function ChatPage() {
     [sessions, query],
   );
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, thinking]);
+  useLayoutEffect(() => {
+    followLatest.current = true;
+  }, [activeId]);
+  useLayoutEffect(() => {
+    const container = scrollRef.current;
+    if (container && followLatest.current) container.scrollTop = container.scrollHeight;
+  }, [active]);
 
   useEffect(() => {
     if (!selectedCitation) return;
@@ -391,6 +403,9 @@ export default function ChatPage() {
         onKeyDown={handleKey}
       />
       <div className="flex flex-wrap items-center justify-end gap-2 px-3 pb-3">
+        {thinking && !data.currentTurnId && (
+          <span role="status" className="mr-auto text-xs text-muted">Đang chờ phản hồi…</span>
+        )}
         {thinking && (
           <button
             type="button"
@@ -671,22 +686,25 @@ export default function ChatPage() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto">
+            <div ref={scrollRef} className="flex-1 overflow-y-auto" onScroll={event => {
+              const el = event.currentTarget;
+              followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+            }}>
               <div className="mx-auto w-full max-w-2xl px-4 py-8 space-y-10">
                 {messages.length === 0 && (
                   <p className="text-center text-sm text-muted py-12">
                     Cuộc trò chuyện này chưa có tin nhắn.
                   </p>
                 )}
-                {messages.map((m, i) =>
+                {messages.map(m =>
                   m.role === "user" ? (
-                    <div key={i} className="flex justify-end">
+                    <div key={`user-${m.turnId}`} className="flex justify-end">
                       <div className="max-w-[78%] px-4 py-3 rounded-[20px] rounded-br-md bg-selected border border-accent/20 text-[15px] leading-relaxed text-navy">
                         {m.text}
                       </div>
                     </div>
                   ) : (
-                    <div key={i}>
+                    <div key={`bot-${m.turnId}`}>
                       <div className="mb-3 flex items-center gap-2 text-[12.5px] font-semibold text-navy">
                         <span className="w-7 h-7 grid place-items-center rounded-lg bg-surface border border-line shadow-2xs">
                           <LogoMark size={15} />
@@ -698,10 +716,17 @@ export default function ChatPage() {
                           </span>
                         )}
                       </div>
-                      <p role="status" className="text-xs text-muted">
-                        {m.status}
-                      </p>
-                      {m.understoodQuestion && (
+                      {!!m.progress?.length && (
+                        <ActivityTimeline steps={m.progress} state={m.state!} live={thinking && m.state === "PROCESSING" && m.turnId === data.currentTurnId} />
+                      )}
+                      {m.status && m.status !== chatStateLabel("ANSWERED") && !(m.state === "PROCESSING" && m.progress?.length) && (
+                        <p role="status" className="text-xs text-muted">
+                          {m.state === "PROCESSING" && !(thinking && m.turnId === data.currentTurnId)
+                            ? "Chưa có kết quả. Tải lại lịch sử để kiểm tra."
+                            : m.status}
+                        </p>
+                      )}
+                      {!m.progress?.length && m.understoodQuestion && (
                         <p className="text-sm text-muted">Hiểu là: {m.understoodQuestion}</p>
                       )}
                       <div className="space-y-3 font-sans text-[16px] leading-[1.7] text-navy whitespace-pre-wrap break-words">
@@ -765,15 +790,6 @@ export default function ChatPage() {
                     </div>
                   ),
                 )}
-                {thinking && (
-                  <div className="flex items-center gap-2 text-sm text-muted">
-                    <span className="text-accent-strong animate-spin [animation-duration:2.4s]">
-                      ✻
-                    </span>
-                    Đang tra cứu văn bản…
-                  </div>
-                )}
-                <div ref={endRef} />
               </div>
             </div>
 
