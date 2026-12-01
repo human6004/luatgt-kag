@@ -44,8 +44,8 @@ interface Message {
   status?: string;
   state?: string;
   progress?: ChatProgress[];
+  understood?: string;
   mode?: string;
-  understoodQuestion?: string;
   citations?: LegalReference[];
 }
 
@@ -151,11 +151,11 @@ export default function ChatPage() {
           turnId: row.id,
           role: "bot",
           mode: row.mode,
-          understoodQuestion: row.understoodQuestion,
           text: view.answer,
           status: view.status,
           state: row.state,
           progress: row.progress,
+          understood: row.understoodQuestion,
           citations: view.citations.map((c) => ({
             title:
               typeof c.source?.document_metadata.title === "string" &&
@@ -717,7 +717,7 @@ export default function ChatPage() {
                         )}
                       </div>
                       {!!m.progress?.length && (
-                        <ActivityTimeline steps={m.progress} state={m.state!} live={thinking && m.state === "PROCESSING" && m.turnId === data.currentTurnId} />
+                        <ActivityTimeline steps={m.progress} state={m.state!} understood={m.understood} live={thinking && m.state === "PROCESSING" && m.turnId === data.currentTurnId} />
                       )}
                       {m.status && m.status !== chatStateLabel("ANSWERED") && !(m.state === "PROCESSING" && m.progress?.length) && (
                         <p role="status" className="text-xs text-muted">
@@ -725,9 +725,6 @@ export default function ChatPage() {
                             ? "Chưa có kết quả. Tải lại lịch sử để kiểm tra."
                             : m.status}
                         </p>
-                      )}
-                      {!m.progress?.length && m.understoodQuestion && (
-                        <p className="text-sm text-muted">Hiểu là: {m.understoodQuestion}</p>
                       )}
                       <div className="space-y-3 font-sans text-[16px] leading-[1.7] text-navy whitespace-pre-wrap break-words">
                         {answerBody(m)}
