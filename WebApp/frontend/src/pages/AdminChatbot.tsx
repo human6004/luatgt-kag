@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Badge, Button, Card, Field, Modal, Page, inputCls } from "../admin/ui";
+import { useAdmin } from "../admin/store";
 import { ApiError } from "../api";
 import { Notice, useData } from "./shared/shared";
 import type { SchemaResponse } from "./shared/KagSchemaPage";
@@ -20,7 +21,7 @@ const modelErrors: Record<string, string> = {
   TEST_REQUIRED: "Cần kiểm thử thành công bản đã lưu trước khi áp dụng.",
   TEST_IN_PROGRESS: "Kiểm thử chưa hoàn tất. Tải lại trước khi thử tiếp.",
   RELEASE_UNAVAILABLE:
-    "Chưa chọn đồ thị phục vụ. Chọn đồ thị đã dựng trong thư viện rồi xác nhận dùng cho trợ lý.",
+    "Chưa chọn đồ thị phục vụ. Bấm Dùng cho trợ lý trên đồ thị đã dựng trong thư viện.",
   RELEASE_MISMATCH:
     "Biểu diễn vectơ đang chọn khác biểu diễn vectơ đã dựng đồ thị. Chọn đồ thị khớp với địa chỉ kết nối và mô hình đã lưu.",
   VECTOR_IDENTITY_MISMATCH:
@@ -42,12 +43,17 @@ const modelErrors: Record<string, string> = {
 };
 
 export default function AdminChatbot() {
+  const { notify } = useAdmin();
   const config = useInspection(loadKagConfiguration);
   const schema = useData<SchemaResponse>("/admin/kag/schema");
   const builderInputs = useInspection(loadBuilderInputs);
   const retrieval = useInspection(loadChatRetrieval);
   const models = useInspection(loadLLMCredentials);
-  const serving = useInspection(loadServing, (value) => value.busy);
+  const serving = useInspection(loadServing, (value) => value.busy, (value) => {
+    if (value.operation?.state === "COMPLETE") notify("Đã chuyển đồ thị dùng cho trợ lý.");
+    if (value.operation?.state === "FAILED" || value.operation?.state === "INTERRUPTED")
+      notify("Chưa chuyển được đồ thị dùng cho trợ lý. Xem trạng thái đồ thị để kiểm tra.", "error");
+  });
   const activeRun = serving.value?.runs.find(
     (run) =>
       run.project_id === serving.value?.active?.project_id &&
@@ -58,7 +64,7 @@ export default function AdminChatbot() {
   const embeddingMismatch = !!(
     activeRun &&
     embedding &&
-    (activeRun.model_identity !== `${embedding.base_url.replace(/\/+$/, "")}|${embedding.model}` ||
+    (activeRun.model_identity.split("|").at(-1) !== embedding.model ||
       (embeddingDimension != null && activeRun.dimension !== embeddingDimension))
   );
 
@@ -139,16 +145,16 @@ export default function AdminChatbot() {
       form.querySelectorAll<HTMLInputElement>("input[type=password]").forEach((field) => {
         field.value = "";
       });
-      setModelsMessage(
-        `${key ? "Khóa API đã lưu thành công" : "Đã lưu cấu hình"} (${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}). Cần kiểm tra trước khi áp dụng.`,
-      );
+      const message = `${key ? "Khóa API đã lưu thành công" : "Đã lưu cấu hình"} (${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}). Bấm Dùng cho trợ lý trên đồ thị tương thích để dùng cấu hình này.`;
+      setModelsMessage(message);
+      notify(message);
       setModelsDirty((current) => ({ ...current, [role]: false }));
     } catch (error) {
-      setModelsError(
-        error instanceof ApiError
-          ? error.message
-          : "Không lưu được cấu hình mô hình. Hãy tải lại trước khi thử lại.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không lưu được cấu hình mô hình. Hãy tải lại trước khi thử lại.";
+      setModelsError(message);
+      notify(message, "error");
     } finally {
       setModelsSaving(false);
     }
@@ -164,16 +170,26 @@ export default function AdminChatbot() {
     try {
       const result = await changeLLMModel(role, action, revision);
       models.setValue(result);
-      setModelsMessage(
-        `Đã cập nhật trạng thái ${action === "test" ? "kiểm tra" : "áp dụng"} ${role === "chat" ? "mô hình trả lời" : "mô hình biểu diễn vectơ"}. Xem kết quả bên dưới.`,
-      );
+      const model = result.roles[role];
+      const applied = model.status === "APPLIED" && model.active_revision === model.saved_revision;
+      if (action === "test" ? model.test?.status === "PASS" : applied) {
+        const message = action === "test" ? "Kiểm tra kết nối mô hình thành công." : "Đã áp dụng mô hình.";
+        setModelsMessage(message);
+        notify(message);
+      } else {
+        const code = action === "test" ? model.test?.code ?? model.blocker : model.blocker;
+        const message = (code && modelErrors[code]) ||
+          (action === "test" ? "Kiểm tra kết nối mô hình chưa thành công." : "Chưa áp dụng được mô hình.");
+        setModelsError(message);
+        notify(message, "error");
+      }
       serving.reload();
     } catch (error) {
-      setModelsError(
-        error instanceof ApiError
-          ? error.message
-          : "Không thực hiện được thao tác. Tải lại trạng thái trước khi thử tiếp.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không thực hiện được thao tác. Tải lại trạng thái trước khi thử tiếp.";
+      setModelsError(message);
+      notify(message, "error");
     } finally {
       setModelRunning(false);
     }
@@ -191,20 +207,20 @@ export default function AdminChatbot() {
     setCopied(false);
     try {
       await changeChatRetrieval(action, revision, values);
-      setChangeMessage(
-        action === "save"
-          ? "Đã lưu bền vững; chưa tự áp dụng."
+      const message = action === "save"
+          ? "Đã lưu cấu hình. Bấm Áp dụng để dùng cho trợ lý."
           : action === "apply"
             ? "Đã áp dụng vào cấu hình hệ thống đang chạy."
-            : "Đã khôi phục bản trước vào cấu hình đã lưu và hệ thống đang chạy.",
-      );
+            : "Đã khôi phục cấu hình trước.";
+      setChangeMessage(message);
+      notify(message);
       retrieval.reload();
     } catch (error) {
-      setChangeError(
-        error instanceof ApiError
-          ? error.message
-          : "Không cập nhật được cấu hình. Hãy tải lại trạng thái trước khi thử lại.",
-      );
+      const message = error instanceof ApiError
+        ? error.message
+        : "Không cập nhật được cấu hình. Hãy tải lại trạng thái trước khi thử lại.";
+      setChangeError(message);
+      notify(message, "error");
     } finally {
       setChanging(false);
     }
@@ -260,7 +276,7 @@ export default function AdminChatbot() {
       <div className="space-y-5">
         <Card title="Mô hình & khóa API">
           <div className="px-5 pb-5 text-sm space-y-4">
-            <Notice {...models} retry={models.reload} />
+            <Notice {...models} retry={models.reload} inline />
             {models.value && (
               <>
                 {models.value.error_code && (
@@ -270,8 +286,7 @@ export default function AdminChatbot() {
                   </p>
                 )}
                 <p className="text-muted">
-                  Trợ lý trả lời câu hỏi; biểu diễn vectơ tạo vectơ tìm nguồn liên quan. Hai kết nối lưu,
-                  kiểm tra và áp dụng riêng.
+                  Model trả lời soạn câu trả lời. Embedding tìm nguồn liên quan. Nút Dùng cho trợ lý sử dụng cấu hình đã lưu.
                 </p>
                 {!models.value.save_allowed && !models.value.error_code && (
                   <p>
@@ -484,9 +499,8 @@ export default function AdminChatbot() {
                   (không cần chờ Áp dụng cho trợ lý).
                 </p>
                 <p className="text-xs text-muted">
-                  Biểu diễn vectơ phải khớp đồ thị đang dùng. Hết hạn mức thì chỉ đổi khóa API, giữ
-                  nguyên địa chỉ kết nối và tên mô hình. Nếu đổi địa chỉ hoặc mô hình, chọn đồ thị
-                  đã dựng với cấu hình tương ứng rồi bấm Dùng cho trợ lý.
+                  Embedding phải cùng tên model và số chiều với đồ thị. Khi cần xác định số chiều,
+                  nút Dùng cho trợ lý gửi một lượt kiểm tra Embedding.
                 </p>
               </>
             )}
@@ -506,6 +520,7 @@ export default function AdminChatbot() {
       </div>
       <GraphLibrary
         serving={serving}
+        embedding={embedding ? { model: embedding.model, dimension: embeddingDimension } : undefined}
         searchOptions={
           <Card title="Tùy chọn tìm kiếm khi trả lời trợ lý">
             <div className="px-5 pb-5 text-sm space-y-3">
@@ -514,7 +529,7 @@ export default function AdminChatbot() {
                 Câu trả lời cần trích dẫn nguồn. Không đủ căn cứ để trả lời thì hệ thống dừng trả
                 lời.
               </p>
-              <Notice {...retrieval} retry={retrieval.reload} />
+              <Notice {...retrieval} retry={retrieval.reload} inline />
               {retrievalState && (
                 <>
                   {retrievalState.error_code && (

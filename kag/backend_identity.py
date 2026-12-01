@@ -30,7 +30,8 @@ class BackendIdentityError(ValueError):
 
 
 class BackendIdentityTransportError(RuntimeError):
-    def __init__(self):
+    def __init__(self, dependency=None):
+        self.dependency = dependency
         super().__init__('Graph transport unavailable.')
 
 
@@ -54,16 +55,25 @@ def client_route(client, endpoint):
     return rest, api
 
 
-def bound_sdk_requests(client):
+def bound_sdk_requests(client, *, read_timeout=60):
     """Bound the pinned SDK transport without replacing GraphClient/KGWriter."""
     api = vars(client._rest_client).get('api_client')
     if api is None:
         return
     request = api.request
-    def bounded(*args, **kwargs):
+    def bounded(method, url, *args, **kwargs):
         if kwargs.get('_request_timeout') is None:
-            kwargs['_request_timeout'] = (10, 60)
-        return request(*args, **kwargs)
+            kwargs['_request_timeout'] = (10, read_timeout)
+        if method != 'GET' or url != f'{api.configuration.host}{api.url_prefix}/project':
+            return request(method, url, *args, **kwargs)
+        from knext.common.rest.exceptions import ApiException
+        for _ in range(2):
+            try:
+                return request(method, url, *args, **kwargs)
+            except ApiException as error:
+                if error.status not in (500, 502, 503, 504):
+                    raise
+        raise ConnectionError('OpenSPG project metadata unavailable.') from None
     api.request = bounded
     # Never retry an ambiguous graph POST behind the Runner intent/readback ledger.
     api.rest_client.pool_manager.connection_pool_kw['retries'] = False
@@ -142,6 +152,7 @@ class BackendIdentitySession:
         self._active, self._issued, self._snapshot = True, None, None
 
     def _read(self):
+        dependency = 'OpenSPG'
         try:
             if not self._active or self._project_client._host_addr != self._endpoint:
                 raise BackendIdentityError()
@@ -158,6 +169,7 @@ class BackendIdentitySession:
             store, endpoint = _store(record)
             listed_store, _ = _store(ids[0])
             if store != listed_store: raise BackendIdentityError()
+            dependency = 'Neo4j'
             backend, runtime = self._transport.read(store, self._verifier)
             verified = self._verifier.database_metadata()
             identity = _metadata(backend, store['database'])
@@ -168,7 +180,7 @@ class BackendIdentitySession:
             return BackendIdentityProof(1, *self._target, self._endpoint, 'neo4j', endpoint,
                 identity[0], identity[1], identity[1], identity[1], (identity[2], *runtime))
         except (TimeoutError, ConnectionError, RuntimeError):
-            raise BackendIdentityTransportError() from None
+            raise BackendIdentityTransportError(dependency) from None
         except Exception:
             raise BackendIdentityError() from None
 

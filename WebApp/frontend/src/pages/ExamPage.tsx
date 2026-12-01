@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { useBlocker, useSearchParams } from "react-router-dom";
 
-import { api, send } from "../api";
+import { api, ApiError, send } from "../api";
+import { useAdmin } from "../admin/store";
 
-import { Button, Card, Field, Modal, NavLinkButton, Page, inputCls } from "../admin/ui";
+import { Button, Card, Field, LoadingIndicator, Modal, NavLinkButton, Page, inputCls } from "../admin/ui";
 
 import { Asset, Notice, useData, useTask } from "./shared/shared";
 
@@ -42,14 +43,18 @@ type History = {
   license: string;
   total: number;
   startedAt: string;
+  expiresAt?: string;
   submittedAt: string | null;
   score: number | null;
   passed: boolean | null;
   criticalFailed: boolean | null;
 };
 
+const activeExamKey = "luatgt-active-exam";
+
 export default function ExamPage() {
   const [params, setParams] = useSearchParams();
+  const { notify } = useAdmin();
   const rules = useData<ExamRule[]>("/exam-rules"),
     history = useData<History[]>("/exams"),
     task = useTask();
@@ -58,6 +63,18 @@ export default function ExamPage() {
   const [exam, setExam] = useState<Exam | null>(null),
     [current, setCurrent] = useState(0),
     [left, setLeft] = useState(0);
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    !!exam && !exam.submittedAt && currentLocation.pathname !== nextLocation.pathname,
+  );
+  const leaving = blocker.state === "blocked";
+  const deadline = useRef(0);
+  const [storedAttemptId, setStoredAttemptId] = useState(() => sessionStorage.getItem(activeExamKey));
+  const [autoResume, setAutoResume] = useState(true);
+  const resumeId = autoResume
+    ? storedAttemptId ?? history.value?.find((attempt) =>
+        !attempt.submittedAt && Date.parse(attempt.expiresAt ?? "") > Date.now(),
+      )?.id
+    : undefined;
 
   const [flags, setFlags] = useState<Set<string>>(new Set()),
     [confirm, setConfirm] = useState(false),
@@ -80,51 +97,98 @@ export default function ExamPage() {
 
   function accept(value: Exam) {
     setExam(value);
-    sessionStorage.setItem("luatgt-active-exam", value.id);
+    if (!value.submittedAt) sessionStorage.setItem(activeExamKey, value.id);
+    else if (sessionStorage.getItem(activeExamKey) === value.id) sessionStorage.removeItem(activeExamKey);
 
-    setLeft(
-      Math.max(0, Math.ceil((Date.parse(value.expiresAt) - Date.parse(value.serverTime)) / 1000)),
-    );
+    const remaining = Math.max(0, Date.parse(value.expiresAt) - Date.parse(value.serverTime));
+    deadline.current = Date.now() + remaining;
+    setLeft(Math.ceil(remaining / 1000));
   }
 
-  async function open(id: string) {
-    accept(await api<Exam>(`/exams/${id}`));
-    setCurrent(0);
+  function openAttempt(value: Exam) {
+    accept(value);
+    const unanswered = value.questions.findIndex((question) => value.answers[question.questionId] === undefined);
+    setCurrent(value.submittedAt ? 0 : Math.max(0, unanswered));
     setFlags(new Set());
     setWrongOnly(false);
   }
 
+  async function open(id: string) {
+    setAutoResume(false);
+    openAttempt(await api<Exam>(`/exams/${id}`));
+  }
+
   useEffect(() => {
-    const id = sessionStorage.getItem("luatgt-active-exam");
-    if (!id) return;
+    if (!resumeId) return;
     const controller = new AbortController();
     void task.run(async () => {
-      const value = await api<Exam>(`/exams/${id}`, {
-        signal: controller.signal,
-      });
-      if (!controller.signal.aborted) accept(value);
+      try {
+        const value = await api<Exam>(`/exams/${resumeId}`, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        openAttempt(value);
+        setAutoResume(false);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (storedAttemptId === resumeId && error instanceof ApiError && [400, 404].includes(error.status)) {
+          if (sessionStorage.getItem(activeExamKey) === resumeId) sessionStorage.removeItem(activeExamKey);
+          setStoredAttemptId(null);
+          return;
+        }
+        setAutoResume(false);
+        throw error;
+      }
     });
     return () => controller.abort();
-  }, []);
+  }, [resumeId]);
 
   useEffect(() => {
     if (!exam || exam.submittedAt) return;
-    const timer = window.setInterval(() => setLeft((v) => Math.max(0, v - 1)), 1000);
-    return () => window.clearInterval(timer);
+    const syncTime = () => setLeft(Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000)));
+    const timer = window.setInterval(syncTime, 1000);
+    document.addEventListener("visibilitychange", syncTime);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncTime);
+    };
   }, [exam?.id, exam?.submittedAt]);
 
   async function submit() {
     if (!exam || task.busy) return;
     await task.run(async () => {
       accept(await api<Exam>(`/exams/${exam.id}/submit`, send("POST")));
+      notify("Đã nộp bài thi.");
       setConfirm(false);
       history.reload();
     });
   }
 
   useEffect(() => {
-    if (exam && !exam.submittedAt && left === 0 && !task.busy && !task.error) void submit();
-  }, [left, exam?.id, exam?.submittedAt, task.busy, task.error]);
+    if (exam && !exam.submittedAt && left === 0 && !leaving && !task.busy && !task.error) void submit();
+  }, [left, exam?.id, exam?.submittedAt, leaving, task.busy, task.error]);
+
+  useEffect(() => {
+    if (exam?.submittedAt && blocker.state === "blocked") blocker.reset();
+  }, [exam?.submittedAt, blocker]);
+
+  function cancelLeave() {
+    if (task.busy || blocker.state !== "blocked") return;
+    task.clearError();
+    blocker.reset();
+  }
+
+  async function discard() {
+    if (!exam || exam.submittedAt || blocker.state !== "blocked" || task.busy) return;
+    await task.run(async () => {
+      try {
+        await api(`/exams/${exam.id}`, send("DELETE"));
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 404) throw error;
+      }
+      if (sessionStorage.getItem(activeExamKey) === exam.id) sessionStorage.removeItem(activeExamKey);
+      notify("Đã bỏ bài thi.");
+      blocker.proceed();
+    });
+  }
 
   function choose(questionId: string, selected: number) {
     if (!exam || task.busy || exam.submittedAt || left <= 0) return;
@@ -143,7 +207,7 @@ export default function ExamPage() {
   }
 
   useEffect(() => {
-    if (!exam || exam.submittedAt || confirm) return;
+    if (!exam || exam.submittedAt || confirm || leaving) return;
 
     const handler = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest("input,select,textarea")) return;
@@ -158,15 +222,21 @@ export default function ExamPage() {
 
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [exam, current, confirm, task.busy, left]);
+  }, [exam, current, confirm, leaving, task.busy, left]);
 
   function close() {
     setExam(null);
     setConfirm(false);
     setWrongOnly(false);
-    sessionStorage.removeItem("luatgt-active-exam");
     history.reload();
   }
+
+  if (!exam && resumeId)
+    return (
+      <Page title="Thi thử lý thuyết">
+        <LoadingIndicator inline compact={false} label="Đang mở bài thi…" className="py-12" />
+      </Page>
+    );
 
   if (!exam)
     return (
@@ -250,14 +320,13 @@ export default function ExamPage() {
                   <Button
                     variant="primary"
                     className="w-full sm:w-auto"
-                    disabled={task.busy || rules.loading}
+                    disabled={task.busy || rules.loading || (autoResume && history.loading)}
                     onClick={() =>
                       void task.run(async () => {
-                        accept(
+                        setAutoResume(false);
+                        openAttempt(
                           await api<Exam>("/exams", send("POST", { ruleId: selected.rule_id })),
                         );
-                        setCurrent(0);
-                        setFlags(new Set());
                       })
                     }
                   >
@@ -293,10 +362,10 @@ export default function ExamPage() {
                     {h.submittedAt
                       ? `${h.score}/${h.total} · ${h.passed ? "Đạt" : "Không đạt"
                       }${h.criticalFailed ? " · Sai câu điểm liệt" : ""}`
-                      : "Chưa nộp"}
+                      : Date.parse(h.expiresAt ?? "") <= Date.now() ? "Hết giờ" : "Chưa nộp"}
                   </span>
                   <Button disabled={task.busy} onClick={() => void task.run(() => open(h.id))}>
-                    {h.submittedAt ? "Xem bài" : "Tiếp tục"}
+                    {h.submittedAt || Date.parse(h.expiresAt ?? "") <= Date.now() ? "Xem bài" : "Tiếp tục"}
                   </Button>
                 </div>
               ))}
@@ -371,18 +440,47 @@ export default function ExamPage() {
 
   const q = exam.questions[current],
     answered = Object.keys(exam.answers).length;
+  const marked = flags.has(q.questionId);
 
   return (
     <Page
       title={`Thi thử hạng ${exam.license}`}
       subtitle={`Câu ${current + 1}/${exam.questions.length} · Đã trả lời ${answered}`}
+      actions={<NavLinkButton to="/on-thi">Rời bài thi</NavLinkButton>}
     >
-      <Notice error={task.error} />
+      <Notice error={!confirm && !leaving ? task.error : undefined} />
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_280px]">
         <div>
-          <Card title={`Chương ${q.chapter}`}>
-            <div className="p-5 space-y-4">
-              <p className="text-lg font-medium">{q.text}</p>
+          <Card>
+            <div className="relative p-5 space-y-4">
+              <Button
+                aria-label="Đánh dấu xem lại"
+                aria-pressed={marked}
+                variant={marked ? "primary" : "ghost"}
+                className="group absolute right-5 top-5 size-10 px-0!"
+                onClick={() => toggleFlag(q.questionId)}
+              >
+                <svg
+                  aria-hidden="true"
+                  className="size-[18px] shrink-0"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M5 21V4" />
+                  <path d="M5 5h14l-3 4 3 4H5z" fill={marked ? "currentColor" : "none"} />
+                </svg>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none invisible absolute right-full top-1/2 z-10 mr-2 -translate-y-1/2 whitespace-nowrap rounded-md bg-navy px-2 py-1 text-xs text-bg group-hover:visible group-focus-visible:visible"
+                >
+                  {marked ? "Bỏ đánh dấu" : "Đánh dấu xem lại"}
+                </span>
+              </Button>
+              <p className="pr-12 text-lg font-medium">{q.text}</p>
               {q.imageKey && (
                 <Asset
                   id={q.questionId}
@@ -402,12 +500,6 @@ export default function ExamPage() {
                   {i + 1}. {label}
                 </Button>
               ))}
-              <Button
-                aria-pressed={flags.has(q.questionId)}
-                onClick={() => toggleFlag(q.questionId)}
-              >
-                {flags.has(q.questionId) ? "Bỏ đánh dấu" : "Đánh dấu xem lại"}
-              </Button>
             </div>
           </Card>
           <div className="mt-4 flex justify-between gap-3">
@@ -450,7 +542,7 @@ export default function ExamPage() {
         </aside>
       </div>
       <Modal
-        open={confirm}
+        open={confirm && !leaving}
         title="Nộp bài thi?"
         onClose={() => setConfirm(false)}
         footer={
@@ -462,9 +554,28 @@ export default function ExamPage() {
           </>
         }
       >
+        <Notice error={task.error} />
         <p>
           Còn {exam.questions.length - answered} câu chưa trả lời. Câu bỏ trống được tính là sai.
         </p>
+      </Modal>
+      <Modal
+        open={leaving}
+        title="Rời bài thi?"
+        onClose={cancelLeave}
+        footer={
+          <>
+            <Button disabled={task.busy} onClick={cancelLeave}>
+              Làm tiếp
+            </Button>
+            <Button variant="danger" disabled={task.busy} onClick={() => void discard()}>
+              Bỏ bài và rời
+            </Button>
+          </>
+        }
+      >
+        <Notice error={task.error} />
+        <p>Nếu rời bây giờ, các đáp án sẽ bị xóa và bài thi sẽ không xuất hiện trong lịch sử.</p>
       </Modal>
     </Page>
   );

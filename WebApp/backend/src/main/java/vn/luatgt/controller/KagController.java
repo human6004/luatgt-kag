@@ -2,13 +2,19 @@ package vn.luatgt.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.validation.Valid;
 import java.util.*;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.web.bind.annotation.*;
 import vn.luatgt.dto.*;
 import vn.luatgt.service.*;
 @RestController @RequestMapping("/api")
 public class KagController {
     private final KagSchema schema; private final LegalUnitService units; private final InfrastructureService infrastructure;
-    public KagController(KagSchema schema,LegalUnitService units,InfrastructureService infrastructure) { this.schema=schema; this.units=units; this.infrastructure=infrastructure; }
+    private final AuthService authService;
+    public KagController(KagSchema schema,LegalUnitService units,InfrastructureService infrastructure,AuthService authService) {
+        this.schema=schema; this.units=units; this.infrastructure=infrastructure; this.authService=authService;
+    }
     @GetMapping("/admin/kag/status") Map<String,Object> status() { return infrastructure.kagStatus(); }
     @GetMapping("/admin/kag/serving") org.springframework.http.ResponseEntity<JsonNode> serving(@RequestParam Map<String,String> parameters) {
         if(!parameters.isEmpty())throw vn.luatgt.exception.ApiErrors.bad("Danh sách đồ thị không nhận tham số");
@@ -60,7 +66,14 @@ public class KagController {
         return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(infrastructure.changeChatRetrieval(action,request));
     }
     @GetMapping("/admin/kag/pipeline") JsonNode pipeline() { return infrastructure.pipelineStatus(); }
-    @GetMapping("/admin/kag/builder/status") JsonNode builderStatus() { return infrastructure.builderStatus(); }
+    @GetMapping("/admin/kag/builder/status") ResponseEntity<JsonNode> builderStatus(JwtAuthenticationToken auth) {
+        var status=infrastructure.builderStatus();
+        var response=ResponseEntity.ok().cacheControl(CacheControl.noStore());
+        String state=status.path("state").asText();
+        if (state.equals("RUNNING") || state.equals("STOPPING"))
+            authService.renew(auth).ifPresent(token -> response.header(AuthService.RENEWED_TOKEN_HEADER,token));
+        return response.body(status);
+    }
     @GetMapping("/admin/kag/builder/projects")
     org.springframework.http.ResponseEntity<JsonNode> builderProjects(@RequestParam Map<String,String> parameters,jakarta.servlet.http.HttpServletRequest request) {
         if(!parameters.isEmpty()||request.getContentLengthLong()>0||request.getHeader("Transfer-Encoding")!=null)

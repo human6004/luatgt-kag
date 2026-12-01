@@ -4,9 +4,9 @@
 
 ## Tính năng
 
-- **USER:** đăng ký/đăng nhập; hỏi luật, đọc nguồn và phản hồi; học biển báo, học theo chương, thi đề ngẫu nhiên hạng B và xem lịch sử.
-- **ADMIN/POLICE:** nhập, kiểm duyệt, xuất bản nội dung và xử lý phản hồi chat.
-- **ADMIN:** quản lý tài khoản/model; chọn project OpenSPG, chuẩn bị cấu trúc, dựng và xem kết quả graph; kiểm hạ tầng và dữ liệu đánh giá.
+- **USER** hỏi luật theo cuộc trò chuyện, xem trích dẫn nguyên văn, học biển báo, ôn theo chương và thi thử theo bộ câu hỏi, hạng và quy tắc đã cấu hình.
+- **ADMIN/POLICE** nhập, kiểm duyệt, xuất bản nội dung và xử lý các phản hồi chat đã được ghi nhận.
+- **ADMIN** quản lý tài khoản, mô hình và đồ thị OpenSPG, kiểm kết nối và chạy đánh giá truy xuất hoặc trả lời.
 
 Xem thao tác và giới hạn từng chức năng trong [USER-GUIDE](docs/USER-GUIDE.md).
 

@@ -1,10 +1,11 @@
 import { type ContentRecord } from "../api";
-import { inputCls } from "../admin/ui";
-import { Asset, Notice, useData } from "./shared/shared";
-import { useEffect, useState, useMemo } from "react";
+import { Button, LoadingIndicator, inputCls } from "../admin/ui";
+import { Asset, Notice, observeNearViewport, useData } from "./shared/shared";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 
 export type SignCategory = string;
+const SIGN_BATCH_SIZE = 24;
 
 export interface SignItem {
   id: string;
@@ -57,6 +58,8 @@ export default function SignLibraryPage() {
 
   const urlQ = params.get("q") ?? "";
   const [searchQuery, setSearchQuery] = useState(urlQ);
+  const [visibleCount, setVisibleCount] = useState(SIGN_BATCH_SIZE);
+  const moreSigns = useRef<HTMLDivElement>(null);
   const activeCategory: SignCategory = params.get("cat") ?? "all";
   const signParam = params.get("sign") ?? "";
   const selectedSign = signParam
@@ -69,6 +72,10 @@ export default function SignLibraryPage() {
   useEffect(() => {
     setSearchQuery(urlQ);
   }, [urlQ]);
+
+  useEffect(() => {
+    setVisibleCount(SIGN_BATCH_SIZE);
+  }, [searchQuery, activeCategory]);
 
   function updateUrl(patch: Record<string, string | null>, replace = false) {
     setParams(
@@ -114,9 +121,15 @@ export default function SignLibraryPage() {
     );
   }, [searchQuery, activeCategory, signs]);
 
+  const hasMore = visibleCount < filteredSigns.length;
+  useEffect(() => {
+    const element = moreSigns.current;
+    if (!hasMore || !element || typeof IntersectionObserver === "undefined") return;
+    return observeNearViewport(element, () => setVisibleCount(visibleCount + SIGN_BATCH_SIZE));
+  }, [hasMore, visibleCount]);
+
   return (
     <div className="min-h-full pb-16 px-6 sm:px-8 max-w-7xl mx-auto pt-6">
-      <Notice {...data} retry={data.reload} />
       {/* Header */}
       <div className="mb-6">
         <div className="flex items-center gap-2 text-xs text-muted mb-2 font-mono">
@@ -197,8 +210,16 @@ export default function SignLibraryPage() {
       </div>
 
       {/* Grid of Signs */}
-      {filteredSigns.length === 0 ? (
-        !data.loading && !data.error && (
+      <Notice error={data.error} retry={data.reload} />
+      {data.loading ? (
+        <LoadingIndicator
+          inline
+          compact={false}
+          label="Đang tải danh sách biển báo…"
+          className="py-12"
+        />
+      ) : filteredSigns.length === 0 ? (
+        !data.error && (
           <div className="bg-surface rounded-2xl border border-dashed border-line p-12 text-center">
             <p className="font-sans text-lg text-navy">Không tìm thấy biển báo nào</p>
             <p className="text-sm text-muted mt-1">Vui lòng thử tìm kiếm với từ khóa khác.</p>
@@ -206,7 +227,7 @@ export default function SignLibraryPage() {
         )
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-          {filteredSigns.map((sign) => {
+          {filteredSigns.slice(0, visibleCount).map((sign) => {
             const children = signs.filter((child) => isChildOf(child, sign));
             return (
               <div
@@ -233,6 +254,7 @@ export default function SignLibraryPage() {
                                 <Asset
                                   id={child.id}
                                   alt={child.name}
+                                  lazy
                                   className="h-full w-full object-contain"
                                 />
                               ) : (
@@ -247,7 +269,7 @@ export default function SignLibraryPage() {
                   ) : (
                     <div className="h-40 w-full max-w-60 mx-auto mb-4 flex items-center justify-center">
                       {sign.hasImage ? (
-                        <Asset id={sign.id} alt={sign.name} className="h-full w-full object-contain" />
+                        <Asset id={sign.id} alt={sign.name} lazy className="h-full w-full object-contain" />
                       ) : (
                         <p className="text-center text-xs text-muted">
                           {sign.source?.record_type === "family" ? "Nhóm biển" : "Chưa có ảnh nguồn"}
@@ -285,6 +307,13 @@ export default function SignLibraryPage() {
               </div>
             );
           })}
+        </div>
+      )}
+      {hasMore && (
+        <div ref={moreSigns} className="mt-6 flex justify-center">
+          <Button onClick={() => setVisibleCount(visibleCount + SIGN_BATCH_SIZE)}>
+            Xem thêm biển báo
+          </Button>
         </div>
       )}
 
@@ -366,6 +395,7 @@ export default function SignLibraryPage() {
                               <Asset
                                 id={child.id}
                                 alt={child.name}
+                                lazy
                                 className="h-full w-full object-contain"
                               />
                             ) : (

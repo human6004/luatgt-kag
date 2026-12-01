@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 from contextlib import asynccontextmanager
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from ipaddress import ip_address
@@ -257,7 +258,16 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
             return
         from .runtime import RuntimeSupervisor, initialize_runtime
         application.state.runtime_supervisor = RuntimeSupervisor()
-        application.state.runtime_supervisor.load_llm_config(settings.secrets)
+        supervisor=application.state.runtime_supervisor
+        supervisor.load_llm_config(settings.secrets)
+        pending=(supervisor._llm_config or {}).get('serving_pending')
+        if pending and pending['code'] is None:
+            application.state.interrupted_serving=pending['selected']
+            try:
+                fail_serving(supervisor,pending,'SERVING_RUNTIME_INTERRUPTED')
+                application.state.interrupted_serving=None
+            except ApiFailure as error:
+                print('KAG_SERVING recovery_error='+error.code,flush=True)
         try:
             initialize_runtime()
         except Exception:
@@ -272,7 +282,11 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
             application.state.runtime_supervisor.load_chat_config({key: defaults[key] for key in ('top_k', 'expand')})
         else:
             application.state.runtime_supervisor._chat_error = 'CONFIG_INVALID'
-        restore_serving(application)
+        try:
+            selected=(application.state.runtime_supervisor._llm_config or {}).get('serving')
+            application.state.serving_release, application.state.runtime_settings = load_serving(selected)
+        except Exception as error:
+            print('KAG_SERVING code=SERVING_RUNTIME_FAILED error_type='+type(error).__name__,flush=True)
         application.state.runtime_settings = application.state.runtime_supervisor.restore_llm_runtime(
             application.state.runtime_settings, application.state.serving_release, application.state.provider_test_policy)
         observe_serving()
@@ -294,32 +308,27 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
     app.state.provider_test_policy = None
     app.state.serving_task = None
     app.state.serving_pending = False
+    app.state.interrupted_serving = None
     from .inspection import configuration_view
     app.state.config_snapshot = configuration_view({}, {})
     app.state.solver_defaults = None
     app.add_middleware(_SafeHTTP)
 
-    def restore_serving(application):
+    def load_serving(selected):
         from .runtime import RuntimeSettings
         from kag.builder.serving import release_root
-        supervisor=application.state.runtime_supervisor
-        selected=(supervisor._llm_config or {}).get('serving')
         if selected is None:
-            application.state.serving_release=None;application.state.runtime_settings=None
-            return
-        try:
-            release=artifacts.load_release(release_root(selected['release_id']),selected['release_id'])
-            application.state.serving_release=release
-            application.state.runtime_settings=RuntimeSettings(secrets=settings.secrets,production=True,
-                dimension=release.descriptor['dimension'],release_id=release.release_id,
-                source_snapshot_id=release.descriptor['source_snapshot_id'],webapp_snapshot_id=release.descriptor['webapp_snapshot_id'],
-                broker_url='http://openspg-server:8010',broker_token=settings.secrets.inspect_tokens[0])
-        except Exception:
-            application.state.serving_release=None;application.state.runtime_settings=None
+            return None,None
+        release=artifacts.load_release(release_root(selected['release_id']),selected['release_id'])
+        return release,RuntimeSettings(secrets=settings.secrets,production=True,
+            dimension=release.descriptor['dimension'],release_id=release.release_id,
+            source_snapshot_id=release.descriptor['source_snapshot_id'],webapp_snapshot_id=release.descriptor['webapp_snapshot_id'],
+            broker_url='http://openspg-server:8010',broker_token=settings.secrets.inspect_tokens[0])
 
     def worker_request(path,request,body=None,*,benchmark=False,stop=False):
         import json
         from urllib.request import Request as Outgoing,build_opener,ProxyHandler
+        from socket import timeout
         from urllib.error import HTTPError,URLError
         from kag.verify import _NoRedirect
         values=request.headers.getlist('x-openspg-session')
@@ -332,7 +341,8 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
             headers={'Authorization':'Bearer '+token[0],'Content-Type':'application/json',
                 'X-OpenSPG-Session':values[0] if len(values)==1 else ''})
         try:
-            with build_opener(ProxyHandler({}),_NoRedirect()).open(outgoing,timeout=120) as response:
+            timeout_seconds=120 if benchmark or path in ('/trial','/preview','/deactivate') else 12 if not path else 3
+            with build_opener(ProxyHandler({}),_NoRedirect()).open(outgoing,timeout=timeout_seconds) as response:
                 raw=response.read((2*1024*1024 if benchmark else 245760)+1)
             if len(raw)>(2*1024*1024 if benchmark else 245760):raise ApiFailure('RESULT_LIMIT_EXCEEDED')
             return artifacts._json(raw)
@@ -342,12 +352,17 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
                 code=failure.get('error',{}).get('code') or failure.get('detail')
                 if code=='LOCK':code='CONFIG_BUSY'
             except Exception:code=None
+            if not benchmark and path in ('','/activate','/preview','/deactivate'):
+                raise ApiFailure(code if code in contract._ERRORS else 'SERVING_INTERNAL_ERROR') from None
             if not benchmark and error.code>=500 and code not in ('NOT_READY','RESULT_LIMIT_EXCEEDED','SOURCE_VALIDATION_FAILED'):
                 raise ApiFailure('BACKEND_UNAVAILABLE') from None
             raise ApiFailure(code if code in ('CONFIG_BUSY','CONFIG_CONFLICT','SCOPE_DENIED','DELEGATION_DENIED','RELEASE_MISMATCH','NOT_READY',
                 'INVALID_REQUEST','REQUEST_TOO_LARGE','RESULT_LIMIT_EXCEEDED','SOURCE_VALIDATION_FAILED') else 'NOT_READY') from None
-        except URLError:
+        except (URLError,TimeoutError) as error:
             if benchmark:raise
+            if path in ('','/activate','/preview','/deactivate'):
+                raise ApiFailure('BUILDER_TIMEOUT' if isinstance(getattr(error,'reason',error),timeout)
+                                 else 'BUILDER_UNAVAILABLE') from None
             raise ApiFailure('BACKEND_UNAVAILABLE') from None
 
     def sample_guard(request, release, runtime_settings):
@@ -430,13 +445,9 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
     if not (settings.secrets.query_tokens or settings.secrets.inspect_tokens):
         return app
 
-    def reload_serving():
-        supervisor=app.state.runtime_supervisor
-        supervisor.load_llm_config(settings.secrets);restore_serving(app)
-        app.state.runtime_settings=supervisor.restore_llm_runtime(app.state.runtime_settings,
-            app.state.serving_release,app.state.provider_test_policy)
-        if getattr(supervisor,'_serving_uncertain',False):supervisor.closed=False
-        supervisor._serving_action=False;supervisor._serving_uncertain=False
+    def fail_serving(store,pending,code):
+        store._persist_llm(dict(store._llm_config,
+            serving_pending=dict(pending,embedding_test=None,code=code)))
 
     async def watch_serving():
         from .runtime import LLM_CONFIG_PATH
@@ -445,17 +456,72 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
         while True:
             try:
                 if not app.state.serving_pending and LLM_CONFIG_PATH.exists():
-                    saved=(await asyncio.to_thread(model_store))._llm_config
+                    store=await asyncio.to_thread(model_store)
                     if app.state.serving_pending:continue
                     status=Path(os.environ.get('KAG_BUILDER_STATE_DIR','/builder-state'))/'serving.json'
                     operation=artifacts._json(status.read_bytes()) if status.exists() else {}
                     preparing=operation.get('state')=='PREPARING'
-                    if saved!=supervisor._llm_config or not preparing and (getattr(supervisor,'_serving_uncertain',False) or supervisor._serving_action):
-                        reload_serving()
-                    if preparing:supervisor._serving_action=True
+                    saved=store._llm_config
+                    current=supervisor._llm_config
+                    if (saved or {}).get('revision',0)<(current or {}).get('revision',0):continue
+                    pending=(saved or {}).get('serving_pending')
+                    loading=bool(pending and pending['code'] is None)
+                    supervisor._serving_action=preparing or loading
+                    if loading:
+                        selected=pending['selected']
+                        supervisor._llm_config=saved
+                        if selected==app.state.interrupted_serving:
+                            fail_serving(store,pending,'SERVING_RUNTIME_INTERRUPTED')
+                            app.state.interrupted_serving=None
+                            supervisor._llm_config=store._llm_config
+                        else:
+                            updated=deepcopy(saved)
+                            updated.pop('serving_pending')
+                            updated['serving']=selected
+                            updated['tested']['embedding']=pending['embedding_test']
+                            for role in ('embedding','chat'):
+                                config=updated[role]
+                                test=updated['tested'][role]
+                                if role=='chat' and (not test or test['status']!='PASS'):
+                                    old=updated['active'][role]
+                                    test=(dict(old['test'],revision=updated['role_revisions'][role])
+                                          if old and old['config']==config and old['test'] else None)
+                                updated['active'][role]=dict(revision=updated['role_revisions'][role],
+                                    config=config,test=test) if config else None
+                                updated['blocked'][role]=None
+                            try:
+                                release=app.state.serving_release
+                                if release and release.release_id==selected['release_id']:
+                                    base=supervisor._llm_base_settings
+                                else:
+                                    print('KAG_SERVING state=LOADING project='+str(selected['project_id']),flush=True)
+                                    release,base=await asyncio.to_thread(load_serving,selected)
+                                store._llm_config=updated
+                                try:
+                                    runtime=store.restore_llm_runtime(base,release,app.state.provider_test_policy,selected=selected)
+                                finally:
+                                    store._llm_config=saved
+                                if runtime is None:raise ApiFailure('SERVING_RUNTIME_FAILED')
+                                # Commit only after loading, with no await between the disk and live selection.
+                                store._persist_llm(updated)
+                            except Exception as error:
+                                fail_serving(store,pending,'SERVING_RUNTIME_FAILED')
+                                print('KAG_SERVING code=SERVING_RUNTIME_FAILED error_type='+type(error).__name__,flush=True)
+                            else:
+                                app.state.serving_release,app.state.runtime_settings=release,runtime
+                                supervisor._llm_bound=store._llm_bound
+                                supervisor._llm_base_settings,supervisor._llm_runtime_error=base,store._llm_runtime_error
+                            supervisor._llm_config=store._llm_config
+                    elif saved!=current:
+                        if (saved or {}).get('serving') is None and (current or {}).get('serving') is not None:
+                            app.state.serving_release=app.state.runtime_settings=None
+                            supervisor._llm_bound={}
+                        supervisor._llm_config=saved
+                    supervisor._serving_action=preparing
             except asyncio.CancelledError:raise
             except Exception:
-                supervisor._serving_uncertain=True;supervisor.closed=True
+                # A status read cannot revoke the graph already admitted by the runtime.
+                pass
             await asyncio.sleep(1)
 
     def observe_serving():
@@ -468,16 +534,25 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
         if request.query_params:raise ApiFailure('INVALID_REQUEST')
         supervisor=app.state.runtime_supervisor
         value=await asyncio.to_thread(worker_request,'',request)
-        if not value['busy']:
-            if not app.state.serving_pending and (getattr(supervisor,'_serving_uncertain',False) or value['active']!=(supervisor._llm_config or {}).get('serving')):
-                reload_serving()
+        models=supervisor._llm_config or {}
+        current=models.get('serving')
+        pending=models.get('serving_pending')
+        operation=value.get('operation')
+        if operation and pending and (operation['project_id'],operation['run_id'])==(
+                pending['selected']['project_id'],pending['selected']['run_id']) and operation['state']!='PREPARING':
+            code=pending['code']
+            state='INTERRUPTED' if code=='SERVING_RUNTIME_INTERRUPTED' else 'FAILED' if code else 'PREPARING'
+            value['operation']=dict(operation,state=state,code='SERVING_RUNTIME_FAILED' if code else None,result=None)
+        elif operation and operation['state']=='COMPLETE' and (
+                operation['result']['active']!=current or models.get('revision',0)<=operation['result']['model_revision']):
+            value['operation']=dict(operation,state='PREPARING',result=None)
+        value['busy']=value['busy'] or bool(value['operation'] and value['operation']['state']=='PREPARING')
+        value['active']=current
         release=app.state.serving_release
         from kag.builder.serving import chat_blockers
         blockers=chat_blockers(release) if type(release) is artifacts.ServingRelease and release.release_kind=='PRODUCTION' else ['GRAPH_REQUIRED']
-        models=supervisor._llm_config or {}
-        if not models.get('active',{}).get('chat'):
-            tested=models.get('tested',{}).get('chat')
-            blockers.append('CHAT_MODEL_NOT_APPLIED' if models.get('chat') and tested and tested['status']=='PASS' else 'CHAT_MODEL_REQUIRED')
+        if current and app.state.runtime_settings is None:
+            blockers=['SERVING_RUNTIME_FAILED']
         return dict(value,runtime_ready=app.state.runtime_settings is not None,chat_blockers=blockers)
 
     @app.post('/v1/serving/{action}')
@@ -486,32 +561,22 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
         if action not in ('preview','activate','deactivate') or request.query_params:raise ApiFailure('INVALID_REQUEST')
         body=artifacts._json(await bounded_body(request,limit=32*1024*1024))
         supervisor=app.state.runtime_supervisor
-        if (action!='deactivate' and supervisor.busy) or supervisor._provider_test_task or supervisor._serving_action:raise ApiFailure('CONFIG_BUSY')
-        supervisor._serving_action=True
-        app.state.serving_pending=True
-        observe_serving()
-        async def operation():
-            accepted=False
-            try:
-                value=await asyncio.to_thread(worker_request,'/'+action,request,body)
-                if action=='activate' and value.get('contract_version')=='builder-serving-operation-v1':
-                    if value.get('state')!='PREPARING':raise ApiFailure('NOT_READY')
-                    accepted=True
-                    return JSONResponse(value,status_code=202)
-                return value
-            except ApiFailure:raise
-            except (Exception,asyncio.CancelledError):
-                supervisor._serving_uncertain=True;supervisor.closed=True
-                raise ApiFailure('BACKEND_UNAVAILABLE') from None
-            finally:
-                app.state.serving_pending=False
-                if not accepted and not getattr(supervisor,'_serving_uncertain',False):reload_serving()
-        try:return await operation() if action=='deactivate' else await supervisor.supervise(operation,time.monotonic()+180)
-        except Exception:
-            if not supervisor.busy:
-                app.state.serving_pending=False
-                if not getattr(supervisor,'_serving_uncertain',False):supervisor._serving_action=False
-            raise
+        if action=='preview':return await asyncio.to_thread(worker_request,'/preview',request,body)
+        if supervisor._provider_test_task:raise ApiFailure('SERVING_MODEL_TEST_BUSY')
+        pending=(supervisor._llm_config or {}).get('serving_pending')
+        if app.state.serving_pending or pending and pending['code'] is None:raise ApiFailure('CONFIG_BUSY')
+        supervisor._serving_action=app.state.serving_pending=True
+        accepted=False
+        try:
+            value=await asyncio.to_thread(worker_request,'/'+action,request,body)
+            if action=='activate':
+                if value.get('state')!='PREPARING':raise ApiFailure('SERVING_INTERNAL_ERROR')
+                accepted=True
+                return JSONResponse(value,status_code=202)
+            return value
+        finally:
+            app.state.serving_pending=False
+            if not accepted:supervisor._serving_action=False
 
     @app.post('/v1/serving/trial/{project_id}/{run_id}')
     async def trial_graph(project_id: int,run_id: str,request: Request):

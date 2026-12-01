@@ -165,6 +165,7 @@ function sourceGraphContext(parameters: URLSearchParams) {
 
 export function ContentManager({ kind }: { kind: ContentKind }) {
   const resource = kind === "units" ? "/admin/units" : "/admin/content"
+  const { notify } = useAdmin()
 
   const [parameters, setParameters] = useSearchParams()
 
@@ -192,8 +193,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       changedAt: string
 
       data: string
-    }[]>([]),
-    [message, setMessage] = useState("")
+    }[]>([])
 
   const [checked, setChecked] = useState<Set<string>>(() => new Set())
 
@@ -264,7 +264,6 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           data: {},
         })
 
-        setMessage("")
       }
 
       return
@@ -281,7 +280,6 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
       applySelection(target)
 
-      setMessage("")
     }
   }, [editId, data.value])
 
@@ -304,18 +302,53 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     ),
   ].sort((a, b) => a.localeCompare(b, "vi"))
 
-  const drafts = rows.filter((r) => !r.published)
+  const chosen = rows.filter((r) => checked.has(r.id))
 
-  const chosen = drafts.filter((r) => checked.has(r.id))
+  const chosenDrafts = chosen.filter((r) => !r.published)
 
-  const allChecked = drafts.length > 0 && chosen.length === drafts.length
+  const chosenPublished = chosen.filter((r) => r.published)
+
+  const allChecked = rows.length > 0 && chosen.length === rows.length
+
+  function runBatch(targetRows: ContentRecord[], publish: boolean) {
+    void task.run(async () => {
+      setBatchError("")
+
+      try {
+        await api(
+          `/admin/${kind}/publication-batch`,
+
+          send("POST", publicationBatchBody(targetRows, publish)),
+        )
+      } catch (error) {
+        const message = error instanceof Error
+          ? error.message
+          : publish
+            ? "Yêu cầu xuất bản thất bại."
+            : "Yêu cầu hủy xuất bản thất bại."
+        setBatchError(message)
+        notify(message, "error")
+
+        return
+      }
+
+      setChecked(new Set())
+
+      notify(
+        publish
+          ? `Đã xuất bản ${targetRows.length} bản ghi.`
+          : `Đã hủy xuất bản ${targetRows.length} bản ghi.`,
+      )
+
+      data.reload()
+    })
+  }
 
   function openEdit(row: ContentRecord) {
     task.clearError()
 
     applySelection(row)
 
-    setMessage("")
 
     updateUrl({ id: row.id })
   }
@@ -378,7 +411,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
     data.reload()
 
-    if (showMessage) setMessage("Đã lưu bản nháp.")
+    if (showMessage) notify("Đã lưu bản nháp.")
   }
 
   return (
@@ -397,11 +430,6 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
       )}
       <Notice {...data} retry={data.reload} />
       <Notice error={!selected ? task.error : undefined} />
-      {message && (
-        <p role="status" className="my-3 text-emerald-700">
-          {message}
-        </p>
-      )}
       <ContentStats
         total={data.value?.length}
         published={data.value?.filter((row) => row.published).length}
@@ -454,47 +482,30 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           <option value="draft">Bản nháp</option>
         </select>
       </div>
-      <SelectionBar selected={chosen.length} total={drafts.length}>
-        <Button
-          variant="primary"
-          disabled={
-            task.busy || data.loading || !chosen.length || chosen.length > 600
-          }
-          onClick={() =>
-            void task.run(async () => {
-              setMessage("")
-
-              setBatchError("")
-
-              try {
-                await api(
-                  `/admin/${kind}/publication-batch`,
-
-                  send("POST", publicationBatchBody(chosen)),
-                )
-              } catch (error) {
-                setBatchError(
-                  error instanceof Error
-                    ? error.message
-                    : "Yêu cầu xuất bản thất bại.",
-                )
-
-                return
-              }
-
-              setChecked(new Set())
-
-              setMessage(`Đã xuất bản ${chosen.length} bản ghi.`)
-
-              data.reload()
-            })
-          }
-        >
-          Duyệt và xuất bản các bản nháp đã chọn
-        </Button>
-        {chosen.length > 600 && (
+      <SelectionBar selected={chosen.length} total={rows.length} noun="bản ghi">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="primary"
+            disabled={
+              task.busy || data.loading || !chosenDrafts.length || chosenDrafts.length > 600
+            }
+            onClick={() => runBatch(chosenDrafts, true)}
+          >
+            Duyệt và xuất bản ({chosenDrafts.length})
+          </Button>
+          <Button
+            variant="outline"
+            disabled={
+              task.busy || data.loading || !chosenPublished.length || chosenPublished.length > 600
+            }
+            onClick={() => runBatch(chosenPublished, false)}
+          >
+            Hủy xuất bản ({chosenPublished.length})
+          </Button>
+        </div>
+        {(chosenDrafts.length > 600 || chosenPublished.length > 600) && (
           <p className="w-full text-xs text-muted">
-            Mỗi lần xuất bản tối đa 600 bản ghi.
+            Mỗi lần thao tác tối đa 600 bản ghi.
           </p>
         )}
       </SelectionBar>
@@ -517,14 +528,14 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               <Th className="w-12">
                 <input
                   type="checkbox"
-                  aria-label="Chọn tất cả bản nháp đang lọc"
+                  aria-label="Chọn tất cả bản ghi đang lọc"
                   checked={allChecked}
                   className="h-4 w-4 accent-accent-strong"
                   ref={(input) => { if (input) input.indeterminate = chosen.length > 0 && !allChecked }}
-                  disabled={task.busy || data.loading || !drafts.length}
+                  disabled={task.busy || data.loading || !rows.length}
                   onChange={(e) =>
                     setChecked(
-                      new Set(e.target.checked ? drafts.map((r) => r.id) : []),
+                      new Set(e.target.checked ? rows.map((r) => r.id) : []),
                     )
                   }
                 />
@@ -539,27 +550,25 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-line/60 last:border-0 hover:bg-hover">
                 <Td>
-                  {!r.published && (
-                    <input
-                      type="checkbox"
-                      aria-label={`Chọn bản nháp ${r.data.code || r.externalId}`}
-                      checked={checked.has(r.id)}
-                      className="h-4 w-4 accent-accent-strong"
-                      disabled={task.busy || data.loading}
-                      onChange={(e) => {
-                        const isChecked = e.target.checked
+                  <input
+                    type="checkbox"
+                    aria-label={`Chọn bản ghi ${r.data.code || r.externalId}`}
+                    checked={checked.has(r.id)}
+                    className="h-4 w-4 accent-accent-strong"
+                    disabled={task.busy || data.loading}
+                    onChange={(e) => {
+                      const isChecked = e.target.checked
 
-                        setChecked((prev) => {
-                          const next = new Set(prev)
+                      setChecked((prev) => {
+                        const next = new Set(prev)
 
-                          if (isChecked) next.add(r.id)
-                          else next.delete(r.id)
+                        if (isChecked) next.add(r.id)
+                        else next.delete(r.id)
 
-                          return next
-                        })
-                      }}
-                    />
-                  )}
+                        return next
+                      })
+                    }}
+                  />
                 </Td>
               <Td>{r.externalId}</Td>
               <Td>
@@ -611,11 +620,14 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
               {selected.id && (
                 <Button
                   variant={selected.published ? "danger" : "primary"}
-                  disabled={task.busy}
+                  disabled={
+                    task.busy ||
+                    (kind === "documents" &&
+                      !selected.published &&
+                      !selected.data.fileKey)
+                  }
                   onClick={() =>
                     task.run(async () => {
-                      setMessage("")
-
                       await save(false)
 
                       const current = await api<ContentRecord[]>(
@@ -638,7 +650,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
                       data.reload()
 
-                      setMessage(
+                      notify(
                         selected.published
                           ? "Đã ngừng xuất bản."
                           : "Đã xuất bản.",
@@ -653,11 +665,6 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           }
         >
           <Notice error={task.error} />
-          {message && (
-            <p role="status" className="mb-4 text-sm text-emerald-700">
-              {message}
-            </p>
-          )}
           {kind === "signs" && selected.id && (
             <section className="rounded-xl border border-line bg-surface p-4">
               <h3 className="text-sm font-semibold text-navy">
@@ -715,7 +722,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 
                   data.reload()
 
-                  setMessage("Đã tạo bản nháp.")
+                  notify("Đã tạo bản nháp.")
                 }
               })
             }}
@@ -857,8 +864,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                         {String(form.so_hieu || "Chưa nhập số hiệu")}
                       </p>
                       <p className="text-xs text-muted">
-                        Có thể đính kèm PDF có số hiệu tương ứng để đối chiếu.
-                        Tệp PDF không bắt buộc khi xuất bản.
+                        Đính kèm PDF có số hiệu tương ứng trước khi xuất bản.
                       </p>
                       {!!selected.data.fileKey && (
                         <p className="break-words text-xs text-muted">
@@ -874,16 +880,17 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                   <FilePicker
                     title={
                       kind === "documents"
-                        ? "Tải tài liệu nguồn (không bắt buộc)"
+                        ? "Tải PDF nguồn (bắt buộc)"
                         : "Tải ảnh biển báo"
                     }
                     hint={
                       kind === "documents"
-                        ? "PDF · Tối đa 20 MB"
+                        ? "PDF · Tối đa 50 MB"
                         : "PNG hoặc JPEG · Tối đa 5 MB"
                     }
                     accept={kind === "documents" ? ".pdf" : ".png,.jpg,.jpeg"}
                     disabled={task.busy}
+                    required={kind === "documents" && !selected.data.fileKey}
                     onChange={(e) => {
                       const file = e.target.files?.[0]
 
@@ -907,6 +914,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
                         applySelection(updated)
 
                         data.reload()
+                        notify(kind === "documents" ? "Đã tải PDF nguồn." : "Đã tải ảnh biển báo.")
                       })
                     }}
                   />
@@ -1002,6 +1010,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
 }
 
 export function Relations({ documents }: { documents: ContentRecord[] }) {
+  const { notify } = useAdmin()
   const data = useData<{
       id: string
 
@@ -1161,6 +1170,7 @@ export function Relations({ documents }: { documents: ContentRecord[] }) {
               setRelationVersion(0)
 
               setEditing(false)
+              notify("Đã lưu quan hệ văn bản.")
             })
           }}
         >
@@ -1223,69 +1233,145 @@ export function Relations({ documents }: { documents: ContentRecord[] }) {
   )
 }
 
+type ImportPreviewRow = {
+  row: number
+  valid: boolean
+  existing?: boolean
+  data?: Record<string, unknown>
+  message?: string
+}
+
 export function ImportPanel({
   kind,
-
   onImported,
-
   onClose,
 }: {
   kind: ImportKind
-
   onImported?: () => void
-
   onClose?: () => void
 }) {
   const [parameters] = useSearchParams()
-
-  const graphContext = sourceGraphContext(parameters)
-
   const { notify } = useAdmin()
-
+  const graphContext = sourceGraphContext(parameters)
   const sets = useData<QuestionSet[]>("/admin/questions/sets")
-
   const [questionSetId, setQuestionSetId] = useState("")
-
   const selectedSet =
     questionSetId || (sets.value?.length === 1 ? sets.value[0].set_id : "")
 
-  const [rows, setRows] = useState<unknown[]>([]),
-    [preview, setPreview] = useState<{
-      row: number
+  const [rows, setRows] = useState<unknown[]>([])
+  const [preview, setPreview] = useState<ImportPreviewRow[]>([])
+  const [dataSelected, setDataSelected] = useState(false)
+  const [zipFiles, setZipFiles] = useState<File[]>([])
+  const [update, setUpdate] = useState(false)
+  const [dataMessage, setDataMessage] = useState("")
+  const [zipMessage, setZipMessage] = useState("")
+  const [dataInputVersion, setDataInputVersion] = useState(0)
+  const [zipInputVersion, setZipInputVersion] = useState(0)
+  const dataTask = useTask()
+  const zipTask = useTask()
+  const busy = dataTask.busy || zipTask.busy
 
-      valid: boolean
+  const hasImages = kind === "questions" || kind === "signs"
+  const needsSet = kind === "questions" && !selectedSet
+  const invalidZip = zipFiles.find((file) => file.size > 100 * 1024 * 1024)
+  const validRows = preview.filter((row) => row.valid).length
+  const dataReady = rows.length > 0 && preview.length === rows.length && validRows === rows.length
+  const inputDisabled = busy || needsSet
+  const panelClass = "flex min-w-0 flex-col gap-3 rounded-xl border border-line bg-white p-4 sm:p-5"
+  const actionClass = "mt-auto flex flex-wrap items-center justify-end gap-3 border-t border-line pt-3"
 
-      existing?: boolean
+  function importBody(input: unknown[], target: string, updateExisting: boolean) {
+    return send("POST", {
+      rows: input,
+      updateExisting,
+      ...(kind === "questions" ? { questionSetId: target } : {}),
+    })
+  }
 
-      data?: Record<string, unknown>
-
-      message?: string
-    }[]>([]),
-    [update, setUpdate] = useState(false),
-    [message, setMessage] = useState(""),
-    [dataInputVersion, setDataInputVersion] = useState(0),
-    [zipInputVersion, setZipInputVersion] = useState(0)
-
-  const task = useTask()
-
-  useEffect(() => {
-    setRows([])
-
+  async function previewRows(input: unknown[], target: string, updateExisting: boolean) {
     setPreview([])
+    setPreview(await api<ImportPreviewRow[]>(
+      `/admin/imports/${kind}/preview`,
+      importBody(input, target, updateExisting),
+    ))
+  }
 
-    setMessage("")
+  function clearDataFile() {
+    setRows([])
+    setPreview([])
+    setDataSelected(false)
+    setDataInputVersion((version) => version + 1)
+  }
 
-    setUpdate(false)
+  async function selectDataFile(file: File) {
+    setRows([])
+    setPreview([])
+    setDataSelected(true)
+    setDataMessage("")
+    if (file.size > 10 * 1024 * 1024) throw new Error("Tệp dữ liệu tối đa 10 MB.")
 
-    setQuestionSetId("")
-  }, [kind])
+    let input: unknown
+    const filename = file.name.toLowerCase()
+    if (filename.endsWith(".json")) input = JSON.parse(await file.text())
+    else if (filename.endsWith(".xlsx")) {
+      const { readSheet } = await import("read-excel-file/browser")
+      input = tableObjects(await readSheet(file))
+    } else input = tableObjects(parseCsv(await file.text()))
+
+    if (!Array.isArray(input)) throw new Error("Cần danh sách dữ liệu.")
+    const normalized = input.map((row) => normalizeImport(kind, row))
+    setRows(normalized)
+    await previewRows(normalized, selectedSet, update)
+  }
+
+  async function submitData() {
+    setDataMessage("")
+    const result = await api<{ inserted: number; updated: number; skipped: number }>(
+      `/admin/imports/${kind}/confirm`,
+      importBody(rows, selectedSet, update),
+    )
+    clearDataFile()
+    const message = `Thêm ${result.inserted}, cập nhật ${result.updated}, bỏ qua ${result.skipped} bản ghi.`
+    setDataMessage(message)
+    notify(message)
+    onImported?.()
+  }
+
+  async function submitZips() {
+    setZipMessage("")
+    const messages: string[] = []
+    let processedZips = 0
+    try {
+      const zipUrl = kind === "questions"
+        ? `/admin/questions/images-zip?questionSetId=${encodeURIComponent(selectedSet)}`
+        : `/admin/${kind}/images-zip`
+      for (const file of zipFiles) {
+        const body = new FormData()
+        body.append("file", file)
+        try {
+          const result = await api<{ matched: string[]; unmatched: string[]; kept: string[] }>(
+            zipUrl, { method: "POST", body },
+          )
+          messages.push(
+            `${file.name}: ghép ${result.matched.length} ảnh, giữ nguyên ${result.kept.length} ảnh đã có. Chưa khớp: ${result.unmatched.join(", ") || "không có"}.`,
+          )
+        } catch (error) {
+          throw new Error(`${file.name}: ${(error as Error).message}`)
+        }
+        processedZips += 1
+        setZipFiles(zipFiles.slice(processedZips))
+        setZipMessage(messages.join("\n"))
+      }
+      notify(`Đã xử lý ${processedZips} tệp ZIP. Xem kết quả ghép ảnh trong khung.`)
+    } finally {
+      if (processedZips) setZipInputVersion((version) => version + 1)
+      if (messages.length) onImported?.()
+    }
+  }
 
   function downloadSample() {
     saveBlob(
-      new Blob(["\uFEFF" + csvSamples[kind]], {
-        type: "text/csv;charset=utf-8",
-      }),
-
+      new Blob(["\uFEFF" + csvSamples[kind]], { type: "text/csv;charset=utf-8" }),
       `${kind}-template.csv`,
     )
   }
@@ -1299,7 +1385,7 @@ export function ImportPanel({
             Tải CSV mẫu
           </Button>
           {onClose && (
-            <Button size="sm" variant="ghost" onClick={onClose}>
+            <Button size="sm" variant="ghost" disabled={busy} onClick={onClose}>
               Đóng
             </Button>
           )}
@@ -1310,377 +1396,221 @@ export function ImportPanel({
       <div className="px-5 pb-5">
         {graphContext && (
           <p className="mb-3 text-sm">
-            <Link
-              className="underline"
-              to={`/admin/chatbot?step=3&${graphContext}`}
-            >
+            <Link className="underline" to={`/admin/chatbot?step=3&${graphContext}`}>
               Quay lại đồ thị và kiểm tra lại nguồn
             </Link>
             . Nhập vẫn là bản nháp; kiểm duyệt và xuất bản trước khi quay lại.
           </p>
         )}
         <p className="mb-4 text-xs text-muted">
-          Dữ liệu được kiểm tra trên máy chủ và lưu thành bản nháp; chỉ xuất bản
-          sau khi duyệt.
+          {hasImages
+            ? "Với bản ghi mới, nhập bản nháp trước, sau đó ghép ảnh theo mã."
+            : "Dữ liệu được kiểm tra trên máy chủ và lưu thành bản nháp."}
         </p>
-        {kind === "questions" && <Notice {...sets} retry={sets.reload} />}
-        <Notice error={task.error} />
-        {message && (
-          <p
-            role="status"
-            className="my-3 text-sm text-emerald-700 whitespace-pre-line"
-          >
-            {message}
-          </p>
+        {kind === "questions" && (
+          <>
+            <Notice {...sets} retry={sets.reload} />
+            <div className="mb-4 max-w-lg space-y-2">
+              <label className="block text-xs font-medium text-text-secondary">
+                Bộ câu hỏi nhận dữ liệu và ảnh
+                <select
+                  className={`${inputCls} mt-1.5 bg-bg text-sm`}
+                  disabled={busy}
+                  value={selectedSet}
+                  onChange={(event) => {
+                    const nextSet = event.target.value
+                    setQuestionSetId(nextSet)
+                    setPreview([])
+                    setDataMessage("")
+                    setZipMessage("")
+                    dataTask.clearError()
+                    zipTask.clearError()
+                    if (rows.length && nextSet) {
+                      void dataTask.run(() => previewRows(rows, nextSet, update))
+                    }
+                  }}
+                >
+                  <option value="">Chọn bộ câu hỏi đã tạo</option>
+                  {sets.value?.map((set) => (
+                    <option key={set.set_id} value={set.set_id}>
+                      {set.release_code} / {set.set_name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <p className="text-xs text-muted">
+                Chưa có bộ?{" "}
+                <Link
+                  className="font-medium text-accent-strong underline underline-offset-2"
+                  to="/admin/questions?tab=sets"
+                >
+                  Tạo bộ câu hỏi
+                </Link>
+              </p>
+            </div>
+          </>
         )}
-        <div
-          className={`grid items-start gap-4 ${
-            kind === "questions" || kind === "signs" ? "lg:grid-cols-2" : ""
-          }`}
-        >
-          <section className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5">
-            <header className="mb-4 flex items-center gap-3 border-b border-line pb-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-selected text-xs font-semibold text-accent-strong">
-                01
-              </span>
-              <div>
-                <h3 className="text-sm font-semibold text-navy">
-                  Nhập tệp dữ liệu
-                </h3>
-                <p className="mt-0.5 text-xs text-muted">
-                  CSV, Excel (.xlsx) hoặc JSON
-                </p>
-              </div>
-            </header>
-            {kind === "questions" && (
-              <div className="mb-4 space-y-2">
-                <label className="block text-xs font-medium text-text-secondary">
-                  Bộ câu hỏi nhận dữ liệu
-                  <select
-                    aria-label="Bộ câu hỏi nhận dữ liệu"
-                    className={`${inputCls} mt-1.5 bg-bg text-sm`}
-                    value={selectedSet}
-                    onChange={(e) => {
-                      const nextSet = e.target.value
-
-                      setQuestionSetId(nextSet)
-
-                      if (rows.length && nextSet) {
-                        void task.run(async () => {
-                          setPreview(
-                            await api(
-                              "/admin/imports/questions/preview",
-
-                              send("POST", {
-                                rows,
-
-                                updateExisting: update,
-
-                                questionSetId: nextSet,
-                              }),
-                            ),
-                          )
-                        })
-                      }
-                    }}
-                  >
-                    <option value="">Chọn bộ câu hỏi đã tạo</option>
-                    {sets.value?.map((s) => (
-                      <option key={s.set_id} value={s.set_id}>
-                        {s.release_code} / {s.set_name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <p className="text-xs text-muted">
-                  Chưa có bộ?{" "}
-                  <Link
-                    className="font-medium text-accent-strong underline underline-offset-2"
-                    to="/admin/questions?tab=sets"
-                  >
-                    Tạo bộ câu hỏi
-                  </Link>
-                </p>
-              </div>
-            )}
+        <div className={`grid gap-4 ${hasImages ? "lg:grid-cols-2" : ""}`}>
+          <section className={panelClass}>
+            <h3 className="border-b border-line pb-3 text-sm font-semibold text-navy">
+              Nhập tệp dữ liệu
+            </h3>
             <FilePicker
-              key={`${kind}-${dataInputVersion}`}
+              key={dataInputVersion}
               title="Chọn tệp dữ liệu"
               hint="CSV, Excel (.xlsx) hoặc JSON · Tối đa 10 MB"
               accept=".csv,.xlsx,.json"
-              disabled={task.busy}
-              onChange={(e) => {
-                const file = e.target.files?.[0]
-
-                if (!file) return
-
-                setRows([])
-
-                setPreview([])
-
-                task.run(async () => {
-                  if (kind === "questions" && !selectedSet)
-                    throw new Error(
-                      "Chọn bộ câu hỏi trước khi tải tệp câu hỏi.",
-                    )
-
-                  if (file.size > 10 * 1024 * 1024)
-                    throw new Error("Tệp dữ liệu tối đa 10 MB.")
-
-                  let input: unknown
-
-                  if (file.name.endsWith(".json"))
-                    input = JSON.parse(await file.text())
-                  else if (file.name.endsWith(".xlsx")) {
-                    const { readSheet } = await import(
-                      "read-excel-file/browser"
-                    )
-
-                    input = tableObjects(await readSheet(file))
-                  } else input = tableObjects(parseCsv(await file.text()))
-
-                  if (!Array.isArray(input))
-                    throw new Error("Cần danh sách dữ liệu.")
-
-                  input = input.map((row) => normalizeImport(kind, row))
-
-                  setRows(input as unknown[])
-
-                  setPreview(
-                    await api(
-                      `/admin/imports/${kind}/preview`,
-
-                      send("POST", {
-                        rows: input,
-
-                        updateExisting: update,
-
-                        ...(kind === "questions"
-                          ? { questionSetId: selectedSet }
-                          : {}),
-                      }),
-                    ),
-                  )
-
-                  setMessage("Đã kiểm tra tệp.")
-                })
+              disabled={inputDisabled}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                if (file) void dataTask.run(() => selectDataFile(file))
               }}
             />
-            <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
+            <label className="flex cursor-pointer items-center gap-2 text-xs text-text-secondary">
               <input
                 type="checkbox"
-                className="mt-0.5 accent-accent-strong"
+                className="accent-accent-strong"
                 checked={update}
-                disabled={task.busy}
-                onChange={(e) => {
-                  const nextUpdate = e.target.checked
-
+                disabled={inputDisabled}
+                onChange={(event) => {
+                  const nextUpdate = event.target.checked
                   setUpdate(nextUpdate)
-
-                  if (rows.length) {
-                    task.run(async () => {
-                      setPreview(
-                        await api(
-                          `/admin/imports/${kind}/preview`,
-
-                          send("POST", {
-                            rows,
-
-                            updateExisting: nextUpdate,
-
-                            ...(kind === "questions"
-                              ? { questionSetId: selectedSet }
-                              : {}),
-                          }),
-                        ),
-                      )
-                    })
-                  }
+                  if (rows.length) void dataTask.run(() => previewRows(rows, selectedSet, nextUpdate))
                 }}
               />
-              <span>Cập nhật bản ghi trùng mã (chuyển về bản nháp)</span>
+              Cập nhật bản ghi trùng mã (chuyển về bản nháp)
             </label>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+            <Notice error={dataTask.error} />
+            {dataSelected && preview.length > 0 && (
               <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-                <span>
-                  <strong className="text-emerald-700">
-                    {preview.filter((r) => r.valid).length}
-                  </strong>{" "}
-                  hợp lệ
-                </span>
-                <span>
-                  <strong
-                    className={
-                      preview.some((r) => !r.valid)
-                        ? "text-red-700"
-                        : "text-muted"
-                    }
-                  >
-                    {preview.filter((r) => !r.valid).length}
-                  </strong>{" "}
-                  lỗi
-                </span>
-                <span>
-                  <strong className="text-navy">
-                    {preview.filter((r) => r.existing).length}
-                  </strong>{" "}
-                  đã có
-                </span>
+                <span><strong className="text-emerald-700">{validRows}</strong> hợp lệ</span>
+                <span><strong>{preview.length - validRows}</strong> lỗi</span>
+                <span><strong>{preview.filter((row) => row.existing).length}</strong> đã có</span>
               </p>
+            )}
+            {dataMessage && <p role="status" className="text-sm text-emerald-700">{dataMessage}</p>}
+            <div className={actionClass}>
+              {dataSelected && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mr-auto"
+                  disabled={busy}
+                  onClick={() => {
+                    clearDataFile()
+                    dataTask.clearError()
+                  }}
+                >
+                  Bỏ tệp dữ liệu
+                </Button>
+              )}
               <Button
                 variant="dark"
                 size="sm"
-                disabled={
-                  task.busy ||
-                  !rows.length ||
-                  preview.some((r) => !r.valid) ||
-                  (kind === "questions" && !selectedSet)
-                }
-                onClick={() =>
-                  task.run(async () => {
-                    const result = await api<{
-                      inserted: number
-
-                      updated: number
-
-                      skipped: number
-                    }>(
-                      `/admin/imports/${kind}/confirm`,
-
-                      send("POST", {
-                        rows,
-
-                        updateExisting: update,
-
-                        ...(kind === "questions"
-                          ? { questionSetId: selectedSet }
-                          : {}),
-                      }),
-                    )
-
-                    setRows([])
-
-                    setPreview([])
-
-                    setDataInputVersion((version) => version + 1)
-
-                    setMessage(
-                      `Đã thêm ${result.inserted}, cập nhật ${result.updated}, bỏ qua ${result.skipped} bản ghi.`,
-                    )
-
-                    notify("Đã nhập bản nháp; chưa xuất bản")
-
-                    onImported?.()
-                  })
-                }
+                disabled={inputDisabled || !dataReady}
+                onClick={() => void dataTask.run(submitData)}
               >
-                Nhập bản nháp
+                {dataTask.busy ? "Đang xử lý…" : "Nhập bản nháp"}
               </Button>
             </div>
           </section>
-          {(kind === "questions" || kind === "signs") && (
-            <section className="min-w-0 rounded-xl border border-line bg-white p-4 sm:p-5">
-              <header className="mb-4 flex items-center gap-3 border-b border-line pb-3">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-selected text-xs font-semibold text-accent-strong">
-                  02
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-navy">
-                    Ghép ảnh qua ZIP
-                  </h3>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Chọn tệp để tải lên và ghép ảnh
-                  </p>
-                </div>
-              </header>
-              <p className="mb-4 text-xs leading-5 text-muted">
-                Tên ảnh theo mã:{" "}
-                {kind === "questions" ? "Q301.png" : "DP.127.png"}. ZIP tối đa
-                20 MB; ảnh PNG/JPEG tối đa 5 MB mỗi tệp.
-              </p>
+          {hasImages && (
+            <section className={panelClass}>
+              <h3 className="border-b border-line pb-3 text-sm font-semibold text-navy">
+                Ghép ảnh qua ZIP
+              </h3>
               <FilePicker
-                key={`${kind}-${zipInputVersion}`}
+                key={zipInputVersion}
                 title="Chọn ZIP ảnh"
-                hint="ZIP · Tối đa 20 MB mỗi tệp"
+                hint="ZIP · Tối đa 100 MB mỗi tệp"
                 accept=".zip"
                 multiple
-                disabled={task.busy}
-                onChange={(e) => {
-                  const files = Array.from(e.target.files || [])
-
-                  if (!files.length) return
-
-                  task.run(async () => {
-                    if (kind === "questions" && !selectedSet)
-                      throw new Error(
-                        "Chọn bộ câu hỏi trước khi ghép ảnh câu hỏi.",
-                      )
-
-                    const messages = []
-
-                    const zipUrl =
-                      kind === "questions"
-                        ? `/admin/questions/images-zip?questionSetId=${encodeURIComponent(selectedSet)}`
-                        : `/admin/${kind}/images-zip`
-
-                    for (const file of files) {
-                      const body = new FormData()
-
-                      body.append("file", file)
-
-                      const result = await api<{
-                        matched: string[]
-
-                        unmatched: string[]
-                      }>(zipUrl, { method: "POST", body })
-
-                      messages.push(
-                        `${file.name}: ghép ${result.matched.length} ảnh; chưa khớp ${result.unmatched.join(", ") || "không có"}`,
-                      )
-                    }
-
-                    setZipInputVersion((version) => version + 1)
-
-                    setMessage(messages.join("\n"))
-
-                    onImported?.()
-                  })
+                disabled={inputDisabled}
+                selectionText={zipFiles.length > 1
+                  ? `${zipFiles.length} tệp ZIP đã chọn`
+                  : zipFiles[0]?.name ?? ""}
+                onChange={(event) => {
+                  const files = Array.from(event.target.files ?? [])
+                  if (files.length) {
+                    setZipFiles(files)
+                    setZipMessage("")
+                    zipTask.clearError()
+                  }
                 }}
               />
+              <p className="text-xs leading-5 text-muted">
+                Đặt tên theo mã, ví dụ {kind === "questions" ? "Q301.png" : "DP.127.png"}.
+                Ảnh PNG/JPEG tối đa 5 MB mỗi tệp. Ảnh đã có được giữ nguyên.
+              </p>
+              <Notice error={zipTask.error || (invalidZip && `${invalidZip.name}: ZIP tối đa 100 MB.`)} />
+              {zipMessage && (
+                <p role="status" className="whitespace-pre-line break-words text-sm text-emerald-700">
+                  {zipMessage}
+                </p>
+              )}
+              <div className={actionClass}>
+                {zipFiles.length > 0 && (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="mr-auto"
+                    disabled={busy}
+                    onClick={() => {
+                      setZipFiles([])
+                      setZipInputVersion((version) => version + 1)
+                      zipTask.clearError()
+                    }}
+                  >
+                    Bỏ tệp ZIP
+                  </Button>
+                )}
+                <Button
+                  variant="dark"
+                  size="sm"
+                  disabled={inputDisabled || !zipFiles.length || !!invalidZip}
+                  onClick={() => void zipTask.run(submitZips)}
+                >
+                  {zipTask.busy ? "Đang xử lý…" : "Ghép ảnh"}
+                </Button>
+              </div>
             </section>
           )}
         </div>
         {preview.length > 0 && (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Dòng</Th>
-                <Th>Mã</Th>
-                <Th>Nội dung</Th>
-                <Th>Kiểm tra</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {preview.map((r) => (
-                <tr key={r.row}>
-                  <Td>{r.row}</Td>
-                  <Td>{String(r.data?.externalId || "")}</Td>
-                  <Td>
-                    {String(
-                      r.data?.text || r.data?.name || r.data?.title || "",
-                    )}
-                  </Td>
-                  <Td>
-                    {r.valid
-                      ? r.existing
-                        ? "Đã tồn tại"
-                        : "Hợp lệ"
-                      : r.message}
-                  </Td>
+          <div className="mt-4">
+            <Table>
+              <thead>
+                <tr>
+                  <Th className="w-16">Dòng</Th>
+                  <Th className="min-w-44">Mã</Th>
+                  <Th>Nội dung</Th>
+                  <Th className="w-28 whitespace-nowrap">Kiểm tra</Th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
+              </thead>
+              <tbody>
+                {preview.map((r) => (
+                  <tr key={r.row} className="border-b border-line/60 last:border-0">
+                    <Td className="text-muted font-mono text-xs">{r.row}</Td>
+                    <Td className="font-mono text-xs break-all">
+                      {String(r.data?.externalId || "")}
+                    </Td>
+                    <Td className="min-w-56">
+                      {String(
+                        r.data?.text || r.data?.name || r.data?.title || "",
+                      )}
+                    </Td>
+                    <Td className="whitespace-nowrap">
+                      {r.valid
+                        ? r.existing
+                          ? "Đã tồn tại"
+                          : "Hợp lệ"
+                        : r.message}
+                    </Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
         )}
       </div>
     </Card>

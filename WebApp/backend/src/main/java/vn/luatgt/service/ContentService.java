@@ -145,6 +145,7 @@ public class ContentService {
             sourceText(n,"so_hieu",200,publish); text(n,"source",2000,publish);
             date(n,"ngay_hieu_luc",publish); date(n,"ngay_het_hieu_luc",false);
             if(publish && !n.path("reviewed").asBoolean(false)) throw ApiErrors.bad("Cần xác nhận đã đối chiếu nội dung văn bản với nguồn trước khi xuất bản.");
+            if(publish && n.path("fileKey").asText("").isBlank()) throw ApiErrors.bad("Cần đính kèm PDF nguồn trước khi xuất bản văn bản.");
         }
         if(n.hasNonNull("ngay_hieu_luc")&&n.hasNonNull("ngay_het_hieu_luc") && LocalDate.parse(n.path("ngay_het_hieu_luc").asText()).isBefore(LocalDate.parse(n.path("ngay_hieu_luc").asText()))) throw ApiErrors.bad("Ngày hết hiệu lực trước ngày hiệu lực");
         return n;

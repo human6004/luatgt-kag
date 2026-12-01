@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, send } from "../../api";
+import { useAdmin } from "../../admin/store";
 import {
   Button,
   Card,
@@ -62,7 +63,7 @@ function ChapterList({ set }: { set: QuestionSet }) {
   const [form, setForm] = useState<{ id?: string; chapter: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState<Chapter[] | null>(null);
   const [confirmed, setConfirmed] = useState(false);
-  const [message, setMessage] = useState("");
+  const { notify } = useAdmin();
   const [query, setQuery] = useState("");
   const shown = (chapters.value || []).filter((chapter) =>
     `${chapter.chapter} ${chapter.topic_name}`.toLowerCase().includes(query.toLowerCase()),
@@ -100,7 +101,6 @@ function ChapterList({ set }: { set: QuestionSet }) {
             let chapter = 1;
             while (used.has(chapter)) chapter++;
             task.clearError();
-            setMessage("");
             setForm({ chapter: String(chapter), name: "" });
           }}
         >
@@ -108,11 +108,6 @@ function ChapterList({ set }: { set: QuestionSet }) {
         </Button>
       </div>
       <Notice {...chapters} retry={chapters.reload} />
-      {message && (
-        <p role="status" className="text-sm text-green-700">
-          {message}
-        </p>
-      )}
       {chapters.value && (
         <>
           <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -197,7 +192,6 @@ function ChapterList({ set }: { set: QuestionSet }) {
                             disabled={task.busy}
                             onClick={() => {
                               task.clearError();
-                              setMessage("");
                               setForm({
                                 id: c.topic_id,
                                 chapter: String(c.chapter),
@@ -217,7 +211,6 @@ function ChapterList({ set }: { set: QuestionSet }) {
                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-red-700 hover:bg-red-50 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-accent-strong"
                             onClick={() => {
                               task.clearError();
-                              setMessage("");
                               setConfirmed(false);
                               setDeleting([c]);
                             }}
@@ -278,7 +271,7 @@ function ChapterList({ set }: { set: QuestionSet }) {
                     name: form.name.trim(),
                   }),
                 );
-                setMessage(form.id ? "Đã cập nhật tên chương." : "Đã thêm chương.");
+                notify(form.id ? "Đã cập nhật tên chương." : "Đã thêm chương.");
                 setForm(null);
                 chapters.reload();
               });
@@ -333,7 +326,7 @@ function ChapterList({ set }: { set: QuestionSet }) {
                 void task.run(async () => {
                   if (!deleting) return;
                   await api(path + "/deletion-batch", send("DELETE", { ids: deleting.map((chapter) => chapter.topic_id) }));
-                  setMessage(`Đã xóa ${deleting.length} chương.`);
+                  notify(`Đã xóa ${deleting.length} chương.`);
                   setChecked(new Set());
                   setDeleting(null);
                   chapters.reload();

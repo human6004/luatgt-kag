@@ -30,8 +30,8 @@ public class ObjectStorage {
     }
     public byte[] get(String key) {
         try(var stream=client.getObject(GetObjectArgs.builder().bucket(bucket).object(key).build())) {
-            byte[] bytes=stream.readNBytes(20*1024*1024+1);
-            if(bytes.length>20*1024*1024) throw new IOException("Oversized object");
+            byte[] bytes=stream.readNBytes(50*1024*1024+1);
+            if(bytes.length>50*1024*1024) throw new IOException("Oversized object");
             return bytes;
         } catch(Exception e) { throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Không thể tải tệp nguồn"); }
     }

@@ -24,7 +24,7 @@ public class LearningCatalogRepository {
             String key=meta.getColumnLabel(i).toLowerCase(Locale.ROOT); Object value=rs.getObject(i);
             if(value instanceof byte[] bytes) n.put(key,uuid(bytes).toString());
             else if(value instanceof Timestamp time) n.put(key,time.toInstant().toString());
-            // MySQL DATETIME values in this catalog are stored in UTC.
+            // MySQL DATETIME has no offset. The JDBC session stores exam times in UTC.
             else if(value instanceof LocalDateTime time) n.put(key,time.toInstant(ZoneOffset.UTC).toString());
             else if(value instanceof Boolean b) n.put(key,b);
             else if(value instanceof Number number) n.set(key,json.valueToTree(number));
@@ -241,7 +241,13 @@ public class LearningCatalogRepository {
         if(db.update("UPDATE attempt_answer SET option_id=? WHERE attempt_question_id=?",option,attemptQuestion)==0) db.update("INSERT INTO attempt_answer VALUES (?,?,?)",attemptQuestion,option,revision);
     }
     public void finish(UUID attempt,int score,boolean critical,boolean passed) { db.update("UPDATE exam_attempt SET submitted_at=?,score=?,critical_failed=?,passed=? WHERE attempt_id=? AND submitted_at IS NULL",Timestamp.from(Instant.now()),score,critical,passed,binary(attempt)); }
-    public List<ObjectNode> history(UUID owner) {return query("SELECT a.attempt_id AS id,a.started_at,a.submitted_at,a.score,a.passed,a.critical_failed,r.total_questions,l.class_code FROM exam_attempt a JOIN exam_rule r ON r.rule_id=a.rule_id JOIN license_class l ON l.class_id=r.class_id WHERE a.user_id=? ORDER BY a.started_at DESC LIMIT 20",binary(owner));}
+    public void deleteAttempt(UUID attempt) {
+        byte[] attemptId=binary(attempt);
+        db.update("DELETE FROM attempt_answer WHERE attempt_question_id IN (SELECT attempt_question_id FROM attempt_question WHERE attempt_id=?)",attemptId);
+        db.update("DELETE FROM attempt_question WHERE attempt_id=?",attemptId);
+        db.update("DELETE FROM exam_attempt WHERE attempt_id=?",attemptId);
+    }
+    public List<ObjectNode> history(UUID owner) {return query("SELECT a.attempt_id AS id,a.started_at,a.expires_at,a.submitted_at,a.score,a.passed,a.critical_failed,r.total_questions,l.class_code FROM exam_attempt a JOIN exam_rule r ON r.rule_id=a.rule_id JOIN license_class l ON l.class_id=r.class_id WHERE a.user_id=? ORDER BY a.started_at DESC LIMIT 20",binary(owner));}
     public ObjectNode examSummary() {return query("SELECT COUNT(*) AS total,COALESCE(SUM(CASE WHEN passed=TRUE THEN 1 ELSE 0 END),0) AS passed FROM exam_attempt").getFirst();}
     public void study(UUID owner,ObjectNode q,int selected) {db.update("INSERT INTO study_attempt VALUES (?,?,?,?,?,?,?)",binary(UUID.randomUUID()),binary(owner),binary(id(q,"set_question_id")),binary(UUID.fromString(q.path("optionIds").get(selected).asText())),binary(id(q,"revision_id")),selected==q.path("correctAnswer").asInt(),Timestamp.from(Instant.now()));}
     public List<ObjectNode> progress(UUID owner) {return query("SELECT t.chapter,s.correct,qr.question_id,sq.set_id FROM study_attempt s JOIN set_question sq ON sq.set_question_id=s.set_question_id JOIN topic t ON t.topic_id=sq.topic_id JOIN question_revision qr ON qr.revision_id=s.revision_id WHERE s.user_id=?",binary(owner));}

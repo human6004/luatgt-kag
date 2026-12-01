@@ -154,14 +154,26 @@ public class LearningService {
     }
     @Transactional
     public Map<String,Object> submit(UUID id,JwtAuthenticationToken auth) { if(bank.exists(id))return catalogView(id,auth,true);var e=owned(id,auth); finish(e); return examView(e); }
+    @Transactional
+    public void discard(UUID id,JwtAuthenticationToken auth) {
+        if(bank.exists(id)) {
+            var attempt=bank.owned(id,AuthService.user(auth));
+            if(attempt.hasNonNull("submitted_at")) throw new ResponseStatusException(HttpStatus.CONFLICT,"Bài thi đã nộp");
+            bank.deleteAttempt(id);
+        } else {
+            var attempt=owned(id,auth);
+            if(attempt.submittedAt!=null) throw new ResponseStatusException(HttpStatus.CONFLICT,"Bài thi đã nộp");
+            exams.delete(attempt);
+        }
+    }
     
     public List<Map<String,Object>> history(JwtAuthenticationToken auth) {
         var legacy=exams.findTop20ByOwnerIdOrderByStartedAtDesc(AuthService.user(auth)).stream().map(e -> {
-            var result=new LinkedHashMap<String,Object>(); result.put("id",e.id); result.put("startedAt",e.startedAt);
+            var result=new LinkedHashMap<String,Object>(); result.put("id",e.id); result.put("startedAt",e.startedAt); result.put("expiresAt",e.expiresAt);
             result.put("submittedAt",e.submittedAt); result.put("score",e.score); result.put("passed",e.passed);result.put("license","B");result.put("total",30);result.put("criticalFailed",e.criticalFailed); return (Map<String,Object>)result;
         }).toList();
         var result=new ArrayList<Map<String,Object>>(legacy);
-        for(var row:bank.history(AuthService.user(auth))) {var item=new LinkedHashMap<String,Object>();for(String[] pair:new String[][]{{"id","id"},{"started_at","startedAt"},{"submitted_at","submittedAt"},{"score","score"},{"passed","passed"},{"critical_failed","criticalFailed"},{"class_code","license"},{"total_questions","total"}})item.put(pair[1],data.mapper().convertValue(row.get(pair[0]),Object.class));result.add(item);}
+        for(var row:bank.history(AuthService.user(auth))) {var item=new LinkedHashMap<String,Object>();for(String[] pair:new String[][]{{"id","id"},{"started_at","startedAt"},{"expires_at","expiresAt"},{"submitted_at","submittedAt"},{"score","score"},{"passed","passed"},{"critical_failed","criticalFailed"},{"class_code","license"},{"total_questions","total"}})item.put(pair[1],data.mapper().convertValue(row.get(pair[0]),Object.class));result.add(item);}
         result.sort(Comparator.comparing((Map<String,Object> item)->Instant.parse(item.get("startedAt").toString())).reversed());return result.stream().limit(20).toList();
     }
     private Map<String,Object> catalogView(UUID id,JwtAuthenticationToken auth,boolean submit) {

@@ -165,9 +165,10 @@ export default function AdminQuestions() {
       ),
     [qbank, chapter, onlyCritical, statusFilter, q],
   );
-  const drafts = shown.filter((row) => !row.published);
-  const chosen = drafts.filter((row) => checked.has(row.id));
-  const allChecked = drafts.length > 0 && chosen.length === drafts.length;
+  const chosen = shown.filter((row) => checked.has(row.id));
+  const chosenDrafts = chosen.filter((row) => !row.published);
+  const chosenPublished = chosen.filter((row) => row.published);
+  const allChecked = shown.length > 0 && chosen.length === shown.length;
   useEffect(() => {
     setChecked(new Set());
   }, [q, chapter, onlyCritical, statusFilter]);
@@ -187,7 +188,7 @@ export default function AdminQuestions() {
   function save() {
     if (!editing || task.busy || !editing.question.trim()) return;
     if (!record && !questionSetId) {
-      notify("Chọn bộ câu hỏi trước khi thêm câu mới");
+      notify("Chọn bộ câu hỏi trước khi thêm câu mới.", "error");
       return;
     }
     void task.run(async () => {
@@ -210,11 +211,15 @@ export default function AdminQuestions() {
           `/admin/content/${record.id}`,
           send("PUT", { version: record.version, data: payload }),
         );
-      else
-        await api(
+      else {
+        const result = await api<{ inserted: number }>(
           "/admin/imports/questions/confirm",
           send("POST", { rows: [payload], updateExisting: false, questionSetId }),
         );
+        if (result.inserted !== 1) {
+          throw new Error("Mã câu hỏi đã tồn tại trong bộ đã chọn.");
+        }
+      }
       data.reload();
       applyEditing(null);
       updateUrl({ id: null }, true);
@@ -231,7 +236,7 @@ export default function AdminQuestions() {
         send("POST", { version: r.version, published }),
       );
       data.reload();
-      notify("Đã cập nhật xuất bản");
+      notify(published ? `Đã xuất bản câu ${r.externalId}.` : `Đã hủy xuất bản câu ${r.externalId}.`);
     });
   }
 
@@ -378,27 +383,51 @@ export default function AdminQuestions() {
             </label>
           </div>
 
-          <SelectionBar selected={chosen.length} total={drafts.length}>
-            <Button
-              variant="primary"
-              disabled={task.busy || data.loading || !chosen.length || chosen.length > 600}
-              onClick={() =>
-                void task.run(async () => {
-                  await api(
-                    "/admin/questions/publication-batch",
-                    send("POST", publicationBatchBody(
-                      (data.value || []).filter((row) => chosen.some((item) => item.id === row.id)),
-                    )),
-                  );
-                  setChecked(new Set());
-                  data.reload();
-                })
-              }
-            >
-              Duyệt và xuất bản các câu đã chọn
-            </Button>
-            {chosen.length > 600 && (
-              <p className="w-full text-xs text-muted">Mỗi lần xuất bản tối đa 600 bản ghi.</p>
+          <SelectionBar selected={chosen.length} total={shown.length} noun="câu hỏi">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="primary"
+                disabled={task.busy || data.loading || !chosenDrafts.length || chosenDrafts.length > 600}
+                onClick={() =>
+                  void task.run(async () => {
+                    await api(
+                      "/admin/questions/publication-batch",
+                      send("POST", publicationBatchBody(
+                        (data.value || []).filter((row) => chosenDrafts.some((item) => item.id === row.id)),
+                        true,
+                      )),
+                    );
+                    setChecked(new Set());
+                    data.reload();
+                    notify(`Đã xuất bản ${chosenDrafts.length} câu hỏi.`);
+                  })
+                }
+              >
+                Duyệt và xuất bản ({chosenDrafts.length})
+              </Button>
+              <Button
+                variant="outline"
+                disabled={task.busy || data.loading || !chosenPublished.length || chosenPublished.length > 600}
+                onClick={() =>
+                  void task.run(async () => {
+                    await api(
+                      "/admin/questions/publication-batch",
+                      send("POST", publicationBatchBody(
+                        (data.value || []).filter((row) => chosenPublished.some((item) => item.id === row.id)),
+                        false,
+                      )),
+                    );
+                    setChecked(new Set());
+                    data.reload();
+                    notify(`Đã hủy xuất bản ${chosenPublished.length} câu hỏi.`);
+                  })
+                }
+              >
+                Hủy xuất bản ({chosenPublished.length})
+              </Button>
+            </div>
+            {(chosenDrafts.length > 600 || chosenPublished.length > 600) && (
+              <p className="w-full text-xs text-muted">Mỗi lần thao tác tối đa 600 bản ghi.</p>
             )}
           </SelectionBar>
 
@@ -409,12 +438,12 @@ export default function AdminQuestions() {
                   <Th className="w-12">
                     <input
                       type="checkbox"
-                      aria-label="Chọn tất cả câu hỏi bản nháp đang lọc"
+                      aria-label="Chọn tất cả câu hỏi đang lọc"
                       checked={allChecked}
                       className="h-4 w-4 accent-accent-strong"
                       ref={(input) => { if (input) input.indeterminate = chosen.length > 0 && !allChecked; }}
-                      disabled={task.busy || data.loading || !drafts.length}
-                      onChange={(event) => setChecked(new Set(event.target.checked ? drafts.map((row) => row.id) : []))}
+                      disabled={task.busy || data.loading || !shown.length}
+                      onChange={(event) => setChecked(new Set(event.target.checked ? shown.map((row) => row.id) : []))}
                     />
                   </Th>
                   <Th className="w-12">#</Th>
@@ -429,24 +458,22 @@ export default function AdminQuestions() {
                 {shown.map((x, i) => (
                   <tr key={x.id} className="border-b border-line/60 last:border-0 hover:bg-hover">
                     <Td>
-                      {!x.published && (
-                        <input
-                          type="checkbox"
-                          aria-label={`Chọn câu hỏi ${x.externalId}`}
-                          checked={checked.has(x.id)}
-                          className="h-4 w-4 accent-accent-strong"
-                          disabled={task.busy || data.loading}
-                          onChange={(event) => {
-                            const selected = event.target.checked;
-                            setChecked((previous) => {
-                              const next = new Set(previous);
-                              if (selected) next.add(x.id);
-                              else next.delete(x.id);
-                              return next;
-                            });
-                          }}
-                        />
-                      )}
+                      <input
+                        type="checkbox"
+                        aria-label={`Chọn câu hỏi ${x.externalId}`}
+                        checked={checked.has(x.id)}
+                        className="h-4 w-4 accent-accent-strong"
+                        disabled={task.busy || data.loading}
+                        onChange={(event) => {
+                          const selected = event.target.checked;
+                          setChecked((previous) => {
+                            const next = new Set(previous);
+                            if (selected) next.add(x.id);
+                            else next.delete(x.id);
+                            return next;
+                          });
+                        }}
+                      />
                     </Td>
                     <Td className="text-muted font-mono text-xs">{i + 1}</Td>
                     <Td className="text-navy">
@@ -665,6 +692,7 @@ export default function AdminQuestions() {
                           body.append("file", file);
                           await api(`/admin/content/${record.id}/media`, { method: "POST", body });
                           data.reload();
+                          notify("Đã tải ảnh câu hỏi. Câu hỏi đã chuyển về bản nháp.");
                         });
                       }}
                     />

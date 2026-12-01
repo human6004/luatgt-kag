@@ -13,11 +13,12 @@ import re
 import sqlite3
 import tempfile
 import threading
+import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 
-from kag.backend_identity import BackendIdentityTransportError
+from kag.backend_identity import BackendIdentityError, BackendIdentityTransportError
 from kag.builder.production_scope import (ProductionSettings, _input_version, _spec_hash,
     validate_source_manifest, selection_limit, selection_summary, select_bounded_sources)
 from kag.http_api.contract import ApiFailure
@@ -307,6 +308,17 @@ def _builder_runner(model):
 STOPPED_ERRORS = ('INTERRUPTED', 'TRANSPORT', 'VECTORS', 'VECTORS_KEY')
 
 
+def _recoverable_edge_runtime(db, status):
+    # Older Runners recorded pre-dispatch project lookup failures as RUNTIME.
+    if ((status['state'], status['stage'], status['error_code']) != ('ERROR', 'write-edges', 'RUNTIME')
+            or not 0 <= status['done'] < status['total']):
+        return False
+    intents = db.execute("SELECT stage,result FROM run_batches WHERE state='INTENT' "
+                         "AND stage IN ('write-nodes','write-edges') LIMIT 2").fetchall()
+    return (intents == [('write-edges', None)] and db.execute(
+        "SELECT 1 FROM run_stages WHERE stage='verify-nodes'").fetchone() is not None)
+
+
 class BuilderControl:
     def __init__(self, config, *, runner=run):
         self.config = _config(config)
@@ -344,7 +356,7 @@ class BuilderControl:
             if records:
                 self.run_id = max(records, key=lambda row: row[0][0]['updated_at'])[1]
                 self.failed = any(not (
-                    status['state'] in ('ABANDONED','CLEARED')
+                    status['state'] in ('ABANDONED','CLEARED','STOPPED')
                     or
                     status['state'] == 'PASS' and status['stage'] == 'release'
                     or status['state'] == 'ERROR' and (status['error_code'] in ('INTERRUPTED', 'TRANSPORT')
@@ -370,6 +382,7 @@ class BuilderControl:
                     "AND json_extract(result,'$.graph_writes') > 0 LIMIT 1").fetchone() is not None
                 stages = {name:json.loads(result) for name,result in db.execute('SELECT stage,result FROM run_stages')}
                 exported = db.execute("SELECT COUNT(*) FROM run_batches WHERE stage='export-artifact' AND state='CONFIRMED'").fetchone()[0]
+                retryable_runtime = _recoverable_edge_runtime(db, status)
             if (identity['config_hash'] != _spec_hash(self.config) or identity['run_id'] != run_id
                     or any(identity[key]!=self.config[key] for key in ('scope','project_id','database','namespace','model_identity'))
                     or not isinstance(identity['database_id'], str) or not re.fullmatch(r'[A-Za-z0-9._:-]{1,128}',identity['database_id'])
@@ -388,12 +401,15 @@ class BuilderControl:
                     status=dict(status,state='ERROR',error_code='INTERRUPTED')
                 elif status['state']=='BLOCKED' and status['stage']=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY'):
                     status=dict(status,state='ERROR')
+                elif retryable_runtime:
+                    status=dict(status,state='STOPPED')
             rows = []
             for name in STAGES:
                 done = total = None
                 code = None
                 if name==status['stage'] and status['error_code']:
-                    state = 'STOPPED' if status['error_code'] in ('INTERRUPTED', 'TRANSPORT') or name=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY') else 'BLOCKED'
+                    state = 'STOPPED' if (status['state']=='STOPPED' or status['error_code'] in ('INTERRUPTED', 'TRANSPORT')
+                        or name=='vectorize' and status['error_code'] in ('VECTORS','VECTORS_KEY')) else 'BLOCKED'
                     done,total,code = status['done'],status['total'],status['error_code']
                 elif name in stages:
                     state = 'COMPLETE'
@@ -476,7 +492,7 @@ class BuilderControl:
                         code = durable['error_code']
                         if uncertain:
                             raise RunBlocked(uncertain)
-                        stopped = durable['state'] == 'ERROR' and code in STOPPED_ERRORS
+                        stopped = durable['state'] == 'STOPPED' or durable['state'] == 'ERROR' and code in STOPPED_ERRORS
                         if self.failed and not stopped:
                             raise RunBlocked(code or 'INTEGRITY')
                         if (self.result is not None and durable == self.previous_status
@@ -562,7 +578,8 @@ class BuilderControl:
                     if (json.loads(meta['identity'])['config_hash']!=_spec_hash(self.config)
                             or not (durable['state']=='RUNNING'
                                 or durable['state']=='ERROR' and durable['error_code'] in ('INTERRUPTED', 'TRANSPORT')
-                                or durable['state']=='BLOCKED' and durable['stage']=='vectorize' and durable['error_code'] in ('VECTORS','VECTORS_KEY'))
+                                or durable['state']=='BLOCKED' and durable['stage']=='vectorize' and durable['error_code'] in ('VECTORS','VECTORS_KEY')
+                                or _recoverable_edge_runtime(db, durable))
                             or db.execute("SELECT 1 FROM run_batches WHERE state='INTENT' AND stage IN ('write-nodes','write-edges') "
                                       "AND json_extract(result,'$.graph_writes') > 0 LIMIT 1").fetchone()):
                         raise HTTPException(409,'BUILDER_ABANDON_BLOCKED')
@@ -677,7 +694,7 @@ def create_app(*, control=None, token=None, state_dir=None):
             setup=updated
         clear_result=value
 
-    def binding(session=None):
+    def target_model(session=None):
         model = _builder_model(secrets)
         if (not setup or (configuration['vector_policy']=='provider'
                 and model['config']['base_url'].rstrip('/')+'|'+model['config']['model']!=configuration['model_identity'])
@@ -693,6 +710,10 @@ def create_app(*, control=None, token=None, state_dir=None):
                 or not model['test'] or model['test']['status']!='PASS'
                 or model['test']['dimension']!=configuration['vector_dimensions']):
             raise RunBlocked('CONFIG')
+        return model
+
+    def binding(session=None):
+        model = target_model(session)
         if not checked_files or any(_input_version(path)!=version for path,version in checked_files):
             raise RunBlocked('INTEGRITY')
         return (_spec_hash(configuration), model['revision'], model['test'],
@@ -785,13 +806,16 @@ def create_app(*, control=None, token=None, state_dir=None):
                     or saved['state'] not in ('NOT_RUN','PREPARING','COMPLETE','FAILED','INTERRUPTED')):raise ValueError
             serving_result=saved
             if serving_result['state']=='PREPARING':
-                serving_result=dict(serving_result,state='INTERRUPTED',code='NOT_READY')
+                serving_result=dict(serving_result,state='INTERRUPTED',code='SERVING_INTERRUPTED')
                 atomic_json(serving_path,serving_result)
         except (OSError,ValueError,TypeError):serving_result.update(state='FAILED',code='INTEGRITY')
 
     def store_serving(value):
         nonlocal serving_result
-        if serving_path:atomic_json(serving_path,value)
+        try:
+            if serving_path:atomic_json(serving_path,value)
+        except OSError:
+            raise ApiFailure('SERVING_STATUS_UNAVAILABLE') from None
         serving_result=value
 
     @app.get('/v1/serving')
@@ -819,22 +843,51 @@ def create_app(*, control=None, token=None, state_dir=None):
         try:
             body=json.loads(await bounded_body(request,limit=32*1024*1024 if action!='read' else 256*1024))
             if action=='activate':
-                if (type(body) is not dict or set(body)!={'project_id','run_id','preview_id'}
+                if (type(body) is not dict or set(body) not in ({'project_id','run_id'},{'project_id','run_id','preview_id'})
                         or type(body['project_id']) is not int or not 1<=body['project_id']<=2147483647
                         or not isinstance(body['run_id'],str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}',body['run_id'])
-                        or not isinstance(body['preview_id'],str) or not re.fullmatch('[0-9a-f]{64}',body['preview_id'])):raise ApiFailure('INVALID_REQUEST')
+                        or 'preview_id' in body and (not isinstance(body['preview_id'],str)
+                            or not re.fullmatch('[0-9a-f]{64}',body['preview_id']))):raise ApiFailure('INVALID_REQUEST')
                 if not structure_idle():raise ApiFailure('CONFIG_BUSY')
                 token=session_token(request)
                 store_serving(dict(serving_result,state='PREPARING',project_id=body['project_id'],run_id=body['run_id'],code=None,result=None))
+                loop=asyncio.get_running_loop()
+                def checking_embedding():
+                    store_serving(dict(serving_result,code='EMBEDDING_CHECK'))
                 async def activate():
-                    nonlocal serving_busy
+                    nonlocal serving_busy,serving_result
+                    started=time.monotonic()
                     try:
-                        result=await asyncio.to_thread(prepare,body,token,activate=True)
-                        store_serving(dict(serving_result,state='COMPLETE',result=result))
+                        result=await asyncio.to_thread(prepare,body,token,activate=True,
+                            on_embedding_check=lambda:loop.call_soon_threadsafe(checking_embedding))
+                        final=dict(serving_result,state='COMPLETE',code=None,result=result)
                     except Exception as error:
-                        code=error.code if isinstance(error,(ApiFailure,ProjectCatalogError,RunBlocked)) else 'NOT_READY'
-                        store_serving(dict(serving_result,state='FAILED',code=code))
-                    finally:serving_busy=False
+                        from kag.http_api.artifacts import ArtifactFailure
+                        if isinstance(error,ArtifactFailure) and error.code=='NOT_READY':
+                            code='SOURCE_VALIDATION_FAILED'
+                        elif isinstance(error,ApiFailure):code=error.code
+                        elif isinstance(error,ProjectCatalogError):
+                            code={'DELEGATION_DENIED':'DELEGATION_DENIED','UNAVAILABLE':'OPENSPG_UNAVAILABLE',
+                                  'NOT_CONFIGURED':'OPENSPG_UNAVAILABLE',
+                                  'CONNECTION_NOT_CONFIGURED':'GRAPH_CONNECTION_MISSING'}.get(error.code,'SCOPE_DENIED')
+                        elif isinstance(error,BackendIdentityTransportError):
+                            code={'OpenSPG':'OPENSPG_UNAVAILABLE','Neo4j':'NEO4J_UNAVAILABLE'}.get(error.dependency,'GRAPH_TRANSPORT')
+                        elif isinstance(error,BackendIdentityError):code='GRAPH_IDENTITY_MISMATCH'
+                        elif isinstance(error,RunBlocked):
+                            code={'LOCK':'CONFIG_BUSY','SCOPE':'SCOPE_DENIED','TRANSPORT':'NEO4J_UNAVAILABLE',
+                                  'INTEGRITY':'SOURCE_VALIDATION_FAILED'}.get(error.code,'SERVING_INTERNAL_ERROR')
+                        elif type(error) is RuntimeError and str(error)==MESSAGES['TRANSPORT']:code='NEO4J_UNAVAILABLE'
+                        else:code='SERVING_INTERNAL_ERROR'
+                        final=dict(serving_result,state='FAILED',code=code)
+                    try:
+                        store_serving(final)
+                    except ApiFailure:
+                        serving_result=final
+                        print('KAG_SERVING code=SERVING_STATUS_UNAVAILABLE',flush=True)
+                    finally:
+                        serving_busy=False
+                        print('KAG_SERVING project='+str(body['project_id'])+' state='+serving_result['state']+
+                              ' code='+str(serving_result['code'])+' elapsed_ms='+str(round((time.monotonic()-started)*1000)),flush=True)
                 source_task=asyncio.create_task(activate())
                 return JSONResponse(copy.deepcopy(serving_result),status_code=202)
             value=(await asyncio.to_thread(trial,body,session_token(request)) if action=='trial' else
@@ -1439,7 +1492,7 @@ def create_app(*, control=None, token=None, state_dir=None):
             raise HTTPException(404, 'UNKNOWN_ACTION')
         if action != 'stop' and source_task is not None and not source_task.done():
             raise HTTPException(409, 'SOURCE_CHECK_BLOCKED')
-        if state_dir and action != 'stop':
+        if state_dir and action not in ('stop','resume'):
             await inputs(request)
         try:
             body = json.loads(await bounded_body(request))
@@ -1463,12 +1516,18 @@ def create_app(*, control=None, token=None, state_dir=None):
             except (RunBlocked,ProjectCatalogError) as error:raise HTTPException(409,error.code) from None
         else:
             if state_dir:
-                if configuration_view()['readiness']['state']!='READY':
+                if action=='build' and configuration_view()['readiness']['state']!='READY':
                     raise HTTPException(409,'BUILDER_PREFLIGHT_REQUIRED')
                 try:
-                    if await asyncio.to_thread(binding,session_token(request))!=ready_binding:raise ValueError
-                    model = _builder_model(secrets)
-                    if model['revision']!=ready_binding[1]:raise ValueError
+                    if action=='resume':
+                        current_setup = setup
+                        if clear_result['state'] in ('APPLYING','PARTIAL','INTERRUPTED'):raise ValueError
+                        model = await asyncio.to_thread(target_model,session_token(request))
+                        if setup is not current_setup or (source_task is not None and not source_task.done()):raise ValueError
+                    else:
+                        if await asyncio.to_thread(binding,session_token(request))!=ready_binding:raise ValueError
+                        model = _builder_model(secrets)
+                        if model['revision']!=ready_binding[1]:raise ValueError
                     control.runner = _builder_runner(model) if configuration['vector_policy']=='provider' else run
                 except (OSError,ValueError,KeyError,TypeError):
                     raise HTTPException(409,'BUILDER_CONFIGURATION_CHANGED') from None

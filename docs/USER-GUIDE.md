@@ -11,66 +11,56 @@ Mở [WebApp](http://127.0.0.1:8081) hoặc địa chỉ người vận hành c�
 1. Người dùng mới chọn **Chưa có tài khoản? Đăng ký**, nhập họ tên, email và mật khẩu từ 12 ký tự, tối đa 72 byte UTF-8.
 2. Bấm **Tạo tài khoản**, hoặc đăng nhập bằng tài khoản có sẵn. Tài khoản quản trị do người vận hành cấp; không đăng ký ADMIN công khai.
 
-USER vào trang chat; ADMIN vào tổng quan. Khi phiên hết hạn, đăng nhập lại. Đăng xuất qua menu tài khoản.
+USER vào trang hỏi luật, ADMIN vào **Tổng quan**, POLICE vào **Văn bản quy định**. Phiên hết hạn sau 5 giờ không hoạt động; phiên được gia hạn khi bạn thao tác trên WebApp hoặc khi trang Đồ thị đang cập nhật tiến độ của lượt dựng KAG còn chạy. Khi phiên hết hạn, đăng nhập lại. Đăng xuất qua menu tài khoản.
 
 ## USER — Hỏi luật
 
 1. Mở **Trò chuyện với trợ lý**, nhập câu hỏi tối đa 4.000 ký tự rồi **Gửi** hoặc Enter. Shift+Enter để xuống dòng.
-2. Đọc câu trả lời; bấm mã trích dẫn để mở **Đối chiếu chi tiết nguồn**. Chat từ dataset giữ nguyên văn và thông tin nguồn của đồ thị tại thời điểm trả lời, kể cả sau khi đổi graph. Lịch sử cũ dùng nguồn WebApp vẫn giữ cách đối chiếu cũ.
-3. Bấm **Hữu ích**, `WRONG` (sai nội dung), `NO_BASIS` (thiếu căn cứ) hoặc `OUTDATED` (lỗi thời) để gửi phản hồi. Thông báo **Đã lưu phản hồi** xác nhận đã lưu; chọn mục lịch sử để đọc lại.
+2. Hỏi tiếp trong cùng cuộc trò chuyện để trợ lý dùng ngữ cảnh trước đó. Dòng **Hiểu là** hiện khi trợ lý diễn giải lại câu hỏi. Bấm **Cuộc trò chuyện mới** để bắt đầu chủ đề riêng.
+3. Bấm mã trích dẫn để mở **Nguồn trích dẫn**. Khi có liên kết, **Bản gốc** mở văn bản nguồn. Trích dẫn từ đồ thị giữ đoạn đã lưu sau khi đổi đồ thị. Nếu không tìm được vị trí trong toàn văn, giao diện hiện đoạn đã lưu.
 
-Mỗi lượt hỏi độc lập; lịch sử chưa tự trở thành ngữ cảnh cho lượt sau. **Tạo lại** chỉ điền câu hỏi vào ô nhập, cần **Gửi** để hỏi lại. **Cuộc trò chuyện mới** không xóa lịch sử; ghim chỉ giữ trong phiên giao diện.
-
-Trong lúc **Đang trả lời**, bấm **Dừng**. Giao diện chờ server xác nhận rồi hiện **Đã dừng trả lời**; lịch sử giữ trạng thái đã dừng, không thêm đáp án hoặc trích dẫn muộn. Nếu lượt hỏi đã hoàn tất trước thao tác Dừng, kết quả đã hoàn tất được giữ.
-
-Tải lại trang hoặc mất mạng không xác nhận bạn đã bấm Dừng. Tải lại lịch sử để kiểm tra trước khi hỏi lại. Việc hủy kết nối không bảo đảm provider ngừng xử lý hoặc ngừng tính phí cho request đã nhận.
-
-- Chatbot từ chối vì thiếu căn cứ: chưa đủ nguồn để kết luận, không có nghĩa quy định không tồn tại.
-- Dịch vụ lỗi/chưa sẵn sàng: nhờ người vận hành kiểm hệ thống; không coi là kết luận pháp lý.
-- Trích dẫn khớp nguồn chưa xác nhận hiệu lực hiện hành. Đối chiếu văn bản chính thức trước khi áp dụng.
-
-Chat hiện chỉ biểu diễn đầy đủ trích dẫn đơn vị văn bản; kết quả cấp văn bản/biển báo của KAG còn bị giới hạn bởi API chat.
+- **Lịch sử câu hỏi** cho phép mở, đổi tên hoặc xóa cuộc trò chuyện. Tìm kiếm chỉ xét lịch sử đã tải. Bấm **Tải thêm** để tìm các cuộc trò chuyện cũ hơn.
+- Bấm **Dừng** khi đang tra cứu và đợi thông báo xác nhận. Khi mất mạng hoặc tải lại trang, kiểm lịch sử trước khi gửi lại. Nhà cung cấp có thể vẫn tính phí cho yêu cầu đã nhận.
+- Khi trợ lý hỏi lại, bổ sung thông tin trong cùng cuộc trò chuyện. Khi nguồn chưa đủ hoặc dịch vụ lỗi, chưa có kết luận để áp dụng. Đối chiếu với văn bản chính thức trước khi sử dụng.
 
 ## USER — Học biển báo
 
 1. Mở **Thư viện biển báo**, tìm theo mã, tên hoặc nhóm.
 2. Chọn thẻ biển để đọc nội dung và nguồn.
-3. **Hỏi Chatbot KAG về biển này** mở câu hỏi điền sẵn; cần **Gửi** và chatbot đã sẵn sàng.
+3. **Hỏi trợ lý KAG về biển này** điền sẵn câu hỏi. Bấm **Gửi** khi trợ lý sẵn sàng.
 
 Danh sách lấy từ nội dung đã xuất bản. Danh sách rỗng không khẳng định không có quy định. UI hiện chưa có trang tra cứu mức phạt riêng; liên kết mức phạt theo biển chưa được nạp.
 
 ## USER — Ôn và thi thử
 
-**Bước 1:** mở **Ôn thi theo chương**, chọn bộ câu hỏi rồi **Tiếp tục học/Ôn tập lại**. Chọn một phương án để backend chấm ngay, đọc giải thích rồi **Câu tiếp theo**. Kết quả và tiến độ được lưu; chương rỗng cần ADMIN nhập/duyệt câu hỏi.
+Mở **Ôn thi theo chương**, chọn bộ câu hỏi rồi **Tiếp tục học** hoặc **Ôn tập lại**. Chọn đáp án để chấm ngay, đọc giải thích rồi bấm **Câu tiếp theo**. Hệ thống lưu tiến độ.
 
-**Bước 2:** tại `/exam`, chọn bộ, hạng và quy tắc đang hiệu lực rồi **Bắt đầu thi**. Số câu, thời gian, ngưỡng đạt và điều kiện điểm liệt lấy từ cấu hình đã duyệt. Backend chỉ dùng câu đã xuất bản trong đúng bộ. Thi thử không thay kỳ sát hạch chính thức.
+Mở **Thi thử sát hạch**, chọn bộ và **Hạng thi** rồi bấm **Bắt đầu thi**. Hệ thống dùng quy tắc đang hiệu lực để chọn câu đã xuất bản, đặt thời gian, ngưỡng đạt và điều kiện điểm liệt.
 
-**Bước 3:** chọn đáp án, điều hướng theo số câu, **Nộp bài** và xác nhận; hết giờ server kiểm thời hạn. Xem điểm, lời giải, lọc câu sai và **Lịch sử thi**; bài cũ có thể mở lại bằng **Xem bài**.
-
+Chọn đáp án rồi **Nộp bài** và xác nhận. Khi rời bài thi để sang trang khác trong WebApp, chọn **Làm tiếp** hoặc **Bỏ bài và rời**; xác nhận bỏ bài sẽ xóa đáp án và bài đang làm. Xem điểm, lời giải và các câu sai. Trong **Lịch sử thi**, bấm **Xem bài** để mở bài đã nộp.
 
 ## ADMIN/POLICE — Nội dung
 
 ### Nhập, kiểm duyệt và xuất bản
 
-1. Mở **Nội dung luật**, **Đơn vị pháp lý**, **Ngân hàng câu hỏi** hoặc **Biển báo**; thêm/sửa bản nháp, giữ đúng mã nguồn và cây văn bản/đơn vị. Tệp văn bản nhận PDF; ảnh nhận PNG/JPEG.
-2. Đối chiếu nguồn, nội dung, ngày áp dụng; với câu hỏi, kiểm thêm đáp án, điểm liệt và ảnh. Lưu xác nhận kiểm duyệt.
-3. Chọn **Duyệt/Xuất bản** hoặc **Duyệt và xuất bản các câu đã chọn**. Chỉ xuất bản bản ghi đã kiểm; dùng nút ngừng xuất bản khi cần gỡ khỏi phạm vi người dùng thấy.
+1. Vào **Văn bản quy định** để sửa bản nháp trong tab **Văn bản**, **Điều khoản** hoặc **Biển báo**. Câu hỏi nằm ở **Quản lý đề thi GPLX → Ngân hàng câu hỏi**.
+2. Đối chiếu nguồn, ngày áp dụng và đánh dấu đã kiểm duyệt. Văn bản cần đủ các trường bắt buộc khi xuất bản. Đính kèm PDF nguồn để đối chiếu trước khi xuất bản. Với câu hỏi, kiểm đáp án, điểm liệt và ảnh PNG/JPEG nếu câu yêu cầu ảnh.
+3. Bấm **Xuất bản** hoặc chọn các bản ghi để duyệt và xuất bản hàng loạt. Dùng **Ngừng xuất bản** hoặc **Hủy xuất bản** để gỡ nội dung khỏi phạm vi người dùng thấy.
 
 Xuất bản trên WebApp không tự cập nhật graph KAG. Nguồn chatbot phải khớp bộ nguồn phục vụ đã cấu hình.
 
 ### Nhập nhiều bản ghi
 
-1. Với câu hỏi, vào **Ngân hàng câu hỏi → Bộ câu hỏi và quy tắc đề thi** để tạo bộ riêng cho 250 và 600 câu. Ngày ban hành/hiệu lực chưa xác minh có thể để trống. Mở **Nhập hàng loạt**, chọn loại dữ liệu và bộ đích trước khi chọn JSON/CSV/XLSX; xem trước dòng hợp lệ/lỗi và chọn có cập nhật mã đã tồn tại hay không. Hai bộ có thể cùng mã nguồn `Q001` mà không ghi đè nhau.
-2. Với đơn vị pháp lý, chọn loại **Đơn vị pháp lý** trong **Nhập hàng loạt**. Nhập văn bản nguồn trước; `doc_id` phải khớp văn bản đã có và đơn vị cha phải thuộc cùng văn bản. Xem trước dữ liệu trước khi xác nhận.
-3. Chọn **Xác nhận nhập bản nháp**. Kết quả báo số thêm/cập nhật/bỏ qua; bản ghi được lưu ở dạng nháp và cần kiểm duyệt trước khi xuất bản.
-4. Với câu hỏi/biển báo, ghép ZIP ảnh PNG/JPEG theo mã sau khi nhập bản ghi rồi kiểm ảnh chưa ghép được. Câu hỏi ghép ảnh vào bộ đã chọn; biển báo ghép ảnh trong màn nhập. Đáp án JSON bắt đầu từ 0; CSV/XLSX dùng 1–4. Ngân hàng nháp đi kèm: [250 câu](../WebApp/docs/250/) và [600 câu](../WebApp/docs/600/); mỗi bộ 250/600 có `questions-draft.json` và `question-images.zip`.
-5. Nhập quy tắc đề theo hạng, bộ và thời kỳ trong **Ngân hàng câu hỏi**. Sáu quota là số câu thường từng chương; cộng số câu điểm liệt phải bằng tổng câu. Không tự lấy quy tắc hạng B áp dụng cho A/A1. Muốn đổi thời kỳ, kết thúc hiệu lực quy tắc cũ vào ngày tương lai và tạo quy tắc mới từ ngày đó; điểm bài cũ không bị chấm lại.
+1. Với văn bản, điều khoản và biển báo, chọn đúng tab trong **Văn bản quy định → Nhập hàng loạt**. Nhập văn bản trước điều khoản. Điều khoản cần `doc_id` khớp và đơn vị cha thuộc cùng văn bản.
+2. Với câu hỏi, tạo hai bộ riêng tại **Quản lý đề thi GPLX → Bộ câu hỏi**. Mở **Ngân hàng câu hỏi → Nhập CSV/JSON & ZIP ảnh**, chọn bộ đích. Chỉ số đáp án JSON bắt đầu từ 0, còn CSV/XLSX dùng 1–4. Mỗi gói có bản nháp và ZIP ảnh. [Bộ 250 câu](../WebApp/docs/250/) · [Bộ 600 câu](../WebApp/docs/600/)
+3. Xem trước kết quả rồi xác nhận nhập bản nháp. Với câu hỏi và biển báo, ghép ZIP ảnh theo mã sau khi nhập và kiểm danh sách ảnh chưa khớp.
+4. Vào **Quy tắc đề thi** để cấu hình theo bộ, hạng và thời kỳ. Tổng câu thường theo chương cộng câu điểm liệt phải bằng tổng số câu. Khi đổi thời kỳ, kết thúc quy tắc cũ rồi tạo quy tắc mới. Bài đã thi giữ quy tắc và phiên bản câu hỏi cũ.
 
-Câu/đáp án đã có lượt luyện hoặc thi được giữ nguyên theo phiên bản. Khi sửa nội dung đó, chọn bộ mới trong màn chỉnh sửa trước khi xuất bản. Lượt luyện lưu phương án đã chọn và phiên bản câu; tiến độ được lọc theo bộ. Dữ liệu thi/luyện cũ vẫn đọc được, không tự suy đoán phương án mà lịch sử cũ không lưu.
+Câu hỏi đã dùng trong lượt luyện hoặc thi được lưu theo phiên bản. Khi cần sửa nội dung đã khóa, chọn bộ đích mới trong màn chỉnh sửa. Bộ câu hỏi có dữ liệu hoặc quy tắc đã dùng để thi sẽ bị chặn xóa theo ràng buộc tương ứng.
 
 ### Xử lý phản hồi chat
 
-**Bước 1:** tại **Nhật ký chat**, chỉ đọc những lượt hỏi được người dùng báo **Câu trả lời sai**, **Thiếu căn cứ** hoặc **Thông tin lỗi thời**; ghi chú và đánh dấu đã xử lý. Chat chưa được báo cáo và phản hồi **Hữu ích** không hiển thị cho ADMIN/POLICE. Lịch sử riêng vẫn được giữ cho chính người dùng. Thao tác không tự hỏi lại hoặc sửa graph.
+Vào **Người dùng → Lịch sử trò chuyện** để xem phản hồi đã ghi nhận, ghi chú và đánh dấu đã xử lý. POLICE vào thẳng trang **Lịch sử trò chuyện** từ mục **Người dùng**. Danh sách chỉ hiển thị lượt hỏi được báo sai, thiếu căn cứ hoặc lỗi thời.
 
 ## ADMIN — Tài khoản
 
@@ -82,58 +72,36 @@ Mở **Người dùng**, tìm tài khoản rồi đổi vai trò **Người họ
 
 ### Cấu hình model
 
-Mở **Chatbot → Model & API key**. Chat và Embedding có cấu hình độc lập; giao diện phân biệt đã lưu, kết quả kiểm kết nối và bản đang dùng:
+Mở **Trợ lý → Mô hình & khóa API**. Cấu hình riêng **mô hình biểu diễn vectơ** (Embedding) và **mô hình trả lời** (Chat).
 
-1. Chọn **Provider / API type**, điền **Base URL**, **Tên model** và **API key**. Hiện hỗ trợ OpenAI-compatible; provider/proxy do Base URL quyết định, không bắt buộc EvelProxy.
-2. Bấm **Lưu Chat** hoặc **Lưu Embedding**. Sau lần đầu, để trống API key để giữ key đã lưu; nhập key mới để thay. Lưu không gọi model hoặc tự áp dụng vào Chat.
-3. Bấm **Kiểm tra Chat/Embedding**, đọc hộp xác nhận rồi **Xác nhận** nếu chấp nhận phí. Ứng dụng gửi tối đa một request kiểm ngắn, chờ trong ngân sách cấu hình; không tự retry/fallback. Proxy/provider có thể thử lại nội bộ theo chính sách của hệ thống đang dùng.
-4. Nếu cần đổi model phục vụ Chat, dùng **Áp dụng Chat/Embedding** sau khi kiểm thành công. Thao tác chỉ được phép khi hệ thống không bận và graph tương thích với bộ dữ liệu đã đóng gói để phục vụ Chat (release). Thiếu release hoặc vector không khớp thì bị chặn, không tự dựng lại graph.
+1. Điền **Địa chỉ kết nối**, **Tên mô hình** và **Khóa API**. Địa chỉ dùng API OpenAI-compatible, thường kết thúc bằng `/v1`. Để trống khóa khi muốn giữ khóa đã lưu.
+2. Bấm **Lưu**, rồi dùng nút **Kiểm tra** của mô hình tương ứng. Kiểm kết nối có thể phát sinh phí.
+3. Sau khi kiểm thành công, bấm **Áp dụng** nếu cần đổi mô hình trên đồ thị đang phục vụ. Đồ thị và mô hình phải tương thích. Builder chỉ cần mô hình biểu diễn vectơ đã lưu và kiểm thành công.
 
-Builder chỉ cần Embedding đã **lưu và kiểm thành công**, không cần áp dụng cho Chat. Catalog model OpenSPG vẫn độc lập; [runner](runner.md#thêm-embedding-cho-openspg) hướng dẫn điền cho việc tạo Knowledge Base.
-
-Base URL là địa chỉ gốc của API OpenAI-compatible, thường kết thúc bằng `/v1`. Ứng dụng gọi Chat Completions với `messages`, nhận nội dung chữ từ `choices[].message.content`; Embedding dùng `/embeddings` và phải khớp model/chiều vector của graph. API có giao thức riêng cần tích hợp riêng. LuậtGT không quản lý hay chuyển tài khoản bên trong proxy, không cần EvelProxy hoặc binary đã vá; có thể dùng API trực tiếp được mạng triển khai cho phép hoặc proxy tùy chọn.
-
-Lưu lỗi thì đọc thông báo và giữ bản đang soạn; chỉ coi là đã lưu khi UI xác nhận. Model/endpoint chưa được mạng triển khai cho phép cần người vận hành kiểm [chính sách kết nối model](../docker/README.md#provider-cho-openspg). Test thành công chưa chứng minh model phù hợp graph hoặc chất lượng trả lời luật.
+Nếu địa chỉ bị chặn, kiểm với người vận hành. [Chính sách kết nối](../docker/README.md#provider-cho-openspg)
 
 ### Mặc định truy xuất cho Chat
 
-Trong **Chatbot → Đồ thị → Tùy chọn tìm kiếm**, chỉnh **Số kết quả nguồn** từ 1–10 và **Tìm thêm nội dung liên quan**. **Lưu** giữ cấu hình, **Áp dụng** dùng cho các lượt Chat tiếp theo, **Khôi phục** dùng bản trước. Bản chỉ lưu chưa tự có hiệu lực; khởi động lại vẫn giữ bản đang áp dụng.
+Trong **Trợ lý → Đồ thị**, mở **Tùy chọn tìm kiếm** để chỉnh số kết quả nguồn và bật hoặc tắt tìm nội dung liên quan. **Lưu** giữ thay đổi, **Áp dụng** dùng cho lượt hỏi tiếp theo, **Khôi phục** dùng cấu hình trước.
 
 ### Builder và xem graph
 
-Mở **Dữ liệu nguồn KAG** để xem văn bản, đơn vị pháp lý, biển báo và quan hệ đi kèm. Trang chỉ đọc, phân trang, không tạo kế hoạch hoặc yêu cầu duyệt lại nguồn. **Schema** hiển thị cấu trúc LuậtGT đóng gói.
+**Dữ liệu nguồn KAG** cho xem dữ liệu đi kèm. **Cấu trúc dữ liệu** hiển thị schema của LuậtGT.
 
-Mở **Chatbot → Đồ thị → + Dựng đồ thị mới**, theo [hướng dẫn Builder](runner.md): lưu/kiểm Embedding trước, tạo project/database trống trong OpenSPG, chọn **Đồ thị trống** và **Phạm vi** rồi **Xác nhận dựng**. Chuẩn bị nguồn/cấu trúc và kiểm sẵn sàng chạy tự động. **Dừng**/**Tiếp tục** giữ điều kiện quyền và bảo vệ dữ liệu. Nếu lần ghi bị gián đoạn và nút **Tiếp tục** khả dụng, bấm nút và xác nhận để phần mềm đọc lại đợt ghi dở. Phần mềm chỉ ghi lại nếu toàn bộ đợt chưa có trong database.
+1. Chuẩn bị project OpenSPG và mô hình biểu diễn vectơ. Mở **Trợ lý → Đồ thị → + Dựng đồ thị mới**, chọn đích trống và phạm vi rồi **Xác nhận dựng**. [Hướng dẫn Builder](runner.md)
+2. Khi đã dựng xong, bấm **Xem** để kiểm phạm vi và nguồn của phiên. Có thể dùng **Thử tìm kiếm → Thử truy xuất** để xem nguồn trong đồ thị đó. Tác vụ thử có thể tính phí Embedding.
+3. Bấm **Dùng cho trợ lý** ở đúng dòng và **Xác nhận dùng cho trợ lý**. Sau khi hệ thống báo **Đang dùng cho trợ lý** và sẵn sàng, mở trang hỏi luật. Nếu mất phản hồi khi chuyển, tải lại trạng thái trước khi thử lại.
 
-Muốn dùng một đồ thị đã dựng cho Chat:
-
-1. Trong **Chatbot → Đồ thị**, bấm **Xem** ở đúng dòng graph; đọc phạm vi và số liệu, đối chiếu lịch sử tại **Chi tiết kỹ thuật phiên**. Xem graph B không đổi Chat đang dùng A.
-2. Nếu muốn, mở **Thử tìm kiếm**, nhập câu hỏi rồi bấm **Thử truy xuất**. Thao tác chỉ tìm nguồn trong đúng graph, có thể tính phí Embedding; không tạo câu trả lời hoặc đổi active. Không bắt buộc thử hoặc chạy benchmark trước khi áp dụng.
-3. Đóng màn xem, bấm **Dùng cho Chat** ở đúng dòng graph. Trong **Dùng đồ thị cho Chat**, đọc đồ thị cũ/mới và điều kiện còn thiếu rồi bấm **Xác nhận dùng cho Chat**. Thiếu model thì quay về **Model & API key**, lưu/kiểm kết nối rồi chọn lại graph.
-4. Chờ **Đang dùng cho Chat** và hết thông báo chưa sẵn sàng, rồi mở `/chat`. Mỗi câu hỏi dùng graph/model/nguồn đang áp dụng; thiếu căn cứ thì không kết luận, lỗi dịch vụ thì báo chưa khả dụng.
-
-Nhánh dataset mới không phụ thuộc nhập/xuất bản lại corpus vào MySQL. Trích dẫn phải khớp snapshot của graph; nguồn thiếu/hỏng không được thay bằng nội dung model. Release legacy vẫn giữ chính sách nguồn WebApp cũ; xem trước và xác nhận lại một phiên Builder hợp lệ để dùng contract dataset mới. Việc nâng cấp phần mềm không tự chuyển graph hoặc viết lại release cũ. **Quản lý nội dung → Văn bản/Đơn vị pháp lý** giữ nghiệp vụ riêng.
-
-Chuyển thất bại giữ graph cũ. Mất phản hồi thì **Tải lại** trạng thái trước khi thử lại. Chi tiết runtime, revision, fingerprint và JSON nằm trong **Chi tiết kỹ thuật**. Xem [hướng dẫn chọn graph](runner.md#chọn-graph-phục-vụ-truy-xuấtchat).
+Đồ thị dựng từ dataset dùng bản nguồn đi kèm. Đồ thị phục vụ theo release legacy vẫn kiểm nội dung đã xuất bản trong WebApp. [Điều kiện kích hoạt](runner.md#chọn-graph-phục-vụ-truy-xuấtchat)
 
 ### Chia sẻ đồ thị
 
-Mở **Chatbot → Đồ thị**, chọn phiên đã dựng PASS thuộc project của bạn rồi **Xuất gói**. Chép ZIP từ thư mục hiển thị sang thư mục `graph-packages` của máy nhận; không upload/download bằng trình duyệt. Gói chỉ chứa vector và provenance cần dựng lại, không chứa database hoặc thông tin kết nối/bí mật của máy xuất.
-
-Bấm **+ Nhập từ gói** tại **Chatbot → Đồ thị**. Trong **Nhập từ gói**, dùng **Tải lại danh sách**, chọn **Đồ thị trống** và **Gói đồ thị**, đọc ✓/✗ cùng lý do. Gói phải cùng dữ liệu nguồn, provider/model và số chiều với Embedding đã lưu/kiểm; phạm vi lấy từ gói. Bấm **Xác nhận nhập** khi đã kiểm đích trống và phạm vi. UI tự chuẩn bị cấu trúc, nhập gói, kiểm sẵn sàng và dựng. Replay không gọi API Embedding; kiểm nguồn/provenance, khóa và bảo vệ dữ liệu giữ nguyên. Dựng xong chưa tự đổi graph dùng cho Chat.
+Tại **Trợ lý → Đồ thị**, bấm **Xuất gói** trên phiên đủ điều kiện. Chép ZIP vào thư mục `graph-packages` của máy nhận, rồi dùng **+ Nhập từ gói** và chọn đồ thị trống. Gói cần khớp bộ nguồn, mô hình biểu diễn vectơ và số chiều. [Nhập từ gói](runner.md#nhập-từ-gói)
 
 ### Kiểm kết nối và thử truy xuất
 
 1. Mở **Kết nối & chẩn đoán → Kiểm tra lại**. Kết nối API được chưa chứng minh khả năng trả lời luật.
-2. Thử graph đang chọn tại **Chatbot → Đồ thị → Xem → Thử tìm kiếm**. Công cụ thử graph đang phục vụ vẫn có trong phần nâng cao của trang chẩn đoán.
+2. Thử graph đang chọn tại **Trợ lý → Đồ thị → Xem → Thử tìm kiếm**. Công cụ thử graph đang phục vụ vẫn có trong phần nâng cao của trang chẩn đoán.
 3. Đọc nguồn, điểm và quan hệ được trả về. Đây chưa phải kết luận luật và không đổi mặc định Chat.
 
-Ở **Benchmark**, khối **Artifact KAG · API thật** chỉ đọc số liệu đã đo; **Chưa đo** nghĩa là chưa có số liệu. Bộ đánh giá pháp lý chính thức chưa hoàn thành.
-
-## Chức năng đang phát triển
-
-Hiện không còn nút chỉ hiện thông báo chức năng đang phát triển. Để gỡ câu hỏi khỏi phạm vi người dùng thấy, chọn **Hủy xuất bản**; bài thi và lịch sử cũ vẫn được giữ.
-
-Nhập, kiểm duyệt, xuất bản, thi theo cấu hình server, cấu hình model và Builder dùng API backend; các thao tác được xác nhận có thể thay đổi dữ liệu hoặc phát sinh phí.
-
-Cài mới cần dữ liệu được duyệt và [graph/provider đã chuẩn bị](../docker/README.md#cấu-hình-chatbot); container healthy không đủ để dùng chatbot.
+Trong **Đánh giá chất lượng**, chọn bộ câu hỏi, đồ thị đã đạt và chế độ truy xuất, trả lời hoặc cả hai. **Chạy đánh giá** có thể tính phí mô hình. **Chưa đo** nghĩa là chưa có số liệu phù hợp. [Đánh giá KAG](../benchmark/README.md)

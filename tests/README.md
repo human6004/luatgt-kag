@@ -49,9 +49,9 @@ Kết quả chỉ xác nhận hợp đồng offline của suite, không chạy g
 
 - [Builder](builder/README.md): codec/input/plan/polarity/provenance, scoped writer/node barrier, vector retry/checkpoint/chunk fallback.
 - [Schema](schema/README.md): parser/model pinned, inheritance/mappings/codec/SAFE_EDGE/runtime requirements.
-- Retriever: index/vector/ID/hydration/bounded expansion/ranking; Solver: answer/planning/citations/hiệu lực/xung đột/abstention.
+- Retriever kiểm index, vector, đọc nguồn theo ID, thứ hạng và mở rộng quan hệ. Solver kiểm luồng trả lời trực tiếp, trích dẫn, phạm vi, hiệu lực và từ chối khi thiếu nguồn.
 - Runtime: fresh subprocess/import origins/registry/input hashes; Runner: CLI/ledger/outbox/resume/scope/backend/readback.
-- HTTP API: auth/admission/query/SSE/release/proof/inspection/broker/budget; Evaluation: dataset/generation/G1/G2/metrics/eligibility/report/CLI.
+- HTTP API kiểm xác thực, chuẩn bị ngữ cảnh, truy vấn JSON, release, inspection, broker và ngân sách. Evaluation kiểm dataset, tạo câu, G1/G2 và báo cáo.
 
 Builder và Runner tests dùng GraphLock cần volume test local chung mount `/run/kag-locks` đúng [run_state.py](../kag/run_state.py). Dùng identity synthetic, không database đang phục vụ/spoof mountinfo/bypass shared lock guard. Khóa: [runner](../docs/runner.md#resume-trạng-thái-và-lock).
 

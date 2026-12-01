@@ -140,6 +140,10 @@ body {
   gap: 1.5rem;
 }
 
+body:has(dialog[open]) .app-toast {
+  display: none;
+}
+
 @media (min-width: 48rem) {
   .chapter-practice-layout {
     grid-template-columns: minmax(0, 1fr) 18rem;

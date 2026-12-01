@@ -1,5 +1,13 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
-import { AdminProvider, useAdmin } from "./admin/store";
+import {
+  createBrowserRouter,
+  createRoutesFromElements,
+  Navigate,
+  Outlet,
+  Route,
+  RouterProvider,
+  useLocation,
+} from "react-router-dom";
+import { AdminProvider, NotificationToast } from "./admin/store";
 import UserLayout from "./layouts/UserLayout";
 import AdminLayout from "./layouts/AdminLayout";
 import LoginPage from "./pages/LoginPage";
@@ -18,18 +26,6 @@ import Sources from "./pages/AdminSources";
 import Benchmark from "./pages/AdminBenchmark";
 import { Infrastructure } from "./pages/shared/OperationsPages";
 import KagSchemaPage from "./pages/shared/KagSchemaPage";
-
-function Toast() {
-  const { toast } = useAdmin();
-  return toast ? (
-    <p
-      role="status"
-      className="fixed bottom-16 left-1/2 -translate-x-1/2 z-[70] max-w-[90vw] rounded-xl bg-navy text-bg px-4 py-2 text-[13px] shadow-lg"
-    >
-      {toast}
-    </p>
-  ) : null;
-}
 
 function RedirectWithParams({
   to,
@@ -72,96 +68,106 @@ function ImportsRedirect({ defaultType }: { defaultType: "signs" | "questions" }
   return <Navigate to={`/admin/content?${next.toString()}`} replace />;
 }
 
-export default function App() {
+function AppProviders() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <AdminProvider>
-          <Routes>
-            <Route path="/" element={<SessionHome />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route element={<RequireRole roles={["user", "admin", "police"]} />}>
-              <Route element={<UserLayout />}>
-                <Route path="/chat" element={<Chat />} />
-                <Route element={<RequireRole roles={["user", "admin"]} />}>
-                  <Route path="/bien-bao" element={<Signs />} />
-                  <Route path="/on-thi" element={<Study />} />
-                  <Route path="/on-thi/luyen-tap/:chapterId" element={<ChapterPractice />} />
-                  <Route path="/tien-do" element={<RedirectWithParams to="/on-thi" />} />
-                  <Route path="/exam" element={<Exam />} />
-                </Route>
-              </Route>
-            </Route>
-            <Route element={<RequireRole roles={["admin", "police"]} />}>
-              <Route path="/admin" element={<SessionHome />} />
-              <Route element={<AdminLayout />}>
-                <Route path="/admin/dashboard" element={<Dashboard />} />
-                <Route path="/admin/chatbot" element={<Chatbot />} />
-                <Route path="/admin/content" element={<Content />} />
-                <Route path="/admin/questions" element={<Questions />} />
-                <Route path="/admin/users" element={<Users />} />
-                <Route path="/admin/infrastructure" element={<Infrastructure />} />
-                <Route path="/admin/sources" element={<Sources />} />
-                <Route path="/admin/schema" element={<KagSchemaPage />} />
-                <Route path="/admin/benchmark" element={<Benchmark />} />
-
-                {/* Legacy route redirects (preserving query string) */}
-                <Route
-                  path="/admin/knowledge"
-                  element={
-                    <RedirectWithParams to="/admin/content" defaults={{ tab: "documents" }} />
-                  }
-                />
-                <Route
-                  path="/admin/documents"
-                  element={
-                    <RedirectWithParams
-                      to="/admin/content"
-                      defaults={{ tab: "documents" }}
-                      mapKey={{ source_id: "q" }}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/units"
-                  element={
-                    <RedirectWithParams
-                      to="/admin/content"
-                      defaults={{ tab: "units" }}
-                      mapKey={{ source_id: "q" }}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/signs"
-                  element={
-                    <RedirectWithParams
-                      to="/admin/content"
-                      defaults={{ tab: "signs" }}
-                      mapKey={{ source_id: "q" }}
-                    />
-                  }
-                />
-                <Route
-                  path="/admin/question-bank-settings"
-                  element={<RedirectWithParams to="/admin/questions" defaults={{ tab: "sets" }} />}
-                />
-                <Route path="/admin/imports" element={<ImportsRedirect defaultType="signs" />} />
-                <Route
-                  path="/admin/content-imports"
-                  element={<ImportsRedirect defaultType="questions" />}
-                />
-                <Route
-                  path="/admin/chatlogs"
-                  element={<RedirectWithParams to="/admin/users" defaults={{ tab: "logs" }} />}
-                />
-              </Route>
-            </Route>
-            <Route path="*" element={<SessionHome />} />
-          </Routes>
-          <Toast />
-        </AdminProvider>
-      </AuthProvider>
-    </BrowserRouter>
+    <AuthProvider>
+      <AdminProvider>
+        <Outlet />
+        <NotificationToast />
+      </AdminProvider>
+    </AuthProvider>
   );
+}
+
+const router = createBrowserRouter(
+  createRoutesFromElements(
+    <Route element={<AppProviders />}>
+      <Route path="/" element={<SessionHome />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route element={<RequireRole roles={["user", "admin", "police"]} />}>
+        <Route element={<UserLayout />}>
+          <Route path="/chat" element={<Chat />} />
+        </Route>
+      </Route>
+      <Route element={<RequireRole roles={["user"]} />}>
+        <Route element={<UserLayout />}>
+          <Route path="/bien-bao" element={<Signs />} />
+          <Route path="/on-thi" element={<Study />} />
+          <Route path="/on-thi/luyen-tap/:chapterId" element={<ChapterPractice />} />
+          <Route path="/tien-do" element={<RedirectWithParams to="/on-thi" />} />
+          <Route path="/exam" element={<Exam />} />
+        </Route>
+      </Route>
+      <Route element={<RequireRole roles={["admin", "police"]} />}>
+        <Route path="/admin" element={<SessionHome />} />
+        <Route element={<AdminLayout />}>
+          <Route path="/admin/dashboard" element={<Dashboard />} />
+          <Route path="/admin/chatbot" element={<Chatbot />} />
+          <Route path="/admin/content" element={<Content />} />
+          <Route path="/admin/questions" element={<Questions />} />
+          <Route path="/admin/users" element={<Users />} />
+          <Route path="/admin/infrastructure" element={<Infrastructure />} />
+          <Route path="/admin/sources" element={<Sources />} />
+          <Route path="/admin/schema" element={<KagSchemaPage />} />
+          <Route path="/admin/benchmark" element={<Benchmark />} />
+
+          {/* Legacy route redirects (preserving query string) */}
+          <Route
+            path="/admin/knowledge"
+            element={
+              <RedirectWithParams to="/admin/content" defaults={{ tab: "documents" }} />
+            }
+          />
+          <Route
+            path="/admin/documents"
+            element={
+              <RedirectWithParams
+                to="/admin/content"
+                defaults={{ tab: "documents" }}
+                mapKey={{ source_id: "q" }}
+              />
+            }
+          />
+          <Route
+            path="/admin/units"
+            element={
+              <RedirectWithParams
+                to="/admin/content"
+                defaults={{ tab: "units" }}
+                mapKey={{ source_id: "q" }}
+              />
+            }
+          />
+          <Route
+            path="/admin/signs"
+            element={
+              <RedirectWithParams
+                to="/admin/content"
+                defaults={{ tab: "signs" }}
+                mapKey={{ source_id: "q" }}
+              />
+            }
+          />
+          <Route
+            path="/admin/question-bank-settings"
+            element={<RedirectWithParams to="/admin/questions" defaults={{ tab: "sets" }} />}
+          />
+          <Route path="/admin/imports" element={<ImportsRedirect defaultType="signs" />} />
+          <Route
+            path="/admin/content-imports"
+            element={<ImportsRedirect defaultType="questions" />}
+          />
+          <Route
+            path="/admin/chatlogs"
+            element={<RedirectWithParams to="/admin/users" defaults={{ tab: "logs" }} />}
+          />
+        </Route>
+      </Route>
+      <Route path="*" element={<SessionHome />} />
+    </Route>,
+  ),
+);
+
+export default function App() {
+  return <RouterProvider router={router} />;
 }

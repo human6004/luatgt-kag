@@ -62,7 +62,7 @@ public class KagClient {
         this.inspectionFactory=inspectionFactory;
         this.inspectionClient=RestClient.builder().baseUrl(url).requestFactory(inspectionFactory).build();
         var servingFactory=new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build());
-        servingFactory.setReadTimeout(Duration.ofSeconds(900));
+        servingFactory.setReadTimeout(Duration.ofSeconds(15));
         this.servingClient=RestClient.builder().baseUrl(url).requestFactory(servingFactory).build();
     }
     @Value("${app.kag-query-timeout-seconds:600}")
@@ -122,15 +122,17 @@ public class KagClient {
                 !change.path("database_id").asText().matches("[A-Za-z0-9._:-]{1,128}")))
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Đích đồ thị không hợp lệ; tải lại danh sách");
             if(!read&&!deactivate&&(!Set.of("preview","activate").contains(action)||
-                !fields(change).equals(action.equals("activate")?Set.of("project_id","run_id","preview_id"):Set.of("project_id","run_id"))||
+                !(fields(change).equals(Set.of("project_id","run_id"))||
+                    action.equals("activate")&&fields(change).equals(Set.of("project_id","run_id","preview_id"))&&
+                    change.path("preview_id").asText().matches("[0-9a-f]{64}"))||
                 !bounded(change.path("project_id"),1,Integer.MAX_VALUE)||!change.path("run_id").asText().matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}")||
-                action.equals("activate")&&!change.path("preview_id").asText().matches("[0-9a-f]{64}")))
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Chọn project, phiên đã xác minh và xem trước lại trước khi kích hoạt");
+                !change.path("run_id").isTextual()))
+                throw codedError(HttpStatus.BAD_REQUEST,"INVALID_REQUEST","Yêu cầu chuyển đồ thị thiếu project hoặc mã phiên dựng hợp lệ.");
             String token=read?inspectionToken():readToken(configApplyTokenFile);
             RestClient.RequestHeadersSpec<?> request;
             if(read)request=servingClient.get().uri("/v1/serving");
             else {
-                request=servingClient.post().uri("/v1/serving/"+action).contentType(MediaType.APPLICATION_JSON).body(change);
+                request=(action.equals("activate")?servingClient:client).post().uri("/v1/serving/"+action).contentType(MediaType.APPLICATION_JSON).body(change);
             }
             String session=openSpgSession();if(session!=null)request.header("X-OpenSPG-Session",session);
             return request.header(HttpHeaders.AUTHORIZATION,"Bearer "+token).accept(MediaType.APPLICATION_JSON).exchange((req,res)->{
@@ -141,19 +143,21 @@ public class KagClient {
                     return body;
                 }
                 if(res.getStatusCode().value()!=200) {
-                    String code=errorCode(body);
-                    if(Set.of("INTERNAL_ERROR","BACKEND_UNAVAILABLE").contains(code))
-                        throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,BUILDER_UNREACHABLE);
+                    String code=body.path("error").path("code").asText();
+                    if(!code.matches("[A-Z_]{1,64}"))throw new IOException("Invalid serving error code");
                     String reason=switch(code) {
-                        case "CONFIG_CONFLICT" -> "Bản xem trước đã cũ. Tải lại và xem trước lần nữa";
-                        case "CONFIG_BUSY" -> deactivate?"Đồ thị đang dựng hoặc có thao tác khác. Dừng dựng trước rồi tải lại":"Dịch vụ đang xử lý yêu cầu khác. Chờ rồi tải lại trạng thái";
+                        case "CONFIG_CONFLICT" -> "Cấu hình model hoặc đồ thị vừa đổi. Bấm lại Dùng cho trợ lý.";
+                        case "CONFIG_BUSY" -> "kag-builder đang dựng, nhập hoặc chuyển đồ thị. Chờ thao tác xong rồi bấm lại.";
                         case "DELEGATION_DENIED" -> OPENSPG_LOGIN_REQUIRED;
-                        case "SCOPE_DENIED" -> "Không có quyền xem hoặc sử dụng đồ thị";
-                        case "RELEASE_MISMATCH" -> "Embedding đang chọn không khớp embedding đã dựng đồ thị (địa chỉ, model hoặc số chiều). Giữ nguyên địa chỉ và model, chỉ đổi API key; nếu đổi model thì phải dựng lại đồ thị";
-                        case "SOURCE_VALIDATION_FAILED" -> "Nguồn graph chưa đầy đủ hoặc khác bản đã xác minh. Kiểm văn bản nguồn và phạm vi dựng trước khi xuất bản";
-                        default -> "Chưa thể dùng đồ thị. Kiểm phiên đã xác minh, cấu trúc/chỉ mục và model đã kiểm tra ("+code+")";
+                        case "SCOPE_DENIED" -> "Tài khoản OpenSPG không sở hữu đồ thị này. Đăng nhập bằng tài khoản chủ project.";
+                        case "AUTH_REQUIRED","AUTH_INVALID" -> "kag-api từ chối xác thực dịch vụ. Kiểm tra token nội bộ của WebApp.";
+                        case "RELEASE_MISMATCH" -> "Embedding đang cấu hình khác Embedding đã dựng đồ thị. Đổi về cấu hình đã dựng rồi bấm lại.";
+                        case "SOURCE_VALIDATION_FAILED" -> "Nguồn hoặc chỉ mục của đồ thị khác bản đã dựng. Kiểm tra dữ liệu và chỉ mục Neo4j.";
+                        case "INTERNAL_ERROR" -> "kag-api gặp lỗi khi xử lý trạng thái đồ thị. Kiểm tra log kag-api.";
+                        case "BACKEND_UNAVAILABLE" -> BUILDER_UNREACHABLE;
+                        default -> body.path("error").path("message").asText("kag-api trả mã lỗi "+code+". Kiểm tra log kag-api.");
                     };
-                    throw new ResponseStatusException(HttpStatus.CONFLICT,reason);
+                    throw codedError(res.getStatusCode().value()==401?HttpStatus.SERVICE_UNAVAILABLE:res.getStatusCode(),code,reason);
                 }
                 if(read) {
                     if(!body.path("contract_version").asText().equals("builder-serving-v1")||!body.path("runs").isArray()||
@@ -167,15 +171,29 @@ public class KagClient {
                 return body;
             });
         } catch(ResponseStatusException e) {throw e;}
-        catch(ResourceAccessException e) {throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,BUILDER_UNREACHABLE);}
-        catch(Exception e) {throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Chưa xác nhận được trạng thái đồ thị phục vụ; tải lại trước khi thao tác tiếp");}
+        catch(ResourceAccessException e) {throw kagApiUnavailable(e);}
+        catch(Exception e) {throw codedError(HttpStatus.SERVICE_UNAVAILABLE,"KAG_SERVING_INVALID_RESPONSE",
+            "kag-api trả trạng thái đồ thị không hợp lệ. Kiểm tra log và phiên bản kag-api.");}
+    }
+    private static ResponseStatusException codedError(HttpStatusCode status,String code,String message) {
+        var error=new ResponseStatusException(status,message);
+        error.getBody().setProperty("code",code);
+        return error;
+    }
+    private static ResponseStatusException kagApiUnavailable(ResourceAccessException e) {
+        boolean timeout=e.getMostSpecificCause() instanceof java.net.http.HttpTimeoutException;
+        return codedError(timeout?HttpStatus.GATEWAY_TIMEOUT:HttpStatus.SERVICE_UNAVAILABLE,
+            timeout?"KAG_API_TIMEOUT":"KAG_API_UNAVAILABLE",timeout
+                ?"kag-api không phản hồi kịp. Kiểm tra dịch vụ kag-api rồi thử lại."
+                :"Không kết nối được kag-api. Kiểm tra dịch vụ kag-api rồi thử lại.");
     }
     private void validateServingOperation(JsonNode body) throws IOException {
         String state=body.path("state").asText();
         if(!fields(body).equals(Set.of("contract_version","state","project_id","run_id","code","result"))||
             !body.path("contract_version").asText().equals("builder-serving-operation-v1")||!Set.of("NOT_RUN","PREPARING","COMPLETE","FAILED","INTERRUPTED").contains(state)||
             (state.equals("NOT_RUN")?!body.path("project_id").isNull()||!body.path("run_id").isNull():!bounded(body.path("project_id"),1,Integer.MAX_VALUE)||!body.path("run_id").asText().matches("[A-Za-z0-9][A-Za-z0-9._-]{0,127}"))||
-            (Set.of("FAILED","INTERRUPTED").contains(state)?!body.path("code").asText().matches("[A-Z_]{1,64}"):!body.path("code").isNull()))throw new IOException();
+            (Set.of("FAILED","INTERRUPTED").contains(state)?!body.path("code").asText().matches("[A-Z_]{1,64}"):
+                !body.path("code").isNull()&&!(state.equals("PREPARING")&&body.path("code").asText().equals("EMBEDDING_CHECK"))))throw new IOException();
         var result=body.path("result");
         if(state.equals("COMPLETE")? !result.path("status").asText().equals("ACTIVE")||!result.path("project_id").equals(body.path("project_id"))||!result.path("run_id").equals(body.path("run_id"))||!result.path("preview_id").asText().matches("[0-9a-f]{64}"):!result.isNull())throw new IOException();
     }
@@ -251,7 +269,7 @@ public class KagClient {
             boolean inputs="inputs".equals(action)||"check-inputs".equals(action);
             boolean configuration=Set.of("configuration","save-configuration","preflight").contains(action==null?"":action);
             String path=action==null?"status":inputs?"inputs":action.equals("save-configuration")?"configuration":structure||clear?action.replace('-', '/'):action;
-            var transport=graph||sources||structure||clear||packages||Set.of("save-configuration","projects","selection","abandon").contains(action==null?"":action)?builderConfigurationClient:builderClient;
+            var transport=graph||sources||structure||clear||packages||Set.of("save-configuration","projects","selection","abandon","resume").contains(action==null?"":action)?builderConfigurationClient:builderClient;
             RestClient.RequestHeadersSpec<?> request=read?transport.get().uri("/v1/builder/"+path):
                 transport.post().uri("/v1/builder/"+path).contentType(MediaType.APPLICATION_JSON).body(payload==null?Map.of():payload);
             if(revision!=null)request.header(HttpHeaders.IF_MATCH,revision);
@@ -754,7 +772,9 @@ public class KagClient {
                 validateLLMCredentials(body);return body;
             });
         } catch(ResponseStatusException e) {throw e;}
-        catch(Exception e) {throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Không đọc hoặc lưu được cấu hình model. Kiểm tra dịch vụ, quyền credentials-write và storage.");}
+        catch(ResourceAccessException e) {throw kagApiUnavailable(e);}
+        catch(Exception e) {throw codedError(HttpStatus.SERVICE_UNAVAILABLE,"KAG_MODEL_CONFIG_INVALID_RESPONSE",
+            "kag-api không trả cấu hình model hợp lệ. Kiểm tra quyền đọc tệp cấu hình và log kag-api.");}
     }
     private static boolean llmOptions(JsonNode value,boolean input) {
         if(value==null)return false;
@@ -874,7 +894,9 @@ public class KagClient {
                 validateChatRetrieval(body);return body;
             });
         } catch(ResponseStatusException e) {throw e;}
-        catch(Exception e) {throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Không đọc hoặc ghi được cấu hình Retrieval. Kiểm tra dịch vụ, quyền truy cập và cấu hình đã lưu.");}
+        catch(ResourceAccessException e) {throw kagApiUnavailable(e);}
+        catch(Exception e) {throw codedError(HttpStatus.SERVICE_UNAVAILABLE,"KAG_RETRIEVAL_CONFIG_INVALID_RESPONSE",
+            "kag-api không trả cấu hình tìm kiếm hợp lệ. Kiểm tra quyền đọc tệp cấu hình và log kag-api.");}
     }
     private static boolean retrievalValues(JsonNode value) {
         return value!=null&&fields(value).equals(Set.of("top_k","expand"))&&bounded(value.path("top_k"),1,30)&&value.path("expand").isBoolean();
@@ -1588,7 +1610,7 @@ public class KagClient {
                 String remoteId=res.getHeaders().getFirst("X-Request-ID");
                 if(remoteId!=null&&remoteId.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))diagnostic.put("remote_id",remoteId);
                 diagnostic.put("stage",res.getStatusCode().is2xxSuccessful()?"validation":"upstream");
-                if(!res.getStatusCode().is2xxSuccessful()) return abstained(res,admitted);
+                if(!res.getStatusCode().is2xxSuccessful()) return queryError(res,admitted);
                 verifyHeaders(res.getHeaders(),admitted,MediaType.APPLICATION_JSON);
                 byte[] bytes=res.getBody().readNBytes(256*1024+1);
                 if(bytes.length>256*1024) throw new IOException("KAG response too large");
@@ -1599,6 +1621,8 @@ public class KagClient {
             if(!Thread.currentThread().isInterrupted()) LOG.warn(
                 "KAG_QUERY_FAILURE request_id={} remote_id={} stage={} status={} error_type={} elapsed_ms={}",
                 localId,diagnostic.get("remote_id"),diagnostic.get("stage"),diagnostic.get("status"),e.getClass().getSimpleName(),Long.toString((System.nanoTime()-started)/1_000_000));
+            if(e instanceof ResponseStatusException response&&response.getBody().getProperties()!=null&&
+                response.getBody().getProperties().containsKey("code"))throw response;
             throw unavailable();
         }
     }
@@ -1640,25 +1664,33 @@ public class KagClient {
         });
     }
     private record Admitted(byte[] body,String token,LocalDate date,Pins pins) {}
-    private JsonNode abstained(ClientHttpResponse response,Admitted admitted) throws IOException {
+    private JsonNode queryError(ClientHttpResponse response,Admitted admitted) throws IOException {
         var headers=response.getHeaders(); var media=headers.getContentType();
-        if(response.getStatusCode().value()!=503||media==null||!media.getType().equalsIgnoreCase("application")||!media.getSubtype().equalsIgnoreCase("json")||
+        if(media==null||!media.getType().equalsIgnoreCase("application")||!media.getSubtype().equalsIgnoreCase("json")||
             (media.getCharset()!=null&&!media.getCharset().equals(StandardCharsets.UTF_8))||headers.containsKey(HttpHeaders.CONTENT_ENCODING)||
             !List.of("no-store").equals(headers.get(HttpHeaders.CACHE_CONTROL))) throw new IOException("Unverified KAG error");
         byte[] bytes=response.getBody().readNBytes(256*1024+1);
         if(bytes.length>256*1024) throw new IOException("KAG response too large");
         var body=parse(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(),admitted.token());
         if(!fields(body).equals(Set.of("request_id","error","native_state"))||!fields(body.path("error")).equals(Set.of("code","message","retryable"))||
-            !body.path("error").path("code").isTextual()||!body.path("error").path("code").asText().equals("KAG_ABSTAINED")||
+            !body.path("error").path("code").isTextual()||
             !text(body.path("error").path("message"),4000,true)||!body.path("error").path("retryable").isBoolean()||body.path("error").path("retryable").asBoolean()||
-            !body.path("native_state").isTextual()||!body.path("native_state").asText().equals("abstained")||!text(body.path("request_id"),36,true)) throw new IOException("Unverified KAG abstention");
+            !text(body.path("request_id"),36,true)) throw new IOException("Unverified KAG error");
         String id=body.path("request_id").asText();
         if(!UUID.fromString(id).toString().equals(id)) throw new IOException("Invalid request identity");
         echo(headers,"X-Request-ID",id);
         // Native errors have no success identity echoes; reject mismatches when echoes are present.
         for(var pin:Map.of("X-KAG-Release-ID",admitted.pins().release(),admitted.pins().sourceHeader(),admitted.pins().snapshot(),"X-KAG-As-Of",admitted.date().toString()).entrySet())
             if(headers.containsKey(pin.getKey())) echo(headers,pin.getKey(),pin.getValue());
-        currentDate(admitted.date()); return json.createObjectNode().put("state","KAG_ABSTAINED");
+        currentDate(admitted.date());
+        String code=body.path("error").path("code").asText();
+        if(response.getStatusCode().value()==503&&code.equals("KAG_ABSTAINED")&&body.path("native_state").asText().equals("abstained"))
+            return json.createObjectNode().put("state","KAG_ABSTAINED");
+        if(body.path("native_state").isNull()&&Set.of("CHAT_MODEL_REQUIRED","CHAT_BLOCKED","CHAT_PROXY_POLICY_UNVERIFIED",
+            "CHAT_AUTH_FAILED","CHAT_MODEL_NOT_FOUND","CHAT_RATE_LIMITED","CHAT_PROVIDER_ERROR","CHAT_NETWORK_ERROR","CHAT_TIMEOUT",
+            "EMBEDDING_PROVIDER_ERROR","EMBEDDING_BLOCKED","EMBEDDING_PROXY_POLICY_UNVERIFIED").contains(code))
+            throw codedError(HttpStatus.SERVICE_UNAVAILABLE,code,"Không kết nối được model trợ lý.");
+        throw new IOException("Unverified KAG error");
     }
     private static boolean searchQueries(JsonNode value) {
         return value.isArray()&&value.size()<=3&&value.valueStream().allMatch(query->text(query,4000,true));

@@ -24,8 +24,11 @@ public class SignDatasetImages {
     }
 
     Path find(JsonNode sign) {
-        if (!"QCVN 41:2024/BGTVT".equals(sign.path("qcvn").asText())) return null;
-        Path path = images.get(sign.path("code").asText() + ".svg");
+        String qcvn = sign.path("qcvn").asText();
+        String fileName = sign.path("code").asText() + ".svg";
+        if (!"QCVN 41:2019/BGTVT".equals(qcvn)
+            && !"QCVN 41:2024/BGTVT".equals(qcvn)) return null;
+        Path path = images.get(fileName);
         return path != null && Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS) && Files.isReadable(path)
             ? path : null;
     }

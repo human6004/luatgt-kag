@@ -358,6 +358,7 @@ export default function AdminBenchmark() {
     if (!jobId) return;
     const controller = new AbortController();
     let pending = false;
+    let wasRunning = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     async function poll() {
       if (pending || controller.signal.aborted) return;
@@ -370,11 +371,17 @@ export default function AdminBenchmark() {
           );
           setJobError("");
           setNow(Date.now());
-          if (value.state === "RUNNING" && timer === undefined)
-            timer = setInterval(() => {
-              void poll();
-            }, 2000);
-          else if (value.state !== "RUNNING") clearInterval(timer);
+          if (value.state === "RUNNING") {
+            wasRunning = true;
+            if (timer === undefined) timer = setInterval(() => void poll(), 2000);
+          } else {
+            clearInterval(timer);
+            if (wasRunning) {
+              if (value.state === "COMPLETE") notify("Đã hoàn tất lượt đánh giá.");
+              if (value.state === "STOPPED") notify("Đã dừng lượt đánh giá.");
+              if (value.state === "FAILED") notify("Lượt đánh giá thất bại. Xem chi tiết lượt chạy.", "error");
+            }
+          }
         }
       } catch (error) {
         if (!controller.signal.aborted) setJobError(inspectionError(error));
@@ -387,7 +394,7 @@ export default function AdminBenchmark() {
       controller.abort();
       clearInterval(timer);
     };
-  }, [jobId, pollVersion]);
+  }, [jobId, pollVersion, notify]);
 
   const rawCat = params.get("cat") ?? "all";
   const cat = rawCat === "all" || categories.some(([id]) => id === rawCat) ? rawCat : "all";
@@ -581,7 +588,7 @@ export default function AdminBenchmark() {
       });
       updateUrl({ job: result.run_id_job, dataset: selected.id, cat: null });
     } catch (error) {
-      notify(inspectionError(error));
+      notify(inspectionError(error), "error");
     } finally {
       setRunBusy(false);
     }
@@ -600,7 +607,7 @@ export default function AdminBenchmark() {
       setStopRequested(true);
       setJobError("");
     } catch (error) {
-      notify(inspectionError(error));
+      notify(inspectionError(error), "error");
     } finally {
       setRunBusy(false);
     }
@@ -613,7 +620,7 @@ export default function AdminBenchmark() {
       if (!response.ok) throw new Error(`Không tải được tệp (${response.status}).`);
       saveBlob(await response.blob(), filename);
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Không tải được tệp.");
+      notify(error instanceof Error ? error.message : "Không tải được tệp.", "error");
     } finally {
       setBusy(false);
     }
@@ -623,11 +630,11 @@ export default function AdminBenchmark() {
     const name = importName.trim();
     setImportErrors([]);
     if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name) || name.includes("..") || name === ".") {
-      notify("Tên bộ câu hỏi cần 1–64 chữ, số, _, -, dấu chấm; không nhận ..");
+      notify("Tên bộ câu hỏi cần 1–64 chữ, số, _, -, dấu chấm; không nhận ..", "error");
       return;
     }
     if (!file.name.toLowerCase().endsWith(".json") || file.size > 8 * 1024 * 1024) {
-      notify("Chọn tệp .json không quá 8 MiB.");
+      notify("Chọn tệp .json không quá 8 MiB.", "error");
       return;
     }
     setBusy(true);
@@ -651,7 +658,7 @@ export default function AdminBenchmark() {
           throw new Error("Phản hồi lỗi nhập dữ liệu không hợp lệ.");
         }
         setImportErrors(errors);
-        notify("Tệp có lỗi; chưa lưu bộ câu hỏi.");
+        notify("Tệp có lỗi. Chưa lưu bộ câu hỏi.", "error");
         return;
       }
       if (!response.ok)
@@ -667,7 +674,7 @@ export default function AdminBenchmark() {
       datasetData.reload();
       data.reload();
     } catch (error) {
-      notify(error instanceof Error ? error.message : "Nhập dữ liệu thất bại.");
+      notify(error instanceof Error ? error.message : "Nhập dữ liệu thất bại.", "error");
     } finally {
       setBusy(false);
     }

@@ -27,5 +27,7 @@ public class LearningController {
     @GetMapping("/exams/{id}") Map<String,Object> exam(@PathVariable UUID id,JwtAuthenticationToken auth) { return service.exam(id,auth); }
     @PutMapping("/exams/{id}/answers/{questionId}") Map<String,Object> answer(@PathVariable UUID id,@PathVariable UUID questionId,@Valid @RequestBody AnswerRequest choice,JwtAuthenticationToken auth) { return service.answer(id,questionId,choice,auth); }
     @PostMapping("/exams/{id}/submit") Map<String,Object> submit(@PathVariable UUID id,JwtAuthenticationToken auth) { return service.submit(id,auth); }
+    @DeleteMapping("/exams/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void discard(@PathVariable UUID id,JwtAuthenticationToken auth) { service.discard(id,auth); }
     @GetMapping("/exams") List<Map<String,Object>> history(JwtAuthenticationToken auth) { return service.history(auth); }
 }

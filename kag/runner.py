@@ -814,9 +814,6 @@ def _graph_batches(config, state, verified, reader, writer, kind, output, stop):
         key, digest = str(ordinal), c3._spec_hash(specs)
         prior = state.begin_batch(stage, key, digest)
         if prior['state'] == 'CONFIRMED':
-            result = verify_batch(reader, specs, **readback)
-            if any(prior['result'].get(k) != v for k, v in result.items()):
-                raise RunBlocked('INTEGRITY')
             continue
         writes = (prior['result'] or {}).get('graph_writes', 0)
         result = None
@@ -1001,8 +998,9 @@ def _execute(config, run_id, resume, project_client, reader, vectorizer_factory,
             if output is None: raise RunBlocked('INTEGRITY')
             for result in output.values(): _check_output(state, result)
         else:
-            replay = _replay_index(config, state, verified) if config['vector_policy'] == 'replay-existing' else None
-            _vectorize(config, state, verified, replay, vectorizer_factory, stop, resume=resume)
+            if not state.completed_stage('vectorize'):
+                replay = _replay_index(config, state, verified) if config['vector_policy'] == 'replay-existing' else None
+                _vectorize(config, state, verified, replay, vectorizer_factory, stop, resume=resume)
             output = _export(config, state, stop)
         expected_path = state._owned_file('expected.sqlite3')
         expected = index_expected(expected_path, _jsonl(_check_output(state, output['nodes'])),

@@ -113,13 +113,13 @@ def schema_changes(current, desired):
 
 
 @contextmanager
-def target_state(project_id, token, *, for_write=True, check_structure=False, dimension=None):
+def target_state(project_id, token, *, for_write=True, check_structure=False, dimension=None, read_target=None):
     from kag.bootstrap import initialize
     initialize()
     from knext.project.client import ProjectClient
     from knext.schema.client import SchemaClient, SchemaSession
     from knext.schema.marklang.schema_ml import SPGSchemaMarkLang
-    target = selected_target(project_id, token, for_write=for_write)
+    target = selected_target(project_id, token, for_write=for_write) if for_write or read_target is None else read_target
     projects = ProjectClient(host_addr=target['endpoints']['openspg']); bound_sdk_requests(projects)
     reader = Neo4jReadClient(target['endpoints']['neo4j_http'], target['database'],
         username=os.environ['KAG_NEO4J_USERNAME'], password=os.environ['KAG_NEO4J_PASSWORD'], timeout=60)

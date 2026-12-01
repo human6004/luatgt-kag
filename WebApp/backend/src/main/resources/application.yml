@@ -16,8 +16,8 @@ spring:
     url: ${REDIS_URL:redis://localhost:6379}
     repositories.enabled: false
   servlet.multipart:
-    max-file-size: 20MB
-    max-request-size: 21MB
+    max-file-size: 100MB
+    max-request-size: 105MB
 server:
   port: 8080
   error.include-message: never
