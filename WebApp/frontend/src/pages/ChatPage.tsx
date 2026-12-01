@@ -2,6 +2,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { api, send as request } from "../api";
 import { useAdmin } from "../admin/store";
 import { Notice, useTask } from "./shared/shared";
+import CitationDocument from "./shared/CitationDocument";
 import ActivityTimeline from "./shared/ChatActivity";
 import {
   citationAnswerPrefix,
@@ -228,10 +229,7 @@ export default function ChatPage() {
     if (!selectedCitation) return;
     citationCloseRef.current?.focus();
     function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        updateUrl({ cite: null });
-        citationTriggerRef.current?.focus();
-      }
+      if (event.key === "Escape") closeCitation();
     }
     document.addEventListener("keydown", handleEscape);
     return () => document.removeEventListener("keydown", handleEscape);
@@ -269,6 +267,13 @@ export default function ChatPage() {
     citationTriggerRef.current = trigger;
     if (turnId === citationTurn && index === citeIndex) citationCloseRef.current?.focus();
     else updateUrl({ cite: `${turnId}:${index}` });
+  }
+
+  function closeCitation() {
+    updateUrl({ cite: null });
+    const trigger = citationTriggerRef.current;
+    const summary = trigger?.closest("details:not([open])")?.querySelector("summary");
+    (summary ?? trigger)?.focus();
   }
 
   function answerText(message: Message, text = message.text) {
@@ -729,60 +734,52 @@ export default function ChatPage() {
                       <div className="space-y-3 font-sans text-[16px] leading-[1.7] text-navy whitespace-pre-wrap break-words">
                         {answerBody(m)}
                       </div>
-                      {m.citations && m.citations.length > 0 && /\[\d+\]/.test(m.text) && (
+                      {!!m.citations?.length && (
                         <details className="mt-3 text-sm text-navy">
                           <summary className="cursor-pointer font-medium">Nguyên văn trích dẫn</summary>
-                          {m.citations.map((citation, index) => (
-                            <blockquote key={index} className="mt-2 whitespace-pre-wrap border-l border-line pl-3">
-                              <span className="font-medium">[{index + 1}] {citation.label}</span>
-                              {"\n"}{citation.raw.quote}
-                            </blockquote>
-                          ))}
-                        </details>
-                      )}
-                      {!!m.citations?.length && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {m.citations.map((citation, referenceIndex) => {
-                            const isSelected =
-                              citationTurn === m.turnId && citeIndex === referenceIndex;
-                            return (
-                              <div
-                                key={`${citation.title}-${citation.clause}-${referenceIndex}`}
-                                className="inline-flex max-w-full items-center gap-1"
-                              >
-                                <button
-                                  type="button"
-                                  onClick={(event) =>
-                                    openCitation(m.turnId, referenceIndex, event.currentTarget)
-                                  }
-                                  aria-controls={isSelected ? "legal-citation-panel" : undefined}
-                                  aria-expanded={isSelected}
-                                  className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-left text-xs text-accent-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                                    isSelected
-                                      ? "border-accent bg-selected"
-                                      : "border-line bg-surface hover:border-accent/60 hover:bg-selected"
-                                  }`}
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {m.citations.map((citation, referenceIndex) => {
+                              const isSelected =
+                                citationTurn === m.turnId && citeIndex === referenceIndex;
+                              return (
+                                <div
+                                  key={`${citation.title}-${citation.clause}-${referenceIndex}`}
+                                  className="inline-flex max-w-full items-center gap-1"
                                 >
-                                  <span className="shrink-0 font-semibold">
-                                    [{referenceIndex + 1}]
-                                  </span>
-                                  <span className="[overflow-wrap:anywhere]">{citation.label}</span>
-                                </button>
-                                {citation.originalUrl && (
-                                  <a
-                                    href={citation.originalUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    aria-label={`Mở văn bản gốc: ${citation.title}, trích dẫn ${referenceIndex + 1}`}
-                                    className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-strong hover:bg-selected hover:underline focus-visible:outline-2 focus-visible:outline-accent-strong"
+                                  <button
+                                    type="button"
+                                    onClick={(event) =>
+                                      openCitation(m.turnId, referenceIndex, event.currentTarget)
+                                    }
+                                    aria-controls={isSelected ? "legal-citation-panel" : undefined}
+                                    aria-expanded={isSelected}
+                                    className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-left text-xs text-accent-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                                      isSelected
+                                        ? "border-accent bg-selected"
+                                        : "border-line bg-surface hover:border-accent/60 hover:bg-selected"
+                                    }`}
                                   >
-                                    Bản gốc <span aria-hidden="true">↗</span>
-                                  </a>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
+                                    <span className="shrink-0 font-semibold">
+                                      [{referenceIndex + 1}]
+                                    </span>
+                                    <span className="[overflow-wrap:anywhere]">{citation.label}</span>
+                                  </button>
+                                  {citation.originalUrl && (
+                                    <a
+                                      href={citation.originalUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={`Mở văn bản gốc: ${citation.title}, trích dẫn ${referenceIndex + 1}`}
+                                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-strong hover:bg-selected hover:underline focus-visible:outline-2 focus-visible:outline-accent-strong"
+                                    >
+                                      Bản gốc <span aria-hidden="true">↗</span>
+                                    </a>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </details>
                       )}
                     </div>
                   ),
@@ -807,27 +804,11 @@ export default function ChatPage() {
           citations={data.rows.find((row) => row.id === citationTurn)?.citations}
           historyRef={showList ? historyRef : undefined}
           closeRef={citationCloseRef}
-          onClose={() => {
-            updateUrl({ cite: null });
-            citationTriggerRef.current?.focus();
-          }}
+          onClose={closeCitation}
         />
       )}
     </div>
   );
-}
-
-function reflowSourceText(text: string) {
-  // Join likely PDF line wraps, keeping blank lines and the starts of legal list items.
-  return text.replace(/([\p{L}\p{N},)])[ \t]*\n[ \t]*(?=\p{Ll}{2,}|\d+[ \t]+\p{Ll})/gu, "$1 ");
-}
-
-function formatSourceText(text: string) {
-  return text.replace(/\n(?:[ \t]*\n){2,}/g, "\n\n")
-    .split(/(^#{1,6}[ \t]+[^\n]+)/m)
-    .map((part, index) => index % 2
-      ? <strong key={index} className="font-semibold text-navy">{part.replace(/^#{1,6}[ \t]+/, "")}</strong>
-      : reflowSourceText(part));
 }
 
 function CitationSource({ reference, citations, historyRef, closeRef, onClose }: {
@@ -846,7 +827,6 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
   }>();
   const panelRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const markRef = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number; keepQuote: boolean } | null>(null);
   const keepQuote = useRef(false);
   const minWidth = 320;
@@ -896,7 +876,7 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
 
   const scrollToQuote = useCallback((behavior?: ScrollBehavior) => {
     const container = scrollRef.current;
-    const mark = markRef.current;
+    const mark = container?.querySelector("mark");
     if (!container || !mark) return;
     container.scrollTo({
       top: container.scrollTop + mark.getBoundingClientRect().top -
@@ -912,7 +892,7 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
   }, [panelWidth, scrollToQuote]);
 
   useEffect(() => {
-    if (!source || !markRef.current) return;
+    if (!source) return;
     let cancelled = false;
     // Font loading can shift a citation thousands of pixels down a long document.
     void globalThis.document.fonts.ready.then(() => {
@@ -924,9 +904,13 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
   }, [source, document, scrollToQuote]);
 
   function quoteInView() {
-    const mark = markRef.current?.getBoundingClientRect();
-    const viewport = scrollRef.current?.getBoundingClientRect();
-    return !!(mark && viewport && mark.top < viewport.bottom && mark.bottom > viewport.top);
+    const container = scrollRef.current;
+    if (!container) return false;
+    const viewport = container.getBoundingClientRect();
+    return Array.from(container.querySelectorAll("mark")).some((mark) => {
+      const rect = mark.getBoundingClientRect();
+      return rect.top < viewport.bottom && rect.bottom > viewport.top;
+    });
   }
 
   function resize(next: number, alignQuote: boolean) {
@@ -939,11 +923,6 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
   const text = document?.text ?? source?.text ?? citation.quote;
   const start = document?.start ?? (source ? text.indexOf(citation.quote) : -1);
   const end = document?.end ?? start + citation.quote.length;
-  const before = useMemo(
-    () => formatSourceText((start < 0 ? text : text.slice(0, start)).replace(/^(?:[ \t]*\n)+/, "")),
-    [text, start],
-  );
-  const after = useMemo(() => start >= 0 ? formatSourceText(text.slice(end)) : null, [text, start, end]);
   const metadata = source && citation.source?.metadata;
   const location = metadata && [
     ["Điều", metadata.dieu_number],
@@ -1043,26 +1022,13 @@ function CitationSource({ reference, citations, historyRef, closeRef, onClose }:
           </div>
         </div>
       </header>
-      <div id="legal-citation-content" ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4 lg:px-6">
+      <div id="legal-citation-content" ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-hover px-3 py-4 sm:px-4">
         {source && !document && (
           <p className="mb-3 text-xs text-muted">
             Chưa định vị được trích dẫn trong toàn văn. Đang hiển thị đoạn nguồn đã lưu.
           </p>
         )}
-        <blockquote className="whitespace-pre-wrap break-words text-[15px] leading-[1.75] text-text-secondary">
-          {before}
-          {start >= 0 && (
-            <>
-              <mark
-                ref={markRef}
-                className="rounded-sm bg-amber-200/85 text-navy [box-decoration-break:clone]"
-              >
-                {reflowSourceText(text.slice(start, end))}
-              </mark>
-              {after}
-            </>
-          )}
-        </blockquote>
+        <CitationDocument text={text} start={start} end={end} />
         {source && (
           <p className="mt-3 text-xs text-muted">
             Trích đoạn khớp nguồn; không xác nhận hiệu lực hiện hành.
