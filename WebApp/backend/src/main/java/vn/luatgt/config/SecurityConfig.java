@@ -8,6 +8,7 @@ import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.*;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -38,6 +39,7 @@ public class SecurityConfig {
     @Bean SecurityFilterChain filter(HttpSecurity http, AccountRepository accounts) throws Exception {
         return http.csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/register", "/api/auth/login", "/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.DELETE, "/api/admin/documents/deletion-batch").hasRole("ADMIN")
                 .requestMatchers("/api/admin/questions/**", "/api/admin/signs/**", "/api/admin/documents/**",
                     "/api/admin/content/**", "/api/admin/imports/**", "/api/admin/units/**",
                     "/api/admin/law-relations/**", "/api/admin/penalties/**", "/api/admin/chatlogs/**").hasAnyRole("ADMIN", "POLICE")

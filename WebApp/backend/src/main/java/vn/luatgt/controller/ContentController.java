@@ -4,8 +4,10 @@ import jakarta.validation.Valid;
 import java.util.*;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import vn.luatgt.dto.ContentChangeRequest;
+import vn.luatgt.dto.DocumentDeletionRequest;
 import vn.luatgt.dto.ImportRequest;
 import vn.luatgt.dto.PublicationRequest;
 import vn.luatgt.dto.BatchPublicationRequest;
@@ -30,5 +32,7 @@ public class ContentController {
     @PutMapping("/admin/content/{id}") Map<String,Object> edit(@PathVariable UUID id,@Valid @RequestBody ContentChangeRequest input) { return service.edit(id,input); }
     @PostMapping("/admin/content/{id}/publication") Map<String,Object> publish(@PathVariable UUID id,@Valid @RequestBody PublicationRequest input) { return service.publish(id,input); }
     @PostMapping("/admin/{kind:questions|signs|documents}/publication-batch") void batch(@PathVariable String kind,@Valid @RequestBody BatchPublicationRequest input) { service.batchPublication(kind,input); }
+    @DeleteMapping("/admin/documents/deletion-batch") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void deleteDocuments(@Valid @RequestBody DocumentDeletionRequest input) { service.deleteDocuments(input); }
     @DeleteMapping("/admin/questions/{id}") void deleteQuestion(@PathVariable UUID id,@RequestParam long version) { service.deleteQuestion(id,version); }
 }

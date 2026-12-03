@@ -6,6 +6,7 @@ import { normalizeImport } from "./import-normalization"
 import { publicationBatchBody } from "./question-publication"
 
 import { api, media, send, type ContentRecord } from "../../api"
+import { useAuth } from "../../auth"
 
 import {
   Button,
@@ -166,6 +167,8 @@ function sourceGraphContext(parameters: URLSearchParams) {
 export function ContentManager({ kind }: { kind: ContentKind }) {
   const resource = kind === "units" ? "/admin/units" : "/admin/content"
   const { notify } = useAdmin()
+  const { session } = useAuth()
+  const canDeleteDocuments = kind === "documents" && session?.role === "admin"
 
   const [parameters, setParameters] = useSearchParams()
 
@@ -196,6 +199,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     }[]>([])
 
   const [checked, setChecked] = useState<Set<string>>(() => new Set())
+  const [pendingDelete, setPendingDelete] = useState<ContentRecord[]>([])
 
   const [pdfPreview, setPdfPreview] = useState("")
 
@@ -344,6 +348,25 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
     })
   }
 
+  function closeDelete() {
+    if (task.busy) return
+    task.clearError()
+    setPendingDelete([])
+  }
+
+  function deleteDocuments() {
+    void task.run(async () => {
+      await api(
+        "/admin/documents/deletion-batch",
+        send("DELETE", { rows: pendingDelete.map(({ id, version }) => ({ id, version })) }),
+      )
+      notify(`Đã xóa ${pendingDelete.length} văn bản.`)
+      setPendingDelete([])
+      setChecked(new Set())
+      data.reload()
+    })
+  }
+
   function openEdit(row: ContentRecord) {
     task.clearError()
 
@@ -429,7 +452,7 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
         </p>
       )}
       <Notice {...data} retry={data.reload} />
-      <Notice error={!selected ? task.error : undefined} />
+      <Notice error={!selected && !pendingDelete.length ? task.error : undefined} />
       <ContentStats
         total={data.value?.length}
         published={data.value?.filter((row) => row.published).length}
@@ -502,7 +525,25 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           >
             Hủy xuất bản ({chosenPublished.length})
           </Button>
+          {canDeleteDocuments && (
+            <Button
+              variant="danger"
+              disabled={
+                task.busy || data.loading || !chosen.length || chosenPublished.length > 0 || chosen.length > 600
+              }
+              onClick={() => {
+                task.clearError()
+                setBatchError("")
+                setPendingDelete(chosen)
+              }}
+            >
+              Xóa bản ghi đã chọn
+            </Button>
+          )}
         </div>
+        {canDeleteDocuments && chosenPublished.length > 0 && (
+          <p className="w-full text-xs text-muted">Hủy xuất bản các văn bản đã chọn trước khi xóa.</p>
+        )}
         {(chosenDrafts.length > 600 || chosenPublished.length > 600) && (
           <p className="w-full text-xs text-muted">
             Mỗi lần thao tác tối đa 600 bản ghi.
@@ -593,6 +634,34 @@ export function ContentManager({ kind }: { kind: ContentKind }) {
           )}
         </tbody>
       </Table>
+      <Modal
+        open={pendingDelete.length > 0}
+        title="Xóa văn bản đã chọn"
+        onClose={closeDelete}
+        footer={
+          <>
+            <Button disabled={task.busy} onClick={closeDelete}>
+              Hủy
+            </Button>
+            <Button variant="danger" disabled={task.busy} onClick={deleteDocuments}>
+              Xác nhận xóa
+            </Button>
+          </>
+        }
+      >
+        {task.error && (
+          <p role="alert" className="mb-3 whitespace-pre-line text-sm text-red-700">{task.error}</p>
+        )}
+        <p className="text-sm text-muted">
+          Xóa vĩnh viễn {pendingDelete.length} văn bản và lịch sử phiên bản của chúng?
+          Cả đợt sẽ dừng nếu còn văn bản đang được sử dụng.
+        </p>
+        <ul className="mt-3 max-h-48 list-disc space-y-1 overflow-y-auto pl-5 text-sm">
+          {pendingDelete.map((row) => (
+            <li key={row.id}>{row.externalId} · {String(row.data.title ?? "")}</li>
+          ))}
+        </ul>
+      </Modal>
       {selected && (
         <Modal
           open={!!selected}

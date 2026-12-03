@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import vn.luatgt.dto.ContentChangeRequest;
+import vn.luatgt.dto.DocumentDeletionRequest;
 import vn.luatgt.dto.ImportRequest;
 import vn.luatgt.dto.PublicationRequest;
 import vn.luatgt.dto.BatchPublicationRequest;
@@ -17,19 +18,21 @@ import vn.luatgt.model.Content;
 import vn.luatgt.repository.ContentRepository;
 import vn.luatgt.repository.ContentHistoryRepository;
 import vn.luatgt.repository.LawRelationRepository;
+import vn.luatgt.repository.PenaltyRepository;
 import vn.luatgt.model.ContentHistory;
 
 @Service
 public class ContentService {
     private final ContentRepository contents; private final ObjectMapper json;
     private final ContentHistoryRepository history; private final LawRelationRepository relations;
+    private final PenaltyRepository penalties;
     private final KagSchema schema;
     private final vn.luatgt.repository.LegalUnitRepository units;
     private final vn.luatgt.repository.LearningCatalogRepository bank;
     private final vn.luatgt.repository.SignCatalogRepository signs;
     private final SignDatasetImages signImages;
     public ObjectMapper mapper() { return json; }
-    public ContentService(ContentRepository contents,ObjectMapper json,ContentHistoryRepository history,LawRelationRepository relations,KagSchema schema,vn.luatgt.repository.LegalUnitRepository units,vn.luatgt.repository.LearningCatalogRepository bank,vn.luatgt.repository.SignCatalogRepository signs,SignDatasetImages signImages) { this.contents=contents; this.json=json; this.history=history; this.relations=relations; this.schema=schema; this.units=units;this.bank=bank;this.signs=signs;this.signImages=signImages; }
+    public ContentService(ContentRepository contents,ObjectMapper json,ContentHistoryRepository history,LawRelationRepository relations,PenaltyRepository penalties,KagSchema schema,vn.luatgt.repository.LegalUnitRepository units,vn.luatgt.repository.LearningCatalogRepository bank,vn.luatgt.repository.SignCatalogRepository signs,SignDatasetImages signImages) { this.contents=contents; this.json=json; this.history=history; this.relations=relations; this.penalties=penalties; this.schema=schema; this.units=units;this.bank=bank;this.signs=signs;this.signImages=signImages; }
     public void remember(Content c) { var h=new ContentHistory(); h.contentId=c.id; h.contentVersion=c.version; h.data=c.data; h.published=c.published; history.save(h); }
     public boolean isEffective(Content c) {
         var n=read(c);
@@ -42,7 +45,14 @@ public class ContentService {
         return !c.kind.equals("documents")||relations.findAll().stream().noneMatch(r -> r.predecessor.equals(c.id)&&r.type.equals("REPLACES")&&!r.effectiveDate.isAfter(LocalDate.now())&&contents.findById(r.successor).map(next -> next.published&&effective(read(next))).orElse(false));
     }
     public static void kind(String kind) { if(!Set.of("questions","signs","documents").contains(kind)) throw ApiErrors.bad("Loại dữ liệu không hợp lệ"); }
-    public ObjectNode read(Content c) { try { var n=(ObjectNode)json.readTree(c.data);return c.kind.equals("signs")?signs.read(c,n):n; } catch(Exception e) { throw new IllegalStateException(e); } }
+    private ObjectNode storedData(Content c) {
+        try { return (ObjectNode)json.readTree(c.data); }
+        catch(com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+    public ObjectNode read(Content c) {
+        var n=storedData(c);
+        return c.kind.equals("signs")?signs.read(c,n):n;
+    }
     public void sync(Content c) {
         contents.flush();
         try { var n=(ObjectNode)json.readTree(c.data);if(c.kind.equals("signs"))signs.sync(c,n);else if(c.kind.equals("questions")&&c.published)bank.publish(c,n); }
@@ -266,6 +276,41 @@ public class ContentService {
         contents.save(c);
         sync(c);
     }
+
+    @Transactional
+    public void deleteDocuments(DocumentDeletionRequest request) {
+        var documents = new HashMap<UUID,Content>();
+        contents.lockDocuments().forEach(doc -> documents.put(doc.id,doc));
+        var selected = new LinkedHashSet<Content>();
+        for (var row : request.rows()) {
+            var doc = documents.get(row.id());
+            if (doc == null) throw ApiErrors.missing();
+            if (!selected.add(doc)) throw ApiErrors.bad("Trùng văn bản trong danh sách xóa.");
+            if (doc.version != row.version())
+                throw new ResponseStatusException(HttpStatus.CONFLICT,doc.externalId+": Văn bản vừa thay đổi. Hãy tải lại.");
+        }
+
+        var signDocuments = new HashSet<String>();
+        for (var sign : contents.findByKindOrderByExternalId("signs")) {
+            signDocuments.add(storedData(sign).path("doc_id").asText());
+        }
+        var blocked = new ArrayList<String>();
+        for (var doc : selected) {
+            var dependencies = new ArrayList<String>();
+            if (units.existsByDocumentId(doc.id)) dependencies.add("điều khoản");
+            if (signDocuments.contains(doc.externalId)) dependencies.add("biển báo");
+            if (penalties.existsByDocumentId(doc.id)) dependencies.add("quy định mức phạt");
+            if (relations.existsByPredecessorOrSuccessor(doc.id,doc.id)) dependencies.add("quan hệ văn bản");
+            if (doc.published) blocked.add(doc.externalId+": Hủy xuất bản trước khi xóa.");
+            if (!dependencies.isEmpty()) blocked.add(doc.externalId+": Còn "+String.join(", ",dependencies)+".");
+        }
+        if (!blocked.isEmpty()) throw new ResponseStatusException(HttpStatus.CONFLICT,String.join("\n",blocked));
+
+        for (var doc : selected) history.deleteAll(history.findByContentIdOrderByChangedAtDesc(doc.id));
+        contents.deleteAll(selected);
+        contents.flush();
+    }
+
     @Transactional
     public void deleteQuestion(UUID id,long version) {
         var c=contents.findById(id).filter(row -> row.kind.equals("questions")).orElseThrow(ApiErrors::missing);
