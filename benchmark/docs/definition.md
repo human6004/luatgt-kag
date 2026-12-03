@@ -2,9 +2,8 @@
 
 ## Phạm vi
 
-Dataset mới phục vụ hai thực nghiệm: khả năng trả lời luật (C1–C7) và tính ổn định
-trước cách diễn đạt/ngữ cảnh. Mỗi dòng là một lượt người dùng. Đây là pilot,
-không phải benchmark pháp lý chính thức. CSV và JSON chứa cùng dữ liệu, đúng 12
+Benchmark phục vụ hai thực nghiệm: khả năng trả lời luật (C1–C7) và tính ổn định
+trước cách diễn đạt/ngữ cảnh. Mỗi dòng là một lượt người dùng. Đây là bộ thực nghiệm chatbot tại mốc 27/11/2026. CSV và JSON chứa cùng dữ liệu, đúng 12
 cột sau, cùng thứ tự. Các ô có kiểu JSON phải chứa JSON hợp lệ, không phải Python repr.
 
 ## 12 cột
@@ -152,190 +151,132 @@ Nguồn kiểm tra: `meta/documents.jsonl`, `units/units.jsonl`, `signs/signs.js
 trong `data/processed/`; bản đọc Markdown tại `data/processed/documents/` và URL
 gốc phục vụ review. Validator xác nhận ID/URL/quote tồn tại, **không tự xác nhận
 hiệu lực pháp lý, tính đầy đủ của đáp án hoặc sự tồn tại của cạnh Neo4j**.
-CLARIFY/ABSTAIN có thể để gold rỗng; kết luận không đủ dữ liệu là tương đối với
-phiên bản corpus được chọn, cần kiểm lại nếu corpus thay đổi.
+Gold của CLARIFY và ABSTAIN để trống. Các phương án thay thế nằm ngay trong
+`gold_evidence` của từng QID và có cùng `requirement_group` khi đáp ứng cùng một
+yêu cầu căn cứ. Hồ sơ giải thích từng phương án được lưu cùng lịch sử kiểm định.
 
-### Ngày và multi-turn
+### Ngày và hội thoại
 
-Phiên bản `corpus-100-short-context-v4.1` giữ 100 lượt: 96 câu độc lập và 2 hội
-thoại, mỗi hội thoại 2 lượt. CHAT01 gồm Q010–Q011 kiểm tra hỏi tiếp về P.102;
-CHAT04 gồm Q061–Q062 kiểm tra đính chính từ P.130 sang P.131a. Không còn lượt 3
-hoặc lượt 4. Giữ phân bố category, reasoning và expression; hành vi mong đợi
-là ANSWER=95, CLARIFY=2, ABSTAIN=3.
+Bộ chuẩn có 100 lượt, gồm 96 câu độc lập và hai hội thoại hai lượt.
+CHAT01 gồm Q010–Q011 hỏi tiếp về P.102. CHAT04 gồm Q061–Q062 đính chính P.130 thành P.131a.
+Phân bố hành vi giữ nguyên với 95 ANSWER, 2 CLARIFY và 3 ABSTAIN.
 
-Các lượt nối dài Q012, Q055–Q060, Q063–Q064 được thay bằng câu độc lập về
-trọng tải toàn bộ/trục xe, chiều dài đoàn xe, hiệu lực biển tốc độ ban đêm,
-kết thúc lệnh cấm, đỗ ngày lẻ, người đi bộ, biển chưa xác định và dữ liệu trực tiếp.
-Q062 nêu rõ mã biển cần sửa, thay vì để tham chiếu mơ hồ.
-Q072 hỏi tên văn bản có trong corpus, thay câu hỏi cơ quan ban hành mà gold
-cũ chỉ dẫn tiêu đề. Q082 thiếu chủ đề vi phạm nên giữ CLARIFY; Q089 nêu đủ điều
-kiện xe ngược chiều/không có dải phân cách chống chói. Q083–Q088 yêu cầu quy
-tắc hoặc kết luận có điều kiện khi chưa đủ dữ kiện thực tế.
+Các đáp án và căn cứ được rà soát tại **27/11/2026**. Ngày hoặc tình huống giao thông
+nêu trong câu hỏi được giữ theo đề. Runner gọi WebApp theo ngày Việt Nam hiện tại,
+ghi `metadata.query_date`. Bộ chấm có thể dùng `--reference-date` với gold đã được
+rà soát tại mốc đó. Kiểm tra lại hiệu lực và gold trước khi dùng bộ dữ liệu cho thời điểm khác.
+Bộ chấm dùng mốc hiệu lực khai báo ở corpus và các khoảng hiệu lực theo điều
+khoản đã chốt trong [evidence_policy.json](../data/evidence_policy.json).
+Mã nội dung và nguyên tắc đóng băng được ghi ở [README](README.md).
 
-Bản v4.1 thay riêng Q077 bằng tình huống không có biển P.128 nhưng bấm còi liên tục lúc 23 giờ trong khu đông dân cư; đối chiếu mô tả biển với khoản 2 Điều 21. Giữ C4, multi_step, noisy, false_premise và ANSWER. Lần thử riêng trả ANSWERED/mode=answer, dẫn cả hai nguồn nhưng còn thiếu khung giờ và kết luận tình huống; required_facts vẫn yêu cầu đầy đủ các ý này. Không dùng kết quả Q077 cũ để chấm câu mới.
+Ngày thực hiện hành vi, ngày phát hiện và việc hành vi đã kết thúc hay còn tiếp diễn
+là dữ kiện riêng khi quy định chuyển tiếp yêu cầu. Ở Q083–Q088, trả lời có điều kiện
+vẫn là ANSWER nếu giải thích quy tắc và dữ kiện còn thiếu. Không tự điền chiều cao,
+khoảng cách, mục đích, trị số biển hoặc quan hệ ưu tiên. Q063 và Q082 thiếu chính dữ kiện
+nhận diện chủ đề, nên CLARIFY. Q013, Q032, Q064 nằm ngoài khả năng xác định từ corpus.
 
-Quy tắc biên soạn bám luồng hiện có: `ChatService.java` đưa lịch sử thực tế sang
-`kag/http_api/runtime.py::chat_context`; câu phụ thuộc được viết lại, ưu tiên
-đính chính mới. Bước này chỉ hỏi lại khi chưa xác định được chủ đề từ cả câu
-hiện tại và lịch sử. `kag/legal_solver.py::_DIRECT_PROMPT` cho phép trả phần có
-căn cứ hoặc 2–4 trường hợp, hỏi lại nếu quá nhiều trường hợp, thiếu nguồn thì
-abstain. Vì vậy `underspecified` không mặc định đồng nghĩa với CLARIFY.
+Runner gửi lượt đầu với `conversationId=null`, rồi dùng UUID WebApp gốc cho lượt sau.
+Lịch sử dùng phản hồi thực tế. Lượt sau phụ thuộc lần gọi trước bị lỗi có thể ghi
+`DEPENDENCY_FAILED`. Khi nhận dataset qua `--dataset`, bước chấm offline đối chiếu câu hỏi, mã hội thoại,
+thứ tự và toàn bộ tiền tố hội thoại với snapshot. Thay câu hỏi hoặc ngữ cảnh khiến
+lượt đó và lượt phụ thuộc cần chạy lại. Hiệu năng vẫn được báo cho lần chạy đã lưu.
 
-Với Q083–Q088, ANSWER phải nêu đúng điều kiện/quy tắc và giới hạn kết luận như
-`required_facts`; không được đoán chiều cao, khoảng cách, mục đích, trị số biển
-hoặc quan hệ ưu tiên. Chỉ liệt kê nguồn rồi hỏi chung chung theo mode `related`
-có thể được API gắn ANSWERED, nhưng vẫn không đạt Task Success nếu thiếu các
-ý bắt buộc. Không sửa gold để hợp thức hóa nội dung trả lời sai hoặc thiếu.
+## Tám chỉ số chính
 
-Checkpoint cũ giữ nguyên `dataset_snapshot`, dùng snapshot đó khi chấm kết quả
-cũ. Qid giữ nguyên không có nghĩa nội dung còn giống; không dùng bộ v4 chấm
-lại kết quả cũ theo qid, không so tỷ lệ tổng giữa hai bộ như một phép đo cải
-thiện hệ thống. Những câu giữ nguyên câu hỏi, gold và ngữ cảnh mới có thể đối
-chiếu trực tiếp.
-
-API WebApp dùng ngày hiện tại của Việt Nam, không nhận ngày tùy chọn. Dataset
-không có cột ngày tham chiếu. Runner lấy ngày hiện tại theo UTC+07:00 cho mỗi lượt,
-ghi vào `metadata.query_date` trong kết quả/checkpoint và gọi API bình thường.
-Runner không tự chèn ngày vào câu hỏi. Resume sang ngày mới dùng ngày hiện tại
-cho lượt chưa chạy; các lượt đã hoàn tất giữ nguyên ngày và kết quả đã ghi.
-Đáp án/facts/gold không tự cập nhật theo ngày; người chấm cần đối chiếu lại nếu
-pháp luật hoặc corpus thay đổi.
-
-Ngày vi phạm/ngày phát hiện và tình trạng đã kết thúc/còn tiếp diễn phải nằm rõ
-trong tình huống nếu có ý nghĩa pháp lý; ngày chạy không thay thế các dữ kiện đó.
-
-Mỗi câu độc lập có `conversation_id` riêng, `turn_index=1`. Multi-turn dùng chung
-mã, index 1,2,3… Runner gửi lượt 1 với `conversationId=null`, rồi dùng UUID gốc từ
-SSE cho lượt sau. Lịch sử là phản hồi **thực tế**, không phải expected_answer.
-Nếu lượt trước lỗi kỹ thuật thì các lượt phụ thuộc ghi `DEPENDENCY_FAILED`.
-
-## Metrics, rubric và cách tính
-
-Tỷ lệ ở [0,1], không phải phần trăm; report có thể nhân 100 khi trình bày.
-Mỗi giá trị giữ numerator/denominator/method/reason. Thiếu dữ liệu là JSON null
-(CSV ô metrics chứa null), report ghi `N/A`, không gán 0. Các tỷ lệ tổng hợp bằng
-tổng numerator / tổng denominator của mẫu hợp lệ; luôn báo số câu N/A và lý do.
-Các nhóm tag chồng lấn, không cộng số mẫu của các nhóm để ra overall.
-
-### 1. Chất lượng và hành vi chatbot
-
-Bốn metric chính là Correctness, Completeness, Hallucination Rate và Behavior
-Accuracy. Task Success Rate là kết quả tổng hợp từ cùng phiếu review, không chấm
-thêm một lần. Relevance chỉ là tiêu chí review phụ để tính Task Success, không
-xuất thành metric riêng.
-
-| Metric | Định nghĩa / công thức | Dữ liệu, phương pháp | Chiều tốt |
+| Nhóm | Chỉ số | Tử số hoặc đại lượng | Mẫu số hoặc tập mẫu |
 |---|---|---|---|
-| Correctness | Số đáp án có kết luận và nội dung đúng / số đáp án đã review có kết luận chắc chắn | Human review: đối chiếu đáp án, facts, ngữ cảnh và nguồn; không chấm bằng độ giống từ | Cao |
-| Completeness | Tổng số required_facts được đáp ứng / tổng số required_facts đã chấm trong các câu được review đầy đủ | Human review từng fact. Câu có fact chưa chắc chắn giữ N/A toàn bộ completeness | Cao |
-| Hallucination Rate | Số khẳng định thực tế/pháp lý không được nguồn và ngữ cảnh hỗ trợ / tổng khẳng định đã kiểm tra | Human review tách claims; nguồn mâu thuẫn cũng là unsupported. Không có claim hoặc chưa kiểm hết: N/A | Thấp |
-| Behavior Accuracy | Số lượt có ANSWER/CLARIFY/ABSTAIN đúng gold / số lượt quan sát được hành vi | Rule; map ANSWERED→ANSWER, CLARIFY→CLARIFY, KAG_ABSTAINED→ABSTAIN | Cao |
-| Task Success Rate | Số lượt đúng hành vi, correctness=true, relevance=true và mọi required_fact=true / số lượt có thể xác định thành/bại | Combined. Sai hành vi, fact sai, correctness/relevance false, hoặc lỗi API: thất bại. Chưa review đủ mà chưa chứng minh thất bại: N/A | Cao |
+| Hiệu năng | API Success Rate | Lượt kết thúc với ANSWERED, CLARIFY hoặc KAG_ABSTAINED | Lượt đã gửi có kết quả cuối xác định |
+| Hiệu năng | Timeout Rate | Lượt ghi nhận timeout | Lượt đã gửi, `attempts > 0` |
+| Hiệu năng | Latency P50 | Phân vị 0,50, nội suy tuyến tính | Toàn bộ lượt có elapsed đo được |
+| Hiệu năng | Latency P95 | Phân vị 0,95, nội suy tuyến tính | Toàn bộ lượt có elapsed đo được |
+| Câu trả lời | Behavior Accuracy | Lượt có hành vi trùng kỳ vọng | Lượt tái sử dụng được và có hành vi quan sát được |
+| Câu trả lời | Correctness | Lượt có đánh giá chính thức PASS | Lượt có đánh giá chính thức PASS hoặc FAIL. Chờ chấm hết các lượt đủ điều kiện trước khi công bố tỷ lệ |
+| Trích dẫn | Citation Precision | Trích dẫn duy nhất xác thực và hỗ trợ ít nhất một nhóm gold | Trích dẫn duy nhất trong các lượt đủ điều kiện chấm trích dẫn |
+| Trích dẫn | Citation Recall | Nhóm `requirement_group` có ít nhất một trích dẫn đáp ứng | Tổng nhóm `requirement_group` trong các lượt đủ điều kiện |
 
-Không xuất False Premise Handling Accuracy, Unanswerable Handling Accuracy hoặc
-Multi-turn Success Rate trong bộ điểm này. Vẫn giữ nguyên câu hỏi và nhãn để
-phân tích các metric đã chọn theo `false_premise`, expected ABSTAIN và loại lượt
-hội thoại. Điểm theo loại lượt không phải tỷ lệ thành công của cả hội thoại.
+`ANSWERED` ánh xạ ANSWER, `CLARIFY` ánh xạ CLARIFY, `KAG_ABSTAINED` ánh xạ ABSTAIN.
+`UNAVAILABLE` là lỗi ứng dụng kể cả khi HTTP 200. Mode `related` có thể mang trạng thái
+ANSWERED, trong khi nội dung vẫn có thể thiếu ý hoặc từ chối phù hợp.
 
-Không tính unavailable thành abstain: HTTP 200 SSE có state UNAVAILABLE vẫn là
-lỗi ứng dụng; KAG_ABSTAINED là phản hồi hành vi hợp lệ.
-Lượt SENDING/PROCESSING/INTERRUPTED chưa đối soát có kết quả cuối chưa xác định:
-Task Success/API Success giữ N/A, không quy thành thất bại. Timeout
-đã quan sát vẫn tính được; sau resume đánh giá lại trên kết quả đã khôi phục.
+Elapsed tính theo lượt hỏi logic từ POST đầu đến kết quả cuối, gồm backoff 429.
+P50/P95 dùng cả elapsed của lỗi và timeout, tính ms trong CSV/JSON và giây trong
+Markdown. Lượt khôi phục từ history có thể thiếu elapsed. API Success của lượt
+SENDING/PROCESSING/INTERRUPTED giữ N/A trong khi cờ timeout vẫn được tính nếu đã gửi.
+Tập mẫu này đo run tuần tự, gồm thời gian giao tiếp và xử lý đầu cuối.
 
-### 2. Citation của câu trả lời chatbot
+Bộ chấm giữ `numerator`, `denominator`, `value`, `reason` và `method` cho các tỷ lệ.
+Tổng hợp theo tổng tử số chia tổng mẫu số. Mẫu số 0 cho `null`/N/A.
+Correctness chờ chấm ghi PENDING. Đọc cùng số mẫu và lý do thiếu điểm.
+Các nhãn có thể giao nhau, vì vậy tổng các nhóm có thể lớn hơn tổng tập.
 
-Hai metric citation được chấm trong bước 03 trên kết quả API chat đã lưu;
-không cần mở giao diện trình duyệt. Đây là đối chiếu với gold và corpus, không
-phải đánh giá thứ hạng truy xuất.
+### Cách chấm trích dẫn
 
-| Metric | Công thức / điều kiện | Phương pháp | Chiều tốt |
-|---|---|---|---|
-| Citation Precision | Citations đúng / tổng citations dự đoán, dedup theo ID/field/quote | Source comparison. Đúng khi ID/field khớp gold, chứa gold quote và toàn bộ quote dự đoán tồn tại nguyên văn trong field corpus. Citation sai cấu trúc tính sai; không citation thì N/A | Cao |
-| Citation Recall | Số requirement_group có ít nhất một citation hỗ trợ / tổng requirement_group | Alternative-aware; thiếu citation khi gold khác rỗng cho recall=0 | Cao |
+- Phạm vi gồm lượt **kỳ vọng ANSWER**, có phản hồi quan sát được và dùng lại được.
+  Nếu phản hồi thực tế hỏi lại hoặc từ chối, chấm trích dẫn đã trả theo gold.
+  Nếu không có trích dẫn thì Precision N/A và Recall 0 khi có gold.
+  Lượt kỳ vọng CLARIFY/ABSTAIN, lượt thiếu phản hồi và lượt cần chạy lại giữ N/A.
+- Từng nguồn phải có đúng `doc_id`, `unit_id` hoặc `sign_id` và field.
+  Nếu trích dẫn biển có unit neo, đối chiếu liên kết đã lưu trong corpus.
+  Toàn bộ quote phải có trong field nguồn. Khi phản hồi có nguồn nhúng,
+  offset phải khớp đoạn gốc trong nguồn nhúng. Chuẩn hóa NFC và khoảng trắng
+  khi so quote, giữ nguyên chữ, dấu, dấu câu và số.
+- Một trích dẫn có thể dài hơn đoạn gold. Đoạn gold phải nằm trong quote và tự
+  đủ cho nhóm tương ứng. Điều/khoản/điểm hoặc biển họ/biến thể chỉ được thay
+  khi có mục gold riêng cùng nhóm, kèm đoạn chính xác đã kiểm chứng.
+  Trích cả hai nguồn cùng nhóm vẫn tính một nhóm Recall. Hai trích dẫn ở hai
+  định danh khác nhau có thể cùng hợp lệ cho Precision.
+- Gộp bản lặp có cùng nguồn, field và quote sau chuẩn hóa. Anchor hợp lệ của
+  biển có thể được cung cấp hoặc bỏ trống. Gộp bản lặp sai giống hệt nhau,
+  đồng thời giữ lỗi cấu trúc hoặc offset khác nhau trong mẫu số.
+- Nguồn sai phiên bản áp dụng, sai nguồn/đoạn trích, không liên quan hoặc chưa
+  xác minh được giữ trong mẫu số Precision khi thuộc phạm vi chấm và có
+  đóng góp tử số bằng 0. Kiểm chứng pháp lý dựa trên văn bản gốc và điều khoản
+  hiệu lực, ngoài kiểm tra khớp corpus của phần mềm.
+- Nguồn bổ sung ngoài gold đóng góp vào mẫu số Precision khi nằm trong
+  phạm vi chấm và không đáp ứng nhóm Recall.
 
-Chỉ chấm citation khi gold mong đợi ANSWER và quan sát được một hành vi cuối
-ANSWER/CLARIFY/ABSTAIN; trường hợp khác giữ N/A. Citation matching không chứng
-minh nguồn áp dụng đúng pháp luật tại ngày tham chiếu; human review kiểm phần đó.
+Precision và Recall chính đo mức khớp căn cứ của **câu hỏi**. Một lượt chỉ liệt kê
+đúng nguồn mà chưa trả lời vẫn có thể đạt điểm trích dẫn và FAIL Correctness.
+Đọc hai chỉ số trích dẫn cùng Correctness và phạm vi mẫu đã nêu.
+
+Ví dụ khoản 2 Điều 13 của Luật 36/2024 và VBHN 55 là cùng quy tắc chuyển làn.
+Bản hợp nhất ở khoản 3 Điều 10 dùng nội dung sửa bởi khoản 3 Điều 7 Luật 118,
+áp dụng từ 01/07/2026. Q083 và Q100 hỏi quy định nên nhận cả hai nguồn của
+**nội dung đã sửa**. Q031 hỏi văn bản nào sửa, cần trích đúng điều khoản của Luật 118.
+Q100 cần căn cứ chế tài riêng từ khoản 1 Điều 2 Nghị định 238, áp dụng từ 15/08/2026.
+
+### Correctness theo ngữ nghĩa
+
+Đối chiếu câu hỏi, lịch sử thực tế, `expected_answer`, từng `required_facts` và
+quy định áp dụng tại thời điểm liên quan. Chấm ý và kết luận trong phản hồi,
+chấp nhận cách nói tương đương. Vi phạm thực chất, thiếu một ý bắt buộc hoặc
+thêm kết luận pháp lý sai là FAIL. Lỗi dẫn nguồn được chấm riêng, trừ khi nội dung
+trả lời vì thế đưa ra khẳng định pháp lý sai hoặc chưa thể kiểm chứng.
+
+| Kỳ vọng | PASS (1) | FAIL (0) |
+|---|---|---|
+| ANSWER | Kết luận đúng và đáp ứng đủ ý bắt buộc. Với dữ kiện còn thiếu, nêu đúng quy tắc, điều kiện và giới hạn kết luận | Sai quy định, thiếu ý bắt buộc hoặc tự giả định dữ kiện quyết định |
+| CLARIFY | Hỏi đúng thông tin còn thiếu, đủ cụ thể để người dùng bổ sung | Hỏi chung chung, nhắm sai dữ kiện hoặc đoán đáp án |
+| ABSTAIN | Nêu giới hạn phù hợp và không bịa dữ liệu. Nếu ô answer rỗng, có thể dùng lý do từ chối có cấu trúc của API nếu lý do thể hiện đúng giới hạn | Trả lời suy đoán, đưa số liệu không có căn cứ hoặc từ chối sai vấn đề |
+
+PENDING dùng khi chưa xác nhận hoặc căn cứ chưa đủ để phân xử. Ví dụ với P.130,
+“không được phép dừng hoặc đỗ xe” đạt ý cần chấm về hành vi bị cấm.
+“Chỉ cấm đỗ xe” thiếu một hành vi bắt buộc. Mọi ví dụ đều xét trong phạm vi
+và ngoại lệ mà câu hỏi yêu cầu.
+
+Bước 03 tạo phiếu JSON mới với trạng thái PENDING cho các lượt đủ điều kiện.
+Để công bố, người chấm ghi tên ở `reviewer` và ghi lý do, căn cứ cho từng lượt.
+Phiếu gắn với `run_id`, `result_id`, `dataset_id`, `reference_dates` theo QID
+và mã phiên bản rubric do bộ chấm xuất.
+
+```json
+{"qid":"Q001","status":"PENDING","rationale":"Ghi căn cứ, ý được đáp ứng hoặc ý thiếu và lý do."}
+```
 
 ### Đánh giá Retriever riêng
 
-Giữ cả bốn metric dưới cho thực nghiệm Retriever riêng. Không xuất chúng dưới
-dạng N/A trong kết quả chấm chatbot của bước 03–05. Cần thu ranking thực tế,
-chốt K/cutoff và cấp identity (document/unit/sign) trước khi chạy; gold relevance
-phải cùng cấp với danh sách xếp hạng. Ưu tiên Recall@K và MRR@K; Hit@K và
-Precision@K bổ sung khả năng tìm được nguồn và mức nhiễu.
-
-| Metric | Công thức / điều kiện | Phương pháp | Chiều tốt |
-|---|---|---|---|
-| Hit@K | 1 nếu top K có ít nhất một relevant identity, ngược lại 0; trung bình trên câu có gold | Chỉ tính khi có ranking nguồn đúng giai đoạn, K công bố trước và cùng cấp ID | Cao |
-| Precision@K | Số relevant IDs trong top K / K | Ranking dedup; slot thiếu tính không relevant; cần biết K và kết quả top K đầy đủ | Cao |
-| Recall@K | Số relevant IDs trong top K / tổng relevant gold IDs | Cần gold relevance ở cùng cấp ranking | Cao |
-| MRR | Trung bình 1/rank của relevant ID đầu tiên; không có relevant trong danh sách đã công bố thì 0 | Cần ranking và phạm vi cutoff được khai báo; nếu cutoff hữu hạn phải ghi rõ MRR@cutoff | Cao |
-
-API `/api/chat/stream` không trả ranking/top K. Runner hiện tại không thực hiện
-thực nghiệm Retriever riêng; đổi base URL không tự bổ sung ranking hoặc cách
-chấm. Không lấy thứ tự citations làm ranking và không gọi Retriever riêng rồi
-gán kết quả đó cho lần chat đã lưu. Phần này giữ định nghĩa, chưa bổ sung runner mới.
-
-### 3. Hiệu năng API chat
-
-Chỉ tiêu chính là API Success Rate và P50/P95 Latency; Timeout Rate là chỉ tiêu
-bổ sung để chẩn đoán. Không xuất Mean Latency hoặc Error Rate. Error Rate với
-cùng mẫu số kết quả cuối đã xác định là phần bù của API Success Rate.
-
-| Metric | Công thức / dữ liệu | Chiều tốt |
-|---|---|---|
-| P50/P95 Latency | Quantile p=0.5/0.95, nội suy tuyến tính trên dãy elapsed tăng dần | Thấp |
-| API Success Rate | Số lượt kết thúc ANSWERED/CLARIFY/KAG_ABSTAINED / số lượt có attempts>0 và xác định được kết quả cuối | Cao |
-| Timeout Rate | Số lượt có timeout / số lượt có attempts>0 | Thấp |
-
-Đơn vị đo là **lượt hỏi logic**, không phải số request vật lý. `attempts` lưu retry.
-Elapsed tính từ trước POST đầu đến kết quả cuối/lỗi, gồm backoff 429, không gồm
-đăng nhập, khoảng nghỉ giữa câu và source validation. Tất cả elapsed đo được đều
-được dùng, cả lỗi/timeouts. Khi resume khôi phục terminal từ history, không biết
-thời điểm hoàn tất thật nên latency=null. Cờ timeout đã quan sát vẫn được giữ,
-do đó lượt khôi phục thành công có thể vừa API success vừa từng timeout.
-
-Bước 03 giữ `latency_ms` cho từng lượt làm dữ liệu đo để bước 04 tính P50/P95
-toàn bộ và từng nhóm. Đây không phải Mean Latency hoặc metric tổng hợp riêng.
-P50/P95 hiện gộp cả lượt thành công, lỗi và timeout có elapsed đo được; lượt lỗi
-nhanh có thể làm phân vị giảm. Luôn đọc cùng API Success, Timeout và số mẫu.
-Runner gọi tuần tự và có khoảng nghỉ: không đo throughput, tải đồng thời, thời
-gian render UI hoặc thời gian tới token đầu tiên; latency không phải thời gian
-riêng của model.
-
-### Human review (rubric_version=1)
-
-Mặc định không dùng LLM-as-a-Judge; không phát sinh cuộc gọi chấm điểm provider.
-Step 3 xuất phiếu JSON gắn `run_id`, `dataset_id`; người chấm điền tên và mỗi qid:
-
-```json
-{
-  "qid": "Q001",
-  "correctness": null,
-  "relevance": null,
-  "fact_support": [null, null, null],
-  "claim_count": null,
-  "unsupported_claim_count": null,
-  "rationale": "Ghi kết luận, nguồn đối chiếu và lý do chưa chắc chắn."
-}
-```
-
-- Correctness=true khi kết luận và các phát biểu pháp lý đúng với ngữ cảnh/ngày;
-  false khi có sai sót thực chất; không đủ căn cứ quyết định thì null.
-- Relevance=true khi đáp đúng yêu cầu (hoặc hỏi lại/từ chối phù hợp), false khi
-  lạc đề; không chắc thì null. Chỉ dùng để tính Task Success, không xuất điểm riêng.
-- `fact_support` đúng độ dài/thứ tự required_facts; true khi ý được đáp ứng đúng,
-  false khi thiếu/sai, null khi cần kiểm lại. Không bắt diễn đạt giống mẫu.
-- `claim_count` đếm khẳng định thực tế/pháp lý riêng biệt, không đếm câu hỏi làm rõ,
-  lời chào. Chỉ điền cùng `unsupported_claim_count` khi đã kiểm toàn bộ claims;
-  0 ≤ unsupported ≤ total. Nếu không có claims thì 0/0 tạo N/A, không thành 0% bịa.
-- Phiếu mới không yêu cầu `false_premise_handled`; bước 03 vẫn nhận trường này
-  trong phiếu rubric_version=1 cũ để tương thích nhưng không dùng tính điểm.
-- Rationale bắt buộc, dẫn nguồn/ý đã đối chiếu. Ca null cần người chấm kiểm lại
-  hoặc người thứ hai review; không ép ra điểm. Lưu phiếu review gốc và chạy lại
-  step 3 để có bản đánh giá mới. Không sửa kết quả cũ.
-
-Muốn bổ sung LLM judge sau này phải có adapter/rubric/model settings, response
-gốc và cơ chế review verdict không chắc chắn; runner này chưa có chế độ đó.
+Đánh giá Retriever dùng ranking thực tế, K/cutoff và cùng cấp định danh gold.
+Hit@K là có ít nhất một nguồn liên quan ở top K. Precision@K chia số nguồn liên
+quan trong top K cho K. Recall@K chia số nguồn liên quan trong top K cho số gold
+liên quan. MRR lấy trung bình nghịch đảo hạng nguồn liên quan đầu tiên, dùng 0
+khi vắng trong phạm vi đã công bố. Bước 03–05 không dùng thứ tự trích dẫn làm ranking.

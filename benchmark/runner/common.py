@@ -107,14 +107,15 @@ def dataset_id(rows):
     return hashlib.sha256(dumps(rows).encode('utf-8')).hexdigest()
 
 
-def source_catalog(rows):
-    """Load only corpus records named by gold; return indexed documents/units/signs."""
+def source_catalog(rows, *, citations=()):
+    """Index only corpus records referenced by gold or the responses being scored."""
     evidence = [g for r in rows for g in r.get('gold_evidence', []) if isinstance(g, dict)]
+    evidence.extend(c for c in citations if isinstance(c, dict))
     result = {}
     paths = {'doc_id': 'meta/documents.jsonl', 'unit_id': 'units/units.jsonl',
              'sign_id': 'signs/signs.jsonl'}
     for key, relative in paths.items():
-        wanted = {g.get(key) for g in evidence if g.get(key)}
+        wanted = {g[key] for g in evidence if isinstance(g.get(key), str) and g[key]}
         found = {}
         if wanted:
             with (ROOT / 'data/processed' / relative).open(encoding='utf-8') as stream:

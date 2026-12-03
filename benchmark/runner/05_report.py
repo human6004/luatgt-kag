@@ -3,18 +3,35 @@ import argparse
 from pathlib import Path
 from common import BENCH, output_file, read_json
 
+SECTIONS = {
+    'Hiệu năng hệ thống': ('api_success_rate', 'timeout_rate', 'latency_p50_ms', 'latency_p95_ms'),
+    'Chất lượng câu trả lời': ('behavior_accuracy', 'correctness'),
+    'Chất lượng trích dẫn pháp luật': ('citation_precision', 'citation_recall'),
+}
+LABELS = dict(zip((key for keys in SECTIONS.values() for key in keys),
+                  ('API Success Rate', 'Timeout Rate', 'Latency P50', 'Latency P95',
+                   'Behavior Accuracy', 'Correctness', 'Citation Precision', 'Citation Recall')))
 
-def display(value):
-    """Format finite scalar metrics or explicit N/A without inventing a score."""
-    return 'N/A' if value is None else f'{value:.4f}'
+
+def display(name, metric):
+    value = metric['value']
+    if name == 'correctness' and metric.get('pending_count'):
+        return 'PENDING'
+    if value is None:
+        return 'N/A'
+    return f'{value / 1000:.2f} s' if name.startswith('latency_') else f'{value:.2%}'
 
 
 def table(metrics):
     """Render metric values, denominators and unavailable reasons as Markdown rows."""
-    lines = ['| Metric | Giá trị | Mẫu số / số mẫu | N/A và lý do |', '|---|---:|---:|---|']
-    for name, m in metrics.items():
-        reasons = '; '.join(f'{key}: {value}' for key, value in m.get('na_reasons', {}).items()) or m.get('reason', '')
-        lines.append(f'| {name} | {display(m["value"])} | {m.get("denominator", m.get("sample_count", ""))} | {reasons} |')
+    lines = ['| Chỉ số | Giá trị | Tử số / mẫu số hoặc số mẫu | Lý do thiếu điểm |', '|---|---:|---:|---|']
+    for name in LABELS:
+        if name not in metrics:
+            continue
+        m = metrics[name]
+        reasons = ', '.join(f'{key} ({value})' for key, value in m.get('na_reasons', {}).items()) or m.get('reason', '')
+        coverage = m['sample_count'] if 'sample_count' in m else f'{m["numerator"]}/{m["denominator"]}'
+        lines.append(f'| {LABELS[name]} | {display(name, m)} | {coverage} | {reasons} |')
     return '\n'.join(lines)
 
 
@@ -22,21 +39,23 @@ def main():
     """Read aggregate metrics and write a new report; no dataset or API mutation."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--aggregate', type=Path, required=True)
-    parser.add_argument('--output-dir', default=str(BENCH / 'output'))
+    parser.add_argument('--output-dir', default=str(BENCH / 'evaluation'))
     args = parser.parse_args()
     data = read_json(args.aggregate)
-    lines = ['# Kết quả benchmark chatbot', '', f'- Run: `{data["run_id"]}`',
+    lines = [f'# Kết quả benchmark chatbot v{data.get("benchmark_evaluator", "4.1")}', '', f'- Run: `{data["run_id"]}`',
              f'- Dataset: `{data["dataset_id"]}`', f'- Evaluation: `{data["evaluation_id"]}`',
              f'- Thời điểm tổng hợp: {data["created_at"]}',
              f'- Đã ghi nhận: {data["row_count"]}/{data["planned_row_count"]} câu.',
              f'- Trạng thái: {data["status_counts"]}', '',
-             '## Tổng thể', '', table(data['overall']), '',
-             'Điểm nội dung cần human review theo rubric trong benchmark/definition.md. '
-             'Citation chỉ đo khớp căn cứ gold, không thay thế đánh giá áp dụng luật. '
-             'Retriever được đánh giá riêng, không tính trong báo cáo chat. Không có ngưỡng PASS tự đặt. '
-             'P50/P95 dùng mọi lượt có latency đo được, gồm cả lỗi và timeout. '
-             'Các tỷ lệ nằm trong [0,1]; latency tính bằng ms. '
-             'N/A bị loại khỏi mẫu số và phải đọc cùng độ phủ.']
+             f'- Tái sử dụng cho chất lượng: {data.get("reused_count", data["row_count"])} lượt.',
+             f'- Cần chạy lại: {", ".join(data.get("rerun_qids", [])) or "0 lượt"}.',
+             f'- Correctness đã xác nhận: {data["overall"]["correctness"].get("confirmed_count", 0)} lượt.',
+             f'- Correctness chờ xác nhận: {data["overall"]["correctness"].get("pending_count", 0)} lượt.', '',
+             'Rubric và công thức nằm trong benchmark/docs/definition.md. '
+             'P50/P95 dùng tất cả lượt có latency đo được trong run lưu trữ. '
+             'Đọc N/A cùng độ phủ.']
+    for section, keys in SECTIONS.items():
+        lines += ['', f'## {section}', '', table({key: data['overall'][key] for key in keys})]
     for group, values in data['groups'].items():
         lines += ['', f'## Theo {group}', '']
         for label, value in values.items():

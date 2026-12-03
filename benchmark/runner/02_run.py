@@ -233,7 +233,7 @@ def main():
     parser.add_argument('--dataset', default=str(BENCH / 'data/benchmark.csv'))
     parser.add_argument('--config', default=str(Path(__file__).with_name('config.json')))
     parser.add_argument('--env-file', type=Path, help='Read login credentials from a .env file; environment variables take priority')
-    parser.add_argument('--output-dir', default=str(BENCH / 'output'))
+    parser.add_argument('--output-dir', default=str(BENCH / 'evaluation'))
     parser.add_argument('--limit', type=int)
     parser.add_argument('--resume', type=Path, help='checkpoint_*.json from the original run')
     args = parser.parse_args()
