@@ -3,8 +3,10 @@
 Python >=3.10 và `httpx`; dùng `--env-file` cần thêm `python-dotenv` (đều đã pin
 trong requirements dự án). Không cần import KAG,
 khởi động Neo4j riêng hay cài thư viện benchmark mới. Trên Windows dùng
-`python -X utf8 -B` để in tiếng Việt và không sinh pycache. Các lệnh dưới chạy từ
-root repo. Không tự khởi động/chỉnh Docker, không reset lịch sử hay dữ liệu.
+`python -X utf8 -B` để in tiếng Việt và không sinh pycache. Nếu `python` trỏ đến
+bản thiếu thư viện, có thể dùng `py -3.12` khi bản đó đã cài `httpx` và
+`python-dotenv`. Các lệnh dưới chạy từ root repo. Không tự khởi động/chỉnh Docker,
+không reset lịch sử hay dữ liệu.
 
 ## Hợp đồng API đã đối chiếu source
 
@@ -64,9 +66,8 @@ trong tối đa 10s được ngắt (WebApp gửi heartbeat mỗi giây); timeou
 được thu nhỏ theo ngân sách còn lại. Với I/O đồng bộ, phát hiện hết ngân sách có
 thể trễ tối đa một cửa sổ read đang chờ, không phải deadline thời gian thực cứng.
 `dataset_version` là nhãn do người biên soạn khai báo; content ID của snapshot được
-ghi tự động. `system_version`/`model_version` để null nếu không biết; không suy đoán.
-Runner ghi git revision và cờ local changes; các phiên bản model do config cung cấp
-là thông tin khai báo, không được coi là đã xác minh từ API.
+ghi tự động. Runner ghi Git revision và cờ local changes. Giá trị `model_version`
+trong config là thông tin khai báo. Tên thư mục đầu ra giúp nhận diện LLM của lần chạy.
 
 PowerShell, lựa chọn một cách xác thực (không ghi credentials vào config hoặc CLI):
 
@@ -77,12 +78,7 @@ $env:BENCHMARK_EMAIL = Read-Host 'Email benchmark'
 $env:BENCHMARK_PASSWORD = Read-Host 'Mật khẩu benchmark' -MaskInput
 ```
 
-Hoặc truyền file `.env` hiện có, chạy từ root repo:
-
-```powershell
-python -X utf8 -B benchmark/runner/02_run.py --env-file .env --limit 3
-```
-
+Hoặc truyền file `.env` hiện có bằng `--env-file .env` ở bước 2.
 File nhận `BENCHMARK_TOKEN`, hoặc `BENCHMARK_EMAIL`/`BENCHMARK_PASSWORD`;
 nếu thiếu email/mật khẩu benchmark thì dùng `ADMIN_EMAIL`/`ADMIN_PASSWORD` tương ứng.
 Biến `BENCHMARK_*` trong môi trường được ưu tiên hơn giá trị cùng tên trong file.
@@ -109,18 +105,26 @@ với mã đóng băng trong [README](../docs/README.md).
 
 ### 2. Chạy thực nghiệm
 
+Chuyển LLM thủ công trong KAG trước mỗi lần chạy mới. Chạy riêng lệnh ứng với
+LLM đang phục vụ. Giữ nguyên corpus, đồ thị, cấu hình KAG ngoài LLM, WebApp,
+runner, tài khoản và điều kiện tải trong khả năng kiểm soát. Ghi lại các điều
+kiện thực tế để đối chiếu khi viết báo cáo.
+
 ```powershell
-python -X utf8 -B benchmark/runner/02_run.py --env-file .env
+python -X utf8 -B benchmark/runner/02_run.py --env-file .env --output-dir benchmark/evaluation/gpt-sol-6.2
+python -X utf8 -B benchmark/runner/02_run.py --env-file .env --output-dir benchmark/evaluation/claude-sonnet-5.5
+python -X utf8 -B benchmark/runner/02_run.py --env-file .env --output-dir benchmark/evaluation/claude-opus-5.5
+python -X utf8 -B benchmark/runner/02_run.py --env-file .env --output-dir benchmark/evaluation/deepseek
 ```
 
-`--dataset` nhận CSV hoặc JSON. Dùng `--limit` khi kiểm thử luồng trên một tập con.
-Limit lấy prefix và mở rộng đủ hội thoại cuối,
-không cắt mất các lượt cần thiết. Mỗi lần chạy mới có UUID run_id và cặp
-`ketqua_YYYYMMDD_HHMMSS.csv`, `checkpoint_YYYYMMDD_HHMMSS.json` trong
-`benchmark/evaluation`. Timestamp UTC+07:00. Trùng tên trong cùng giây bị từ chối,
-không ghi đè kết quả khác. `--output-dir` cho phép đổi nơi lưu (kiểm thử tạm dùng
-workspace ngoài repo). Checkpoint chứa snapshot dataset/config và mọi event đã
-nhận; CSV được cập nhật sau mỗi checkpoint. Không đưa gold vào request chat.
+Tên thư mục là nhãn LLM do người thực nghiệm chọn. Dùng cùng thư mục cho bước
+2–5 của LLM đó. Runner tự tạo thư mục nếu cần. `model_version` có thể giữ nguyên.
+`--dataset` nhận CSV hoặc JSON. Chạy đủ 100 câu cho mỗi LLM.
+`--limit` chỉ dùng để kiểm thử tập con ngoài repo và lấy đủ lượt của hội thoại cuối.
+Mỗi lần chạy mới có UUID run_id và cặp `ketqua_YYYYMMDD_HHMMSS.csv`,
+`checkpoint_YYYYMMDD_HHMMSS.json`. Timestamp UTC+07:00. Trùng tên trong cùng giây
+bị từ chối. Checkpoint chứa snapshot dataset/config và mọi event đã nhận.
+CSV được cập nhật sau mỗi checkpoint. Không đưa gold vào request chat.
 
 CSV kết quả có cột `answer` ngay trước `response` để đọc câu trả lời trực tiếp.
 `answer` lấy từ `response.answer`; để trống nếu API chưa trả nội dung. `response`
@@ -134,10 +138,12 @@ và điều kiện so sánh nếu pháp luật hoặc corpus đã thay đổi so
 ### Tiếp tục sau gián đoạn
 
 ```powershell
-python -X utf8 -B benchmark/runner/02_run.py --resume benchmark/evaluation/checkpoint_YYYYMMDD_HHMMSS.json
+python -X utf8 -B benchmark/runner/02_run.py --env-file .env --resume benchmark/evaluation/claude-sonnet-5.5/checkpoint_YYYYMMDD_HHMMSS.json
 ```
 
-Giữ dataset/config/tài khoản như cũ, không truyền limit mới. Các lượt đã ghi kết
+Chọn checkpoint từ đúng thư mục LLM. Resume tự lưu cạnh checkpoint, nên bỏ
+`--output-dir`. Giữ nguyên LLM trong suốt lần chạy, kể cả khi resume. Giữ
+dataset/config/tài khoản như cũ, không truyền limit mới. Các lượt đã ghi kết
 quả cuối không gọi lại. Có started ID thì đọc history để khôi phục đúng message;
 chưa terminal thì dừng chờ, không gửi lượt tiếp. Nếu bị ngắt sau POST nhưng trước
 started ID, API không có idempotency key hoặc lookup theo client request ID:
@@ -154,13 +160,14 @@ khi tiếp tục. Không chạy đồng thời hai process trên cùng checkpoin
 ### 3. Đánh giá (offline)
 
 ```powershell
-python -X utf8 -B benchmark/runner/03_evaluate.py --results benchmark/evaluation/ketqua_YYYYMMDD_HHMMSS.csv --reference-date 2026-11-27
+python -X utf8 -B benchmark/runner/03_evaluate.py --results benchmark/evaluation/claude-sonnet-5.5/ketqua_YYYYMMDD_HHMMSS.csv --reference-date 2026-11-27 --output-dir benchmark/evaluation/claude-sonnet-5.5
 ```
 
 Mặc định dùng gold trong checkpoint của lần chạy. Với bộ chuẩn này, ghi rõ
 `--reference-date 2026-11-27` để tái lập cùng phạm vi hiệu lực khi chấm.
-Tham số này áp dụng ở bước offline. Thay `YYYYMMDD_HHMMSS` bằng timestamp
-của tệp đã tạo.
+Giữ evidence policy mặc định và dùng cùng rubric, quy trình xác nhận Correctness
+cho mọi LLM. Ngày chấm áp dụng ở bước offline. Timestamp các bước có thể khác nhau.
+Thay từng `YYYYMMDD_HHMMSS` bằng timestamp trong đúng tên tệp đầu vào.
 
 Bước 03 xuất `evaluate_YYYYMMDD_HHMMSS.csv` và phiếu JSON có hậu tố
 `_review_template.json`. Giữ checkpoint cạnh CSV gốc. Chỉ dùng `--reviews`
@@ -168,10 +175,21 @@ với phiếu do người chấm xác nhận. Điền tên người chấm, `sta
 và `rationale` theo [rubric](../docs/definition.md). Phiếu được ràng buộc với
 bộ phản hồi, gold, ngày tham chiếu từng lượt và phiên bản rubric. Mỗi lần đánh giá tạo tệp có tên mới.
 
+Để nhập phiếu đã xác nhận, sao chép phiếu mẫu thành `correctness_review.json`
+trong thư mục LLM, điền `reviewer`, `status` và `rationale`, rồi chấm lại
+cùng CSV phản hồi với cùng ngày tham chiếu.
+
+```powershell
+python -X utf8 -B benchmark/runner/03_evaluate.py --results benchmark/evaluation/claude-sonnet-5.5/ketqua_YYYYMMDD_HHMMSS.csv --reference-date 2026-11-27 --reviews benchmark/evaluation/claude-sonnet-5.5/correctness_review.json --output-dir benchmark/evaluation/claude-sonnet-5.5
+```
+
+Lấy CSV đánh giá vừa sinh để chạy lại bước 4–5. Correctness còn lượt đủ điều
+kiện chờ chấm hiển thị `PENDING`. Nhóm không có lượt đủ điều kiện hiển thị `N/A`.
+
 ### 4. Tổng hợp (offline)
 
 ```powershell
-python -X utf8 -B benchmark/runner/04_aggregate.py --evaluation benchmark/evaluation/evaluate_YYYYMMDD_HHMMSS.csv
+python -X utf8 -B benchmark/runner/04_aggregate.py --evaluation benchmark/evaluation/claude-sonnet-5.5/evaluate_YYYYMMDD_HHMMSS.csv --output-dir benchmark/evaluation/claude-sonnet-5.5
 ```
 
 Xuất `aggregate_YYYYMMDD_HHMMSS.json`: overall, category, case_group, reasoning,
@@ -181,7 +199,7 @@ N/A coverage/reasons và P50/P95. Điểm theo loại lượt và độ phủ Co
 ### 5. Báo cáo (offline)
 
 ```powershell
-python -X utf8 -B benchmark/runner/05_report.py --aggregate benchmark/evaluation/aggregate_YYYYMMDD_HHMMSS.json
+python -X utf8 -B benchmark/runner/05_report.py --aggregate benchmark/evaluation/claude-sonnet-5.5/aggregate_YYYYMMDD_HHMMSS.json --output-dir benchmark/evaluation/claude-sonnet-5.5
 ```
 
 Xuất `report_YYYYMMDD_HHMMSS.md`, gồm giá trị và lý do N/A, không tự đặt PASS.
