@@ -330,6 +330,46 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.json(),{'state':'KAG_ABSTAINED','reason':'no_source'})
         self.assertTrue(self.reader.closed)
 
+    async def test_stream_native_progress_and_verified_result(self):
+        response = await self.post(path='/v1/query/stream',headers=self.headers(**{'X-Chat-Request-ID':native.USER}))
+        self.assertEqual(response.headers['content-type'],'application/x-ndjson')
+        self.assertEqual(response.headers['x-kag-release-id'],self.release.release_id)
+        records = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual(records[-1]['type'], 'result')
+        events = [record['progress'] for record in records[:-1]]
+        retrieved = [e for e in events if e['stage'] == 'retrieval']
+        self.assertTrue(retrieved)
+        stages = list(dict.fromkeys(e['stepId'] for e in retrieved)) + ['selection','synthesis','checks']
+        self.assertEqual([(e['stepId'],e['status']) for e in events],
+                         [(stage,status) for stage in stages for status in ('running','completed')])
+        for seq,event in enumerate(events,1):
+            self.assertEqual((event['requestId'],event['sequence'],event['schemaVersion']), (native.USER,seq,1))
+            self.assertNotIn(native.TEXT,str(event))
+            self.assertNotIn(native.QUESTION,str(event))
+        self.assertEqual(records[-1]['result']['answer'],native.DIRECT_TEXT)
+        self.assertEqual(records[-1]['result']['citations'][0]['quote'],native.TEXT)
+
+    async def test_stream_auth_and_failure_before_or_after_progress(self):
+        path = '/v1/query/stream'
+        self.error(await self.client.post(path),401,'AUTH_REQUIRED')
+        with self.result(AnswerResult('Lỗi',(),False)):
+            response = await self.post(path=path)
+        records = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual([r['type'] for r in records],['progress','error'])
+        self.assertEqual(records[0]['progress']['stage'],'checks')
+        self.assertIn('code',records[-1]['error'])
+
+    async def test_distinct_retrievals_share_no_steps_or_private_query_text(self):
+        queries = ['xe máy token-private-example', 'ô tô', 'ô tô']
+        response = await self.post(path='/v1/query/stream',body=self.body(search_queries=queries))
+        frames = [json.loads(line) for line in response.iter_lines()]
+        self.assertEqual(frames[-1]['type'],'result')
+        steps = [f['progress'] for f in frames[:-1]]
+        runs = [s for s in steps if s['stage']=='retrieval' and s['status']=='running']
+        self.assertEqual([s['stepId'] for s in runs],['retrieval-1','retrieval-2','retrieval-3'])
+        self.assertIn('xe máy',runs[0]['detail'])
+        self.assertNotIn('token-private-example',str(steps))
+
     async def test_missing_bearer_before_factory(self):
         headers = self.headers(); headers.pop('Authorization')
         self.error(await self.post(headers=headers),401,'AUTH_REQUIRED')
@@ -714,7 +754,7 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_only_step5_approved_public_routes_and_methods(self):
         paths = self.app.openapi()['paths']
-        self.assertEqual(set(paths),{'/v1/health','/v1/graph/release','/v1/query','/v1/chat/context',
+        self.assertEqual(set(paths),{'/v1/health','/v1/graph/release','/v1/query','/v1/query/stream','/v1/chat/context',
                                     '/v1/pipeline/status','/v1/benchmark/datasets',
                                     '/v1/benchmark/template','/v1/benchmark/datasets/{dataset_id}/export',
                                     '/v1/benchmark/runs','/v1/benchmark/runs/{job_id}','/v1/benchmark/runs/{job_id}/stop',
@@ -723,6 +763,7 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
                                     '/v1/config/retrieval/{action}',
                                     '/v1/serving','/v1/serving/{action}', '/v1/serving/trial/{project_id}/{run_id}'})
         self.assertEqual(set(paths['/v1/query']),{'post'})
+        self.assertEqual(set(paths['/v1/query/stream']),{'post'})
         for path in ('/v1/pipeline/status',):
             self.assertEqual(set(paths[path]),{'get'})
             self.assertEqual((await self.client.post(path)).status_code,405)
@@ -755,7 +796,7 @@ class AppTests(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual((await self.client.put(path)).status_code,405)
         self.assertEqual(self.made,[])
         self.assertEqual(self.fixture.events,[])
-        for path in ('/v1/query/stream','/v1/retrieve','/v1/jobs','/v1/benchmarks','/v2/query','/write','/docs','/openapi.json'):
+        for path in ('/v1/retrieve','/v1/jobs','/v1/benchmarks','/v2/query','/write','/docs','/openapi.json'):
             self.assertEqual((await self.client.post(path)).status_code,404)
 
     async def test_query_unknown_url_options_rejected_before_factory(self):
@@ -1040,7 +1081,7 @@ class RetrieveHTTPTests(unittest.IsolatedAsyncioTestCase):
     async def test_trusted_switch_registers_step7_sample_routes(self):
         self.assertIn('enable_sample_routes',inspect.signature(create_app).parameters)
         self.assertIn('/v1/retrieve',{r.path for r in self.app.routes})
-        self.assertNotIn('/v1/query/stream',{r.path for r in self.app.routes})
+        self.assertIn('/v1/query/stream',{r.path for r in self.app.routes})
         for value in (None,0,1,'true',[],{}):
             with self.subTest(value=value),self.assertRaises(contract.ApiFailure) as caught:
                 create_app(ApiSettings(native.SECRETS),enable_sample_routes=value)
@@ -1050,7 +1091,7 @@ class RetrieveHTTPTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict('os.environ',{'ENABLE_SAMPLE_ROUTES':'true','KAG_HTTP_ENABLE_SAMPLE_ROUTES':'true'}):
             app = create_app(ApiSettings(native.SECRETS))
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),base_url='http://asgi.invalid') as client:
-            for path in ('/v1/retrieve','/v1/query/stream','/v1/retrieve?enable_sample_routes=true'):
+            for path in ('/v1/retrieve','/v1/retrieve?enable_sample_routes=true'):
                 response = await client.post(path,headers=self.headers(**{'Enable-Sample-Routes':'true'}),
                     json=self.body(enable_sample_routes=True))
                 self.assertEqual(response.status_code,404)

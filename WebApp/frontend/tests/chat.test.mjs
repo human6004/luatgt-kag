@@ -99,7 +99,7 @@ beforeEach(() => {
 function wire(handler) {
   globalThis.fetch = async (url, options) => {
     requests.push({ url, ...options });
-    assert.equal(url, options.method === "POST" ? "/api/chat/stream" : "/api/chat");
+    assert.equal(url, options.method === "POST" ? "/api/chat/stream?progress=true" : "/api/chat");
     assert.equal(options.headers.get("Authorization"), "Bearer webapp-jwt-fixture");
     const response = await handler(options.method || "GET");
     if (options.method !== "POST" || !response.ok) return response;
@@ -475,7 +475,7 @@ test("explicit stop is confirmed by the server and survives history reload", asy
   globalThis.fetch = async (url, options) => {
     requests.push({ url, ...options });
     if (url === `/api/chat/${answered.id}/stop`) return response(stopped);
-    assert.equal(url, "/api/chat/stream");
+    assert.equal(url, "/api/chat/stream?progress=true");
     const body = new ReadableStream({
       start(controller) {
         controller.enqueue(
@@ -564,4 +564,55 @@ test("citation details use exact authorized IDs and fail closed on missing sourc
     { ...citation, quote: "not in source" },
   ])
     await assert.rejects(loadCitationSource(bad));
+});
+test("progress belongs to one turn, updates steps in place and survives the terminal row", async () => {
+  const chat = await loaded();
+  const progress = {
+    schemaVersion: 1, requestId: answered.id, messageId: answered.id, sequence: 1,
+    stepId: "context", stage: "context", status: "running", title: "Phân tích câu hỏi", detail: "",
+  };
+  const retrieval = { ...progress, sequence: 2, stepId: "retrieval", stage: "retrieval", title: "Tra cứu" };
+  const completed = { ...progress, sequence: 3, status: "completed" };
+  const events = [
+    ["started", { ...unavailable, state: "PROCESSING" }],
+    ["progress", progress], ["progress", retrieval], ["progress", completed],
+    ["progress", { ...progress, sequence: 4, messageId: "other" }],
+    ["progress", { ...progress, sequence: 6, requestId: "other" }],
+    ["progress", progress], ["progress", { ...progress, sequence: 9, sources: [null] }],
+    ["done", answered],
+  ];
+  globalThis.fetch = async () => new Response(
+    events.map(([event, data]) => `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`).join(""),
+    { headers: { "Content-Type": "text/event-stream" } },
+  );
+  assert.equal(await chat.submit(answered.question), true);
+  assert.deepEqual(chat.getSnapshot().rows[0].progress, [completed, retrieval]);
+  const saved = { ...answered, progress: [completed, retrieval] };
+  wire(() => response([saved]));
+  await chat.load();
+  assert.deepEqual(chat.getSnapshot().rows[0], saved);
+});
+
+test("stop response wins over a late done event while stop is pending", async () => {
+  const chat = await loaded();
+  let stream, confirmStop;
+  const frame = (event, value) => new TextEncoder().encode(`event: ${event}\ndata: ${JSON.stringify(value)}\n\n`);
+  globalThis.fetch = async (url) => {
+    if (url.endsWith("/stop")) return new Promise((resolve) => { confirmStop = resolve; });
+    return new Response(new ReadableStream({
+      start(controller) {
+        stream = controller;
+        stream.enqueue(frame("started", { ...unavailable, state: "PROCESSING" }));
+      },
+    }), { headers: { "Content-Type": "text/event-stream" } });
+  };
+  const pending = chat.submit(answered.question);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const stopping = chat.cancel();
+  stream.enqueue(frame("done", answered));
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  confirmStop(response({ ...unavailable, state: "CANCELLED" }));
+  await stopping;
+  assert.equal(await pending, false);
+  assert.equal(chat.getSnapshot().rows[0].state, "CANCELLED");
 });

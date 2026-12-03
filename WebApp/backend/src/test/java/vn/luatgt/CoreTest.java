@@ -51,6 +51,46 @@ class CoreTest {
     @MockitoBean KagClient kag;
     @MockitoBean ObjectStorage storage;
     String admin;
+    @ParameterizedTest @ValueSource(strings={"context","retrieval","synthesis","checks"})
+    void stoppingRunningStepWinsOverLateAnswer(String stage) throws Exception {
+        String user=register();
+        var owner=UUID.fromString(body(mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+user))
+            .andReturn()).path("id").asText());
+        var started=new java.util.concurrent.CountDownLatch(1);
+        var release=new java.util.concurrent.CountDownLatch(1);
+        Runnable pause=()->{
+            started.countDown();
+            try {release.await(5,java.util.concurrent.TimeUnit.SECONDS);} catch(InterruptedException ignored) {}
+        };
+        if(stage.equals("context"))
+            when(kag.chatContext(anyMap(),anyString(),anyList(),anyList(),anyLong())).thenAnswer(call->{
+                pause.run();return new KagClient.ChatContext("Câu hỏi","","","Kết quả muộn");
+            });
+        else when(kag.query(any(),any(UUID.class),anyLong(),any())).thenAnswer(call->{
+            java.util.function.Consumer<JsonNode> report=call.getArgument(3);
+            report.accept(json.createObjectNode().put("stepId",stage).put("stage",stage).put("status","running")
+                .put("title","Bước thử nghiệm").put("detail","Đang chạy"));
+            pause.run();return json.createObjectNode().put("state","ANSWERED").put("reply","Kết quả muộn");
+        });
+        var stream=chat.progress(owner,new ChatRequest("Câu hỏi",""));
+        var id=chats.findTop50ByOwnerIdOrderByCreatedAtDesc(owner).getFirst().id;
+        var output=new ByteArrayOutputStream();
+        try(var executor=java.util.concurrent.Executors.newVirtualThreadPerTaskExecutor()) {
+            var reading=executor.submit(()->{stream.writeTo(output);return null;});
+            try {
+                assertTrue(started.await(5,java.util.concurrent.TimeUnit.SECONDS));
+                assertThrows(ResponseStatusException.class,()->chat.stop(UUID.randomUUID(),id));
+                assertEquals("CANCELLED",chat.stop(owner,id).get("state"));
+            } finally {release.countDown();}
+            reading.get(5,java.util.concurrent.TimeUnit.SECONDS);
+        }
+        var row=terminal(output.toString(java.nio.charset.StandardCharsets.UTF_8),"done");
+        assertEquals("CANCELLED",row.path("state").asText());
+        assertEquals("",row.path("answer").asText());
+        var steps=row.path("progress");
+        assertEquals("cancelled",steps.get(steps.size()-1).path("status").asText());
+        assertEquals(steps,json.readTree(chats.findById(id).orElseThrow().progress));
+    }
     @Test void chatStreamDeclaresEventStreamContentType() throws Exception {
         String user=register();
         mvc.perform(post("/api/chat").header("Authorization","Bearer "+user).contentType(MediaType.APPLICATION_JSON)
@@ -60,7 +100,18 @@ class CoreTest {
             .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Nguồn thử?\"}"))
             .andExpect(request().asyncStarted()).andReturn();
         mvc.perform(asyncDispatch(result)).andExpect(status().isOk())
-            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM));
+            .andExpect(content().contentTypeCompatibleWith(MediaType.TEXT_EVENT_STREAM))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("event: progress\n")));
+        mvc.perform(get("/api/chat").header("Authorization","Bearer "+user))
+            .andExpect(jsonPath("$[0].progress[0].stepId").value("context"));
+    }
+    @Test void legacyStreamKeepsOnlyStartedAndTerminalEvents() throws Exception {
+        var result=mvc.perform(post("/api/chat/stream").header("Authorization","Bearer "+register())
+            .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Câu hỏi thử\"}"))
+            .andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(result)).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("event: started\n")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("event: progress\n"))));
     }
     @Test void builderSourceCheckRequiresAdminAndRejectsClientInputs() throws Exception {
         mvc.perform(post("/api/admin/kag/builder/inputs")).andExpect(status().isUnauthorized());
@@ -503,7 +554,7 @@ class CoreTest {
         }
         when(kag.chatContext(anyMap(),anyString(),anyList(),anyList(),anyLong()))
             .thenThrow(new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS));
-        when(kag.query(any(),any(UUID.class),anyLong())).thenAnswer(call->{
+        when(kag.query(any(),any(UUID.class),anyLong(),any())).thenAnswer(call->{
             Map<?,?> question=call.getArgument(0);
             assertEquals("Câu hỏi gốc",question.get("message"));
             return json.createObjectNode().put("state","KAG_ABSTAINED").put("reason","no_source");
@@ -513,11 +564,11 @@ class CoreTest {
         assertEquals("KAG_ABSTAINED",terminal(output.toString(java.nio.charset.StandardCharsets.UTF_8),"done").path("state").asText());
         var stored=jdbc.queryForMap("select context_summary,context_through from chat_messages where id=?",LearningCatalogRepository.binary(root.id));
         assertNull(stored.get("context_summary")); assertNull(stored.get("context_through"));
-        verify(kag).query(any(),any(UUID.class),anyLong());
+        verify(kag).query(any(),any(UUID.class),anyLong(),any());
     }
 
     @Test void unavailableKagNeverFabricatesAnAnswer() throws Exception {
-        when(kag.query(any(),any(UUID.class),anyLong())).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Dịch vụ KAG chưa khả dụng")); String user=register();
+        when(kag.query(any(),any(UUID.class),anyLong(),any())).thenThrow(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Dịch vụ KAG chưa khả dụng")); String user=register();
         assertEquals("UNAVAILABLE",progressResponse(post("/api/chat/stream?progress=true").header("Authorization","Bearer "+user)
             .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Mức phạt là gì?\"}"),"error").path("state").asText());
         mvc.perform(get("/api/chat").header("Authorization","Bearer "+user)).andExpect(status().isOk()).andExpect(jsonPath("$[0].state").value("UNAVAILABLE")).andExpect(jsonPath("$[0].answer").value(""));
@@ -570,7 +621,7 @@ class CoreTest {
     @Test void chatDelegatesOnlyAuthenticatedOwnerAndRejectsBrowserIdentity() throws Exception {
         String user=register();
         UUID owner=UUID.fromString(body(mvc.perform(get("/api/auth/me").header("Authorization","Bearer "+user)).andReturn()).path("id").asText());
-        when(kag.query(any(),any(UUID.class),anyLong())).thenAnswer(invocation->{
+        when(kag.query(any(),any(UUID.class),anyLong(),any())).thenAnswer(invocation->{
             Map<?,?> request=invocation.getArgument(0);
             assertEquals(owner,request.get("user_id")); assertInstanceOf(UUID.class,request.get("user_id"));
             UUID chatId=invocation.getArgument(1);
@@ -584,13 +635,13 @@ class CoreTest {
         verifyNoInteractions(kag);
         assertEquals("UNAVAILABLE",progressResponse(post("/api/chat/stream?progress=true").header("Authorization","Bearer "+user).header("X-User-ID",UUID.randomUUID().toString())
             .header("X-KAG-Token","forged-browser-token").contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Căn cứ?\"}"),"error").path("state").asText());
-        verify(kag,times(1)).query(any(),any(UUID.class),anyLong());
+        verify(kag,times(1)).query(any(),any(UUID.class),anyLong(),any());
     }
     @Test void nativeAbstentionAndMixedInvalidCitationsCannotBecomeAnswers() throws Exception {
         String user=register();
         for(String response:List.of("{\"answer\":\"Không đủ căn cứ\",\"citations\":[]}",
             "{\"answer\":\"Nội dung thử\",\"citations\":[{\"doc_id\":\"missing\",\"unit_id\":\"missing::1\",\"quote\":\"Nguồn\"},{\"sign_id\":\"P.1\"}]}")) {
-            when(kag.query(any(),any(UUID.class),anyLong())).thenReturn(json.readTree(response));
+            when(kag.query(any(),any(UUID.class),anyLong(),any())).thenReturn(json.readTree(response));
             assertEquals("UNAVAILABLE",progressResponse(post("/api/chat/stream?progress=true").header("Authorization","Bearer "+user)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"message\":\"Căn cứ?\"}"),"error").path("state").asText());
         }
@@ -606,7 +657,7 @@ class CoreTest {
             var answer=json.createObjectNode().put("contract_version","graph-chat-v1").put("answer","Căn cứ "+graph);
             var citation=answer.putArray("citations").addObject().put("doc_id",docId).putNull("unit_id").put("sign_id","sign-1").put("quote",quote);
             citation.putObject("source").put("contract_version","graph-source-v1").put("release_id","release-"+graph).put("text",quote);
-            when(kag.query(any(),any(UUID.class),anyLong())).thenReturn(answer);
+            when(kag.query(any(),any(UUID.class),anyLong(),any())).thenReturn(answer);
             var saved=progressResponse(post("/api/chat/stream?progress=true").header("Authorization","Bearer "+user).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"message\":\"Căn cứ graph "+graph+"?\"}"),"done");
             assertEquals("ANSWERED",saved.path("state").asText());
@@ -654,7 +705,7 @@ class CoreTest {
     }
     void bridge(KagClientTest wire,KagClientTest.Fixture fixture) {
         var actual=wire.client(fixture);
-        when(kag.query(any(),any(UUID.class),anyLong())).thenAnswer(call->actual.query(call.getArgument(0),call.getArgument(1),call.getArgument(2)));
+        when(kag.query(any(),any(UUID.class),anyLong(),any())).thenAnswer(call->actual.query(call.getArgument(0),call.getArgument(1),call.getArgument(2),call.getArgument(3)));
     }
     @Test @Transactional void realQueryPersistsBeforeDownstreamDone() throws Exception {
             var source=streamSource(); var owner=streamOwner(); var wire=streamWire();

@@ -1597,6 +1597,9 @@ public class KagClient {
         return query(request,UUID.randomUUID(),0);
     }
     public JsonNode query(Object request,UUID requestId,long deadline) {
+        return query(request,requestId,deadline,null);
+    }
+    public JsonNode query(Object request,UUID requestId,long deadline,java.util.function.Consumer<JsonNode> progress) {
         long started=System.nanoTime();
         String localId=Objects.requireNonNull(requestId).toString();
         var diagnostic=new HashMap<String,Object>();
@@ -1605,12 +1608,18 @@ public class KagClient {
             var admitted=admit(request,diagnostic);
             diagnostic.put("stage","transport");
             diagnostic.put("status",0); diagnostic.put("remote_id","none");
-            return breaker.executeSupplier(() -> post("/v1/query",admitted,deadline).exchange((req,res) -> {
+            var outgoing=post(progress==null?"/v1/query":"/v1/query/stream",admitted,deadline);
+            if(progress!=null) outgoing.header("X-Chat-Request-ID",localId).accept(MediaType.APPLICATION_NDJSON);
+            return breaker.executeSupplier(() -> outgoing.exchange((req,res) -> {
                 diagnostic.put("status",res.getStatusCode().value());
                 String remoteId=res.getHeaders().getFirst("X-Request-ID");
                 if(remoteId!=null&&remoteId.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))diagnostic.put("remote_id",remoteId);
                 diagnostic.put("stage",res.getStatusCode().is2xxSuccessful()?"validation":"upstream");
                 if(!res.getStatusCode().is2xxSuccessful()) return queryError(res,admitted);
+                if(progress!=null) {
+                    verifyHeaders(res.getHeaders(),admitted,MediaType.APPLICATION_NDJSON);
+                    return readQueryStream(res,admitted,localId,progress);
+                }
                 verifyHeaders(res.getHeaders(),admitted,MediaType.APPLICATION_JSON);
                 byte[] bytes=res.getBody().readNBytes(256*1024+1);
                 if(bytes.length>256*1024) throw new IOException("KAG response too large");
@@ -1625,6 +1634,63 @@ public class KagClient {
                 response.getBody().getProperties().containsKey("code"))throw response;
             throw unavailable();
         }
+    }
+    private static final Set<String> MODEL_ERRORS=Set.of("CHAT_MODEL_REQUIRED","CHAT_BLOCKED","CHAT_PROXY_POLICY_UNVERIFIED",
+        "CHAT_AUTH_FAILED","CHAT_MODEL_NOT_FOUND","CHAT_RATE_LIMITED","CHAT_PROVIDER_ERROR","CHAT_NETWORK_ERROR","CHAT_TIMEOUT",
+        "EMBEDDING_PROVIDER_ERROR","EMBEDDING_BLOCKED","EMBEDDING_PROXY_POLICY_UNVERIFIED");
+    private JsonNode readQueryStream(ClientHttpResponse response,Admitted admitted,String id,
+                                     java.util.function.Consumer<JsonNode> progress) throws IOException {
+        var input=new BufferedInputStream(response.getBody());
+        JsonNode result=null;
+        int sequence=0, frames=0;
+        Set<String> started=new HashSet<>(),finished=new HashSet<>();
+        while(true) {
+            var line=new ByteArrayOutputStream();
+            int next;
+            while((next=input.read())!=-1&&next!='\n') {
+                if(line.size()>=260*1024) throw new IOException("KAG frame too large");
+                line.write(next);
+            }
+            if(next==-1&&line.size()==0&&result!=null) break;
+            if(next==-1||result!=null) throw new IOException("Invalid KAG stream ending");
+            var frame=parse(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(line.toByteArray())).toString(),admitted.token());
+            if(fields(frame).equals(Set.of("type","result"))&&frame.path("type").asText().equals("result")) {
+                result=frame.path("result");
+                validateResult(result,admitted);
+            } else if(fields(frame).equals(Set.of("type","error"))&&frame.path("type").asText().equals("error")) {
+                String code=frame.path("error").path("code").asText();
+                if(MODEL_ERRORS.contains(code)) throw codedError(HttpStatus.SERVICE_UNAVAILABLE,code,"Không kết nối được model trợ lý.");
+                throw new IOException("KAG stream failed");
+            } else {
+                if(!fields(frame).equals(Set.of("type","progress"))||!frame.path("type").asText().equals("progress"))
+                    throw new IOException("Invalid KAG frame");
+                var event=frame.path("progress");
+                if(++frames>24) throw new IOException("Too many KAG frames");
+                String stage=event.path("stage").asText(),status=event.path("status").asText(),stepId=event.path("stepId").asText();
+                var expected=new HashSet<>(Set.of("schemaVersion","requestId","sequence","stepId","stage","status","title","detail"));
+                if(event.has("sources")) expected.add("sources");
+                if(!fields(event).equals(expected)||!bounded(event.path("schemaVersion"),1,1)||
+                    !bounded(event.path("sequence"),sequence+1,24)||!id.equals(event.path("requestId").asText())||
+                    !Set.of("retrieval","selection","synthesis","checks").contains(stage)||
+                    !(stage.equals(stepId)||"retrieval".equals(stage)&&stepId.matches("retrieval-[1-4]"))||
+                    !publicLabel(event.path("title"),120)||!publicLabel(event.path("detail"),500)||
+                    event.has("sources")&&(!event.path("sources").isArray()||event.path("sources").size()>4||
+                        !event.path("sources").valueStream().allMatch(label->publicLabel(label,96))))
+                    continue;
+                if(!switch(status) {
+                    case "running" -> started.add(stepId);
+                    case "completed" -> started.contains(stepId)&&finished.add(stepId);
+                    default -> false;
+                }) continue;
+                sequence=event.path("sequence").intValue();
+                progress.accept(event);
+            }
+        }
+        currentDate(admitted.date());
+        return result;
+    }
+    private static boolean publicLabel(JsonNode label,int limit) {
+        return text(label,limit,true)&&label.asText().codePoints().noneMatch(Character::isISOControl);
     }
     private record Pins(String release,String snapshot,JsonNode schema,boolean production,boolean dataset,String descriptor) {
         String sourceHeader() { return dataset?"X-KAG-Source-Snapshot-ID":"X-WebApp-Snapshot-ID"; }
@@ -1686,9 +1752,7 @@ public class KagClient {
         String code=body.path("error").path("code").asText();
         if(response.getStatusCode().value()==503&&code.equals("KAG_ABSTAINED")&&body.path("native_state").asText().equals("abstained"))
             return json.createObjectNode().put("state","KAG_ABSTAINED");
-        if(body.path("native_state").isNull()&&Set.of("CHAT_MODEL_REQUIRED","CHAT_BLOCKED","CHAT_PROXY_POLICY_UNVERIFIED",
-            "CHAT_AUTH_FAILED","CHAT_MODEL_NOT_FOUND","CHAT_RATE_LIMITED","CHAT_PROVIDER_ERROR","CHAT_NETWORK_ERROR","CHAT_TIMEOUT",
-            "EMBEDDING_PROVIDER_ERROR","EMBEDDING_BLOCKED","EMBEDDING_PROXY_POLICY_UNVERIFIED").contains(code))
+        if(body.path("native_state").isNull()&&MODEL_ERRORS.contains(code))
             throw codedError(HttpStatus.SERVICE_UNAVAILABLE,code,"Không kết nối được model trợ lý.");
         throw new IOException("Unverified KAG error");
     }

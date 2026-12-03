@@ -17,6 +17,7 @@ public class ChatMessage {
     @Column(columnDefinition="text") public String understoodQuestion;
     @Column(columnDefinition="longtext") public String answer;
     @Column(columnDefinition="longtext") public String citations = "[]";
+    @Column(columnDefinition="text") public String progress;
     public String state;
     @Column(length=32) public String mode;
     public String feedback;

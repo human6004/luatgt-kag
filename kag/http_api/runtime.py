@@ -1322,7 +1322,8 @@ class RuntimeSupervisor:
         task = self._task = asyncio.create_task(run())
         task.add_done_callback(self._done)
         try:
-            done, _ = await asyncio.wait({task},timeout=budget.remaining())
+            # A deadline reached after dispatch still needs the normal drain path.
+            done, _ = await asyncio.wait({task},timeout=max(0, deadline-budget.clock()))
             if not done:
                 budget.stop()
                 self.draining = True

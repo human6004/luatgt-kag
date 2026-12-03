@@ -16,6 +16,28 @@ type Citation = {
     document_metadata: Record<string, unknown>;
   };
 };
+export type ChatProgress = {
+  schemaVersion: 1;
+  requestId: string;
+  messageId: string;
+  sequence: number;
+  stepId: string;
+  stage: string;
+  status: "running" | "completed" | "failed" | "cancelled";
+  title: string;
+  detail: string;
+  sources?: string[];
+};
+function validProgress(value: unknown, id: string): value is ChatProgress {
+  if (!value || typeof value !== "object") return false;
+  const step = value as ChatProgress;
+  return step.schemaVersion === 1 && step.messageId === id && step.requestId === id &&
+    Number.isSafeInteger(step.sequence) && step.sequence > 0 &&
+    typeof step.stepId === "string" && !!step.stepId && typeof step.stage === "string" &&
+    ["running", "completed", "failed", "cancelled"].includes(step.status) &&
+    typeof step.title === "string" && !!step.title.trim() && typeof step.detail === "string" &&
+    (step.sources === undefined || (Array.isArray(step.sources) && step.sources.every(s => typeof s === "string")));
+}
 type ChatRecord = {
   id: string;
   conversationId?: string;
@@ -27,7 +49,13 @@ type ChatRecord = {
   answer: string;
   state: string;
   citations: Citation[];
+  progress?: ChatProgress[];
 };
+function withProgress(row: ChatRecord, previous?: ChatProgress[]): ChatRecord {
+  if (row.progress === undefined) return previous?.length ? { ...row, progress: previous } : row;
+  const progress = Array.isArray(row.progress) ? row.progress.filter(step => validProgress(step, row.id)) : [];
+  return { ...row, progress };
+}
 type ChatState = {
   rows: ChatRecord[];
   loading: boolean;
@@ -38,6 +66,7 @@ type ChatState = {
   busy: boolean;
   stopping: boolean;
   currentId?: string;
+  currentTurnId?: string;
   requestError: string;
   observed:
     | "idle"
@@ -326,11 +355,13 @@ export function createChat() {
   }
   function receive(row: ChatRecord, operation: Pending) {
     if (current !== operation) return;
+    row = withProgress(row, state.rows.find(old => old.id === row.id)?.progress);
     const view = chatView(row);
     if (row.state === "ANSWERED" && !view.answer) throw new ApiError("Phản hồi trợ lý không hợp lệ", 502);
     update({
       rows: [row, ...state.rows.filter((old) => old.id !== row.id)],
       currentId: row.conversationId ?? row.id,
+      currentTurnId: row.id,
       ...(row.state === "PROCESSING"
         ? {}
         : {
@@ -367,6 +398,7 @@ export function createChat() {
         operation.terminal = row;
         operation.controller.abort();
       } catch {
+        operation.stopRequested = false;
         if (current === operation && !operation.terminal)
           update({
             stopping: false,
@@ -398,8 +430,9 @@ export function createChat() {
       .then((rows) => {
         if (!Array.isArray(rows) || !rows.every(record)) throw new ApiError("Lịch sử không hợp lệ", 502);
         const known = new Set(state.rows.map((row) => row.id));
+        const records = rows.map(row => withProgress(row));
         update({
-          rows: more ? [...state.rows, ...rows.filter((row) => !known.has(row.id))] : rows,
+          rows: more ? [...state.rows, ...records.filter(row => !known.has(row.id))] : records,
           nextCursor,
         });
       })
@@ -431,6 +464,7 @@ export function createChat() {
       busy: true,
       stopping: false,
       currentId: conversationId,
+      currentTurnId: undefined,
       observed: "idle",
       requestError: "",
     });
@@ -442,7 +476,7 @@ export function createChat() {
     current = operation;
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     try {
-      const response = await apiResponse("/chat/stream", {
+      const response = await apiResponse("/chat/stream?progress=true", {
         ...send("POST", { message, conversationId }),
         signal: operation.controller.signal,
       });
@@ -487,6 +521,22 @@ export function createChat() {
             } catch {
               throw new ApiError("Dữ liệu phản hồi trợ lý không hợp lệ", 502);
             }
+            if (event === "progress") {
+              const active = state.rows.find(item => item.id === operation.id);
+              if (current === operation && !operation.stopRequested && !operation.terminal &&
+                  active?.state === "PROCESSING" && validProgress(row, active.id)) {
+                const steps = [...(active.progress ?? [])];
+                if (steps.every(step => step.sequence < row.sequence)) {
+                  const index = steps.findIndex(step => step.stepId === row.stepId);
+                  if (index < 0) steps.push(row);
+                  else steps[index] = row;
+                  update({ rows: state.rows.map(item => item === active ? { ...item, progress: steps } : item) });
+                }
+              }
+              event = "";
+              payload = "";
+              continue;
+            }
             if (
               !record(row) ||
               row.question !== message ||
@@ -505,6 +555,8 @@ export function createChat() {
                 ["ANSWERED", "CLARIFY", "KAG_ABSTAINED", "CANCELLED"].includes(row.state)) ||
                 (event === "error" && row.state === "UNAVAILABLE"))
             ) {
+              if (operation.stopRequested) await operation.stopTask;
+              if (current !== operation || operation.disposed) return false;
               if (!operation.terminal) {
                 receive(row, operation);
                 operation.terminal = row;
@@ -519,6 +571,7 @@ export function createChat() {
       if (operation.terminal) return operation.terminal.state !== "CANCELLED";
       throw new ApiError("Phản hồi trợ lý chưa đầy đủ", 502);
     } catch (error) {
+      if (operation.stopRequested) await operation.stopTask;
       if (operation.disposed || current !== operation) return false;
       if (operation.terminal) return operation.terminal.state !== "CANCELLED";
       const status = error instanceof ApiError ? error.status : -1;

@@ -89,7 +89,7 @@ const router = createBrowserRouter(
           <Route path="/chat" element={<Chat />} />
         </Route>
       </Route>
-      <Route element={<RequireRole roles={["user"]} />}>
+      <Route element={<RequireRole roles={["user", "admin"]} />}>
         <Route element={<UserLayout />}>
           <Route path="/bien-bao" element={<Signs />} />
           <Route path="/on-thi" element={<Study />} />
