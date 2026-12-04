@@ -25,5 +25,5 @@ phạm vi pháp luật. Ghi nhận thay đổi trước khi dùng lại benchmar
 sánh điểm giữa các lần có điều kiện tương đương. Đánh giá khả năng tổng quát
 hóa cần một tập câu hỏi độc lập đã được giữ riêng khi tinh chỉnh hệ thống.
 
-Hồ sơ rà soát, kết quả đã lưu, lịch sử thay đổi và đối chứng nằm ngoài
-repository tại `D:/study/caoDATA-workspace/luatgt-kag-benchmark-archive`.
+Kết quả đã công bố nằm trong [khu vực kết quả thực nghiệm](../evaluation/).
+Hồ sơ rà soát và đối chứng được lưu cùng bản sao lưu của người vận hành.
