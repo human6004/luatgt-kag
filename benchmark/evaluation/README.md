@@ -9,14 +9,12 @@ Các điểm dưới đây dùng bộ chuẩn 100 câu và mốc pháp luật **
 | [Claude Opus 5.5](claude-opus-5.5/) | 62,80% (157/250) | 86,13% (118/137) | 97,00% (97/100) | 100% (100/100) | 31,36 s / 44,12 s |
 | [Claude Sonnet 5.5](claude-sonnet-5.5/) | 50,16% (158/315) | 80,29% (110/137) | 95,00% (95/100) | 100% (100/100) | 27,74 s / 36,66 s |
 | [GPT Sol 6.2](gpt-sol-6.2/) | 75,93% (123/162) | 83,21% (114/137) | 95,00% (95/100) | 100% (100/100) | 33,46 s / 60,57 s |
+| [DeepSeek Flash](deepseek/) | 61,14% (140/229) | 78,83% (108/137) | 96,00% (96/100) | 100% (100/100) | 22,26 s / 34,05 s |
 | [Qwen 3.5 4B Local](qwen3.5-4b-local/) | 94,74% (18/19) | 66,67% (14/21) | 80,00% (12/15) | 15,31% (15/98) | 49,60 s / 163,33 s |
 
-Kết quả Opus, Sonnet và Sol có sử dụng phản hồi từ các lượt chạy bổ sung.
+Kết quả Opus, Sonnet, Sol và DeepSeek có sử dụng phản hồi từ các lượt chạy bổ sung.
 Correctness đang chờ người chấm. Mẫu số cho biết số lượt, trích dẫn hoặc nhóm
 căn cứ đủ điều kiện tính ở từng chỉ số. Qwen chỉ có 15 lượt quan sát được hành vi.
-
-[DeepSeek](deepseek/) có CSV và checkpoint tại thời điểm đã ghi 48/100 lượt,
-trong đó 47 lượt đã kết thúc. Điểm tổng sẽ được tính khi lượt chạy hoàn tất.
 
 ## Lưu kết quả cục bộ
 
