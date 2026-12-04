@@ -1,4 +1,5 @@
 """Vietnamese legal references and request traces."""
+import asyncio
 import re
 from unicodedata import normalize
 from contextvars import ContextVar
@@ -15,12 +16,456 @@ _SEARCH_SANCTIONS = ('bao nhiêu tiền', 'bao nhiêu điểm', 'mấy điểm',
 _SEARCH_SANCTION = re.compile(r'\b(?:'+'|'.join(map(re.escape, sorted(_SEARCH_SANCTIONS,key=len,reverse=True)))+r')\b', re.I)
 _LEGAL_TRACE = ContextVar('legal_trace', default=None)
 _CHAT_PROGRESS = ContextVar('chat_progress', default=None)
+_CHAT_ANSWER = ContextVar('chat_answer', default=None)
 
 
 def chat_progress(stage, status, detail, sources=(), *, step_id=None):
     sink = _CHAT_PROGRESS.get()
     if sink is not None:
         sink(stage, status, detail, sources, step_id or stage)
+
+
+def chat_answer(kind, **data):
+    sink = _CHAT_ANSWER.get()
+    if sink is not None:
+        sink(kind, data)
+
+
+_JSON_ESCAPES = {'"': '"', '\\': '\\', '/': '/', 'b': '\b', 'f': '\f', 'n': '\n', 'r': '\r', 't': '\t'}
+
+
+class JsonFieldStreamer:
+    """RFC 8259 incremental extractor for top-level JSON string fields."""
+
+    def __init__(self, watch, *, on_delta, on_field_end=None, track_nonempty=()):
+        self.watch = set(watch)
+        self.on_delta = on_delta
+        self.on_field_end = on_field_end
+        self.track_nonempty = set(track_nonempty)
+        self.seen_nonempty = set()
+        self.broken = False
+        self._started = False
+        self._depth = 0
+        self._expect = 'key_or_end'
+        self._in_string = False
+        self._string_role = None  # 'key' | 'value' | 'skip'
+        self._escape = False
+        self._unicode = None
+        self._high_surrogate = None
+        self._key_chars = []
+        self._current_key = None
+
+    def _emit_char(self, ch, buf):
+        if self._string_role == 'key':
+            self._key_chars.append(ch)
+        elif self._string_role == 'value':
+            if self._current_key in self.track_nonempty and ch.strip():
+                self.seen_nonempty.add(self._current_key)
+            if self._current_key in self.watch:
+                buf.append(ch)
+
+    def _flush_surrogate(self, buf):
+        self._high_surrogate = None
+
+    def feed(self, text):
+        if not text or self.broken:
+            return
+        buf = []
+        for ch in text:
+            if not self._started:
+                if ch == '{':
+                    self._started = True
+                    self._depth = 1
+                    self._expect = 'key_or_end'
+                continue
+            if self._depth == 0:
+                continue
+            if self._in_string:
+                if self._unicode is not None:
+                    if ch in '0123456789abcdefABCDEF':
+                        self._unicode.append(ch)
+                        if len(self._unicode) == 4:
+                            code = int(''.join(self._unicode), 16)
+                            self._unicode = None
+                            if 0xD800 <= code <= 0xDBFF:
+                                self._flush_surrogate(buf)
+                                self._high_surrogate = code
+                            elif 0xDC00 <= code <= 0xDFFF and self._high_surrogate is not None:
+                                combined = 0x10000 + ((self._high_surrogate - 0xD800) << 10) + (code - 0xDC00)
+                                self._high_surrogate = None
+                                self._emit_char(chr(combined), buf)
+                            elif not (0xDC00 <= code <= 0xDFFF):
+                                self._flush_surrogate(buf)
+                                self._emit_char(chr(code), buf)
+                    else:
+                        self.broken = True
+                        break
+                    continue
+                if self._escape:
+                    self._escape = False
+                    if ch == 'u':
+                        self._unicode = []
+                    elif ch in _JSON_ESCAPES:
+                        self._flush_surrogate(buf)
+                        self._emit_char(_JSON_ESCAPES[ch], buf)
+                    else:
+                        self.broken = True
+                        break
+                    continue
+                if ch == '\\':
+                    self._escape = True
+                    continue
+                self._flush_surrogate(buf)
+                if ch == '"':
+                    role = self._string_role
+                    key = self._current_key
+                    if buf and role == 'value' and key in self.watch:
+                        self.on_delta(key, ''.join(buf))
+                        buf.clear()
+                    self._in_string = False
+                    self._string_role = None
+                    if role == 'key':
+                        self._current_key = ''.join(self._key_chars)
+                        self._key_chars.clear()
+                        self._expect = 'colon'
+                    elif role == 'value':
+                        if self.on_field_end is not None and key in self.watch:
+                            self.on_field_end(key)
+                        self._expect = 'comma_or_end'
+                    continue
+                self._emit_char(ch, buf)
+                continue
+
+            if ch in ' \t\r\n':
+                continue
+            if self._depth > 1:
+                if ch == '"':
+                    self._in_string = True
+                    self._string_role = 'skip'
+                elif ch in '{[':
+                    self._depth += 1
+                elif ch in '}]':
+                    self._depth -= 1
+                    if self._depth == 1:
+                        self._expect = 'comma_or_end'
+                continue
+
+            # depth == 1
+            if self._expect == 'key_or_end':
+                if ch == '"':
+                    self._in_string = True
+                    self._string_role = 'key'
+                    self._key_chars.clear()
+                elif ch == '}':
+                    self._depth = 0
+                else:
+                    self.broken = True
+                    break
+            elif self._expect == 'colon':
+                if ch == ':':
+                    self._expect = 'value'
+                else:
+                    self.broken = True
+                    break
+            elif self._expect == 'value':
+                if ch == '"':
+                    self._in_string = True
+                    self._string_role = 'value'
+                elif ch in '{[':
+                    self._depth += 1
+                elif ch == ',':
+                    self._expect = 'key_or_end'
+                elif ch == '}':
+                    self._depth = 0
+                else:
+                    # Primitive value (number, true, false, null)
+                    self._expect = 'primitive'
+            elif self._expect == 'primitive':
+                if ch == ',':
+                    self._expect = 'key_or_end'
+                elif ch == '}':
+                    self._depth = 0
+            elif self._expect == 'comma_or_end':
+                if ch == ',':
+                    self._expect = 'key_or_end'
+                elif ch == '}':
+                    self._depth = 0
+                else:
+                    self.broken = True
+                    break
+        if buf and self._string_role == 'value' and self._current_key in self.watch:
+            self.on_delta(self._current_key, ''.join(buf))
+
+
+class DirectAnswerStreamer:
+    """RFC 8259 incremental extractor for DirectAnswerPipeline draft prose (answer, cases, clarification).
+
+    Strips raw citation markers like [1] or [1, 2] during draft streaming so unverified
+    and un-renumbered indices never flash on screen before legal verification completes.
+    """
+
+    def __init__(self, on_delta):
+        self._on_delta = on_delta
+        self._started = False
+        self._depth = 0
+        self._stack = []  # container kinds: '{' or '['
+        self._in_string = False
+        self._escape = False
+        self._unicode = None
+        self._high_surrogate = None
+        self._str_buf = []
+        self._expect_key = []  # per-object-depth bool: next string is a key
+        self._keys = []  # per-object-depth current key name
+        self._in_cases = False
+        self._case_index = 0
+        self._emitted_any = False
+        self._cite_hold = ''
+        self._text_buf = []
+
+    def _active_target(self):
+        # Top-level {"answer": "...", "clarification": "..."}
+        if len(self._stack) == 1 and self._stack[0] == '{' and not self._expect_key[-1]:
+            key = self._keys[-1]
+            if key in ('answer', 'clarification'):
+                return key
+        # Case item inside top-level "cases": [{"label": "...", "answer": "..."}]
+        if (self._in_cases and len(self._stack) == 3 and self._stack == ['{', '[', '{']
+                and not self._expect_key[-1]):
+            key = self._keys[-1]
+            if key in ('label', 'answer'):
+                return 'case_' + key
+        return None
+
+    def _emit_clean(self, text, *, flush=False):
+        if not text and not flush:
+            return
+        out = []
+        for ch in text:
+            if self._cite_hold:
+                if ch == ']' and any(c.isdigit() for c in self._cite_hold):
+                    if self._text_buf and self._text_buf[-1] == ' ':
+                        self._text_buf.pop()
+                    self._cite_hold = ''
+                    continue
+                if ch in '0123456789, ' and len(self._cite_hold) < 24:
+                    self._cite_hold += ch
+                    continue
+                # Not a citation marker — release held characters intact.
+                out.append(self._cite_hold)
+                self._cite_hold = ''
+            if ch == '[':
+                self._cite_hold = '['
+                continue
+            out.append(ch)
+        if flush and self._cite_hold:
+            out.append(self._cite_hold)
+            self._cite_hold = ''
+        if out:
+            self._text_buf.extend(out)
+        if self._text_buf and (flush or len(self._text_buf) >= 12 or self._text_buf[-1] in ' \n.,!?;:'):
+            chunk = ''.join(self._text_buf)
+            self._text_buf.clear()
+            if chunk:
+                self._emitted_any = True
+                self._on_delta(chunk)
+
+    def _push_char(self, ch, target):
+        if target is None:
+            if self._expect_key and self._expect_key[-1]:
+                self._str_buf.append(ch)
+        else:
+            self._str_buf.append(ch)
+
+    def feed(self, text):
+        if not text:
+            return
+        for ch in text:
+            if not self._started:
+                if ch == '{':
+                    self._started = True
+                    self._stack = ['{']
+                    self._expect_key = [True]
+                    self._keys = [None]
+                continue
+            if not self._stack:
+                continue
+            if self._in_string:
+                target = self._active_target()
+                if self._unicode is not None:
+                    if ch in '0123456789abcdefABCDEF':
+                        self._unicode.append(ch)
+                        if len(self._unicode) == 4:
+                            code = int(''.join(self._unicode), 16)
+                            self._unicode = None
+                            if 0xD800 <= code <= 0xDBFF:
+                                self._high_surrogate = code
+                            elif 0xDC00 <= code <= 0xDFFF and self._high_surrogate is not None:
+                                combined = 0x10000 + ((self._high_surrogate - 0xD800) << 10) + (code - 0xDC00)
+                                self._high_surrogate = None
+                                self._push_char(chr(combined), target)
+                            elif not (0xDC00 <= code <= 0xDFFF):
+                                self._high_surrogate = None
+                                self._push_char(chr(code), target)
+                    else:
+                        self._unicode = None
+                    continue
+                if self._escape:
+                    self._escape = False
+                    if ch == 'u':
+                        self._unicode = []
+                    elif ch in _JSON_ESCAPES:
+                        self._high_surrogate = None
+                        self._push_char(_JSON_ESCAPES[ch], target)
+                    continue
+                if ch == '\\':
+                    self._escape = True
+                    continue
+                self._high_surrogate = None
+                if ch == '"':
+                    self._in_string = False
+                    if self._expect_key and self._expect_key[-1]:
+                        self._keys[-1] = ''.join(self._str_buf)
+                        self._str_buf.clear()
+                        self._expect_key[-1] = False
+                        if len(self._stack) == 1:
+                            self._in_cases = self._keys[-1] == 'cases'
+                    elif target is not None:
+                        piece = ''.join(self._str_buf)
+                        self._str_buf.clear()
+                        if target == 'case_label':
+                            label = piece.strip()
+                            if label:
+                                prefix = '\n\n' if self._emitted_any else ''
+                                self._emit_clean(prefix + '**' + label + '**\n', flush=True)
+                        else:
+                            self._emit_clean(piece, flush=True)
+                    else:
+                        self._str_buf.clear()
+                    continue
+                self._push_char(ch, target)
+                # Flush streaming answer prose incrementally without waiting for closing quote
+                if target in ('answer', 'clarification', 'case_answer') and self._str_buf:
+                    piece = ''.join(self._str_buf)
+                    self._str_buf.clear()
+                    self._emit_clean(piece, flush=False)
+                continue
+
+            if ch in ' \t\r\n':
+                continue
+            if ch == '"':
+                self._in_string = True
+                self._str_buf.clear()
+                if self._active_target() == 'case_answer' and self._emitted_any and not self._text_buf:
+                    pass
+                continue
+            if ch == '{':
+                self._stack.append('{')
+                self._expect_key.append(True)
+                self._keys.append(None)
+                if self._in_cases and len(self._stack) == 3:
+                    self._case_index += 1
+            elif ch == '[':
+                self._stack.append('[')
+            elif ch == '}':
+                if self._stack and self._stack[-1] == '{':
+                    self._stack.pop()
+                    self._expect_key.pop()
+                    self._keys.pop()
+            elif ch == ']':
+                if self._stack and self._stack[-1] == '[':
+                    self._stack.pop()
+                    if len(self._stack) == 1:
+                        self._in_cases = False
+            elif ch == ',':
+                if self._stack and self._stack[-1] == '{':
+                    self._expect_key[-1] = True
+                    self._keys[-1] = None
+
+    def finish(self):
+        self._emit_clean('', flush=True)
+
+
+async def astream_llm(llm, messages, *, on_text=None, fallback_sync=False):
+    """Stream chat completion tokens when an AsyncOpenAI client is present; fall back safely otherwise."""
+    aclient = getattr(llm, 'aclient', None)
+    completions = getattr(getattr(aclient, 'chat', None), 'completions', None)
+    create = getattr(completions, 'create', None)
+    use_stream = callable(create) and not getattr(llm, '_disable_stream', False) and (
+        not fallback_sync or getattr(llm, '_stream_enabled', False)
+    )
+    if not use_stream:
+        if fallback_sync:
+            return await asyncio.to_thread(llm, messages=messages)
+        if callable(getattr(llm, 'acall', None)):
+            return await llm.acall(messages=messages)
+        return await asyncio.to_thread(llm, messages=messages)
+
+    from openai import NOT_GIVEN
+    from kag.interface.common.llm_client import LLMClient
+    from kag.http_api.provider_budget import BudgetError
+
+    expected_model = getattr(llm, '_expected_response_model', None)
+    started = perf_counter()
+    first_token = False
+    params = dict(
+        model=llm.model,
+        messages=messages,
+        stream=True,
+        temperature=getattr(llm, 'temperature', 0.7),
+        timeout=getattr(llm, 'timeout', None),
+        max_tokens=llm.max_tokens if getattr(llm, 'max_tokens', 0) > 0 else NOT_GIVEN,
+        stop=getattr(llm, 'stop', NOT_GIVEN),
+        seed=getattr(llm, 'seed', NOT_GIVEN),
+        top_p=getattr(llm, 'top_p', NOT_GIVEN),
+    )
+    extra_body = getattr(llm, 'extra_body', None)
+    if extra_body:
+        params['extra_body'] = extra_body
+
+    stream = await create(**params)
+    parts = []
+    observed_model = None
+    finish_reason = None
+    usage = None
+    try:
+        async for chunk in stream:
+            chunk_model = getattr(chunk, 'model', None)
+            if chunk_model and observed_model is None:
+                observed_model = chunk_model
+                if expected_model and observed_model != expected_model:
+                    raise BudgetError('PROVIDER_RESPONSE_MODEL_MISMATCH')
+            if getattr(chunk, 'usage', None) is not None:
+                usage = chunk.usage
+            choices = getattr(chunk, 'choices', None)
+            if not choices:
+                continue
+            choice = choices[0]
+            if getattr(choice, 'finish_reason', None):
+                finish_reason = choice.finish_reason
+            delta = getattr(getattr(choice, 'delta', None), 'content', None)
+            if delta:
+                if not first_token:
+                    first_token = True
+                    legal_trace('model.ttft', ttft_ms=round((perf_counter() - started) * 1000, 3))
+                parts.append(delta)
+                if on_text is not None:
+                    on_text(delta)
+    finally:
+        close = getattr(stream, 'close', None)
+        if callable(close):
+            closed = close()
+            if asyncio.iscoroutine(closed):
+                await closed
+
+    token_meter = LLMClient.get_token_meter()
+    if token_meter and usage is not None:
+        try:
+            token_meter.update(usage.completion_tokens, usage.prompt_tokens, usage.total_tokens)
+        except Exception:
+            pass
+    full = ''.join(parts)
+    legal_trace('model.output', content=full, finish_reason=finish_reason, model=observed_model)
+    return full
 
 
 def sanction_free_query(question):

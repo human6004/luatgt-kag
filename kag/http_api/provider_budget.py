@@ -113,6 +113,11 @@ def test_provider(config, role, policy):
         payload = dict(model=config['model'])
         if role == 'chat':
             payload.update(messages=[dict(role='user', content='Reply with OK.')], max_tokens=32, stream=False)
+            endpoint = httpx.URL(upstream)
+            if (endpoint.scheme == 'http' and endpoint.port == 11434
+                    and endpoint.host in ('localhost', '127.0.0.1', '::1', 'host.docker.internal')):
+                # Ollama can spend the entire probe budget on thinking.
+                payload['reasoning_effort'] = 'none'
         else:
             payload.update(input=['Kiểm tra kết nối.'], encoding_format='float')
         with httpx.Client(transport=transport, timeout=httpx.Timeout(REQUEST_SECONDS, connect=3),

@@ -13,9 +13,9 @@ from kag.bootstrap import initialize
 initialize()
 from kag.builder.codec import canonical_json, decode_properties
 from kag.interface import LLMClient, SolverPipelineABC
-from kag.legal_prompts import (CandidateError, DOCUMENT_CONTENT_PREFIX, _reference_bindings, _DOCUMENT, _UNSOURCED_LEGAL, sanction_free_query,
+from kag.legal_prompts import (CandidateError, DOCUMENT_CONTENT_PREFIX, DirectAnswerStreamer, _CHAT_ANSWER, _reference_bindings, _DOCUMENT, _UNSOURCED_LEGAL, sanction_free_query,
                                document_number_matches, document_title_question, exact_source_question,
-                               chat_progress, legal_timing, legal_trace, material_constraints, qcvn_matches)
+                               astream_llm, chat_answer, chat_progress, legal_timing, legal_trace, material_constraints, qcvn_matches)
 from kag.retriever.neo4j import positive_limit
 from kag.retriever.retriever import Retriever, unit_chain
 
@@ -949,9 +949,24 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
                                                                   for n, row in enumerate(rows, 1)])
     from kag.http_api.artifacts import ArtifactFailure, _json
     chat_progress('synthesis', 'running', f'Đang tổng hợp câu trả lời từ {len(rows)} đoạn nguồn.')
+    draft_started = False
     for attempt in range(2):
+        if attempt and draft_started:
+            chat_answer('answer_replace', content='', verificationStatus='unverified')
+            draft_started = False
+        streamer = None
+        if not document_lookup and _CHAT_ANSWER.get() is not None:
+            def on_draft_delta(chunk):
+                nonlocal draft_started
+                if not draft_started:
+                    draft_started = True
+                    chat_answer('answer_start', verificationStatus='unverified')
+                chat_answer('answer_delta', delta=chunk)
+            streamer = DirectAnswerStreamer(on_draft_delta)
         with legal_timing('direct.model'):
-            raw = await asyncio.to_thread(pipeline.llm, messages=messages)
+            raw = await astream_llm(pipeline.llm, messages, on_text=streamer.feed if streamer else None, fallback_sync=True)
+        if streamer is not None:
+            streamer.finish()
         try:
             raw = raw.strip()
             fenced = re.fullmatch(r'\x60\x60\x60(?:json)?[ \t]*\r?\n(.*)\r?\n\x60\x60\x60', raw, re.I | re.S)
@@ -959,6 +974,8 @@ async def aanswer(question: str, *, pipeline: SolverPipelineABC, as_of: date | N
             break
         except (ArtifactFailure, AttributeError, ValueError, TypeError, RecursionError):
             if attempt:
+                if draft_started:
+                    chat_answer('answer_replace', content='', verificationStatus='unverified')
                 raise CandidateError('invalid direct answer JSON') from None
     if type(value) is not dict or value.get('mode') not in ('answer', 'cases', 'clarify', 'no_source'):
         raise CandidateError('invalid direct answer mode')

@@ -167,7 +167,7 @@ class _QueryStream(Response):
         del self.headers['content-length']
 
     async def __call__(self, scope, receive, send):
-        from kag.legal_prompts import _CHAT_PROGRESS
+        from kag.legal_prompts import _CHAT_ANSWER, _CHAT_PROGRESS
         request = self.request
         request_id = request.headers.get('x-chat-request-id', request.state.request_id)
         try:
@@ -176,11 +176,14 @@ class _QueryStream(Response):
         except ValueError:
             raise ApiFailure('INVALID_REQUEST') from None
 
+        stream_answer = request.headers.get('x-chat-answer-stream') == '1'
         titles = {'retrieval':'Tra cứu căn cứ', 'selection':'Chọn căn cứ', 'synthesis':'Tổng hợp câu trả lời', 'checks':'Kiểm tra kết quả'}
         loop = asyncio.get_running_loop()
-        # Up to three prepared queries and the original, plus selection, synthesis and checks.
-        queue = asyncio.Queue(maxsize=17)
+        # Up to three prepared queries and the original, plus selection, synthesis and checks (and bounded answer deltas when opted in).
+        queue = asyncio.Queue(maxsize=0 if stream_answer else 17)
         seen = set()
+        answer_seq = 0
+        answer_chars = 0
 
         def progress(stage, status, detail, sources, step_id):
             key = step_id, status
@@ -193,12 +196,33 @@ class _QueryStream(Response):
                 event['sources'] = sources
             queue.put_nowait({'type':'progress', 'progress':event})
 
+        def on_answer(kind, data):
+            nonlocal answer_seq, answer_chars
+            if kind not in ('answer_start', 'answer_delta', 'answer_replace') or answer_seq >= 8000:
+                return
+            if kind == 'answer_delta':
+                delta = data.get('delta', '')
+                if not isinstance(delta, str) or not delta or answer_chars + len(delta) > 20000:
+                    return
+                answer_chars += len(delta)
+            elif kind == 'answer_replace':
+                content = data.get('content', '')
+                if not isinstance(content, str) or len(content) > 20000:
+                    return
+                answer_chars = len(content)
+            answer_seq += 1
+            event = dict(schemaVersion=1, requestId=request_id, sequence=answer_seq, **data)
+            queue.put_nowait({'type': kind, 'answer': event})
+
         async def run():
-            token = _CHAT_PROGRESS.set(lambda *args: loop.call_soon_threadsafe(progress, *args))
+            progress_token = _CHAT_PROGRESS.set(lambda *args: loop.call_soon_threadsafe(progress, *args))
+            answer_token = _CHAT_ANSWER.set(lambda kind, data: loop.call_soon_threadsafe(on_answer, kind, data)) if stream_answer else None
             try:
                 return await self.query(request)
             finally:
-                _CHAT_PROGRESS.reset(token)
+                if answer_token is not None:
+                    _CHAT_ANSWER.reset(answer_token)
+                _CHAT_PROGRESS.reset(progress_token)
                 loop.call_soon(queue.put_nowait, None)
 
         async def deliver(message):
@@ -234,6 +258,84 @@ class _QueryStream(Response):
             error = json.dumps({'type':'error', 'error':{'code':exc.code}}).encode()+b'\n'
             # The deadline may just have expired. Never wait on an unresponsive peer.
             await asyncio.wait_for(send({'type':'http.response.body','body':error,'more_body':False}), 1)
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+
+
+class _ContextStream(Response):
+    """NDJSON stream for direct conversational answers from /v1/chat/context/stream."""
+    media_type = 'application/x-ndjson'
+
+    def __init__(self, request, work):
+        super().__init__(media_type=self.media_type)
+        self.request, self.work = request, work
+        del self.headers['content-length']
+
+    async def __call__(self, scope, receive, send):
+        from kag.legal_prompts import _CHAT_ANSWER
+        request = self.request
+        request_id = request.headers.get('x-chat-request-id', request.state.request_id)
+        try:
+            if len(request.headers.getlist('x-chat-request-id')) > 1 or str(UUID(request_id)) != request_id:
+                raise ValueError
+        except ValueError:
+            raise ApiFailure('INVALID_REQUEST') from None
+
+        loop = asyncio.get_running_loop()
+        # Direct replies/clarifications are capped at 500 UTF-16 chars; 1024 frames safely bounds memory.
+        queue = asyncio.Queue(maxsize=1024)
+        sequence = 0
+
+        def on_answer(kind, data):
+            nonlocal sequence
+            if kind not in ('answer_start', 'answer_delta', 'answer_replace') or sequence >= 1000:
+                return
+            sequence += 1
+            event = dict(schemaVersion=1, requestId=request_id, sequence=sequence, **data)
+            queue.put_nowait({'type': kind, 'answer': event})
+
+        async def run():
+            token = _CHAT_ANSWER.set(lambda kind, data: loop.call_soon_threadsafe(on_answer, kind, data))
+            try:
+                return await self.work(request)
+            finally:
+                _CHAT_ANSWER.reset(token)
+                loop.call_soon(queue.put_nowait, None)
+
+        async def deliver(message):
+            deadline = getattr(request.state, 'request_deadline', time.monotonic() + 60)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise ApiFailure('QUERY_TIMEOUT')
+            try:
+                await asyncio.wait_for(send(message), remaining)
+            except asyncio.TimeoutError:
+                raise ApiFailure('QUERY_TIMEOUT') from None
+
+        task = asyncio.create_task(run())
+        started = False
+        try:
+            while True:
+                event = await queue.get()
+                if event is None:
+                    final = task.result()
+                    chunk = json.dumps({'type': 'result', 'result': final}, ensure_ascii=False, separators=(',', ':')).encode() + b'\n'
+                else:
+                    chunk = json.dumps(event, ensure_ascii=False, separators=(',', ':')).encode() + b'\n'
+                if not started:
+                    await deliver({'type': 'http.response.start', 'status': 200, 'headers': self.raw_headers})
+                    started = True
+                await deliver({'type': 'http.response.body', 'body': chunk, 'more_body': event is not None})
+                if event is None:
+                    return
+        except Exception as exc:
+            if not started:
+                raise
+            code = exc.code if isinstance(exc, ApiFailure) else 'INTERNAL_ERROR'
+            error = json.dumps({'type': 'error', 'error': {'code': code}}).encode() + b'\n'
+            await asyncio.wait_for(send({'type': 'http.response.body', 'body': error, 'more_body': False}), 1)
         finally:
             if not task.done():
                 task.cancel()
@@ -1126,16 +1228,23 @@ def create_app(settings: ApiSettings | None = None, runtime_factory=None, *, ena
     async def query_stream(request: Request):
         return _QueryStream(request, verified_query)
 
-    @app.post('/v1/chat/context')
-    async def chat_context(request: Request):
+    async def run_chat_context(request: Request):
         release, settings = app.state.serving_release, app.state.runtime_settings
         supervisor = getattr(app.state,'runtime_supervisor',None)
         if (type(release) is not artifacts.ServingRelease or settings is None or supervisor is None
                 or settings.secrets != app.state.http_settings.secrets):
             await admit_request(request,'query',contract.ChatContextRequest)
             raise ApiFailure('NOT_READY')
-        value = await delegated_operation(request,supervisor.chat_context(request,settings,release))
+        return await delegated_operation(request,supervisor.chat_context(request,settings,release))
+
+    @app.post('/v1/chat/context')
+    async def chat_context(request: Request):
+        value = await run_chat_context(request)
         return JSONResponse(value,headers={'Cache-Control':'no-store'})
+
+    @app.post('/v1/chat/context/stream')
+    async def chat_context_stream(request: Request):
+        return _ContextStream(request, run_chat_context)
 
     if enable_sample_routes:
         @app.post('/v1/retrieve/vector')

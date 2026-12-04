@@ -38,6 +38,59 @@ function validProgress(value: unknown, id: string): value is ChatProgress {
     typeof step.title === "string" && !!step.title.trim() && typeof step.detail === "string" &&
     (step.sources === undefined || (Array.isArray(step.sources) && step.sources.every(s => typeof s === "string")));
 }
+export type AnswerVerificationStatus = "direct" | "pending" | "unverified" | "verified";
+export type StreamingAnswer = {
+  messageId: string;
+  requestId: string;
+  content: string;
+  sequence: number;
+  verificationStatus: AnswerVerificationStatus;
+  active: boolean;
+};
+type AnswerStartEvent = {
+  schemaVersion: 1;
+  requestId: string;
+  messageId: string;
+  sequence: number;
+  verificationStatus: "direct" | "pending" | "unverified";
+};
+type AnswerDeltaEvent = {
+  schemaVersion: 1;
+  requestId: string;
+  messageId: string;
+  sequence: number;
+  delta: string;
+};
+type AnswerReplaceEvent = {
+  schemaVersion: 1;
+  requestId: string;
+  messageId: string;
+  sequence: number;
+  content: string;
+  verificationStatus?: AnswerVerificationStatus;
+};
+function validAnswerBase(value: unknown, id: string): value is { schemaVersion: 1; requestId: string; messageId: string; sequence: number } {
+  if (!value || typeof value !== "object") return false;
+  const ev = value as AnswerStartEvent;
+  return ev.schemaVersion === 1 && ev.messageId === id && ev.requestId === id &&
+    Number.isSafeInteger(ev.sequence) && ev.sequence > 0;
+}
+function validAnswerStart(value: unknown, id: string): value is AnswerStartEvent {
+  if (!validAnswerBase(value, id)) return false;
+  const status = (value as AnswerStartEvent).verificationStatus;
+  return status === "direct" || status === "pending" || status === "unverified";
+}
+function validAnswerDelta(value: unknown, id: string): value is AnswerDeltaEvent {
+  if (!validAnswerBase(value, id)) return false;
+  const delta = (value as AnswerDeltaEvent).delta;
+  return typeof delta === "string" && delta.length > 0;
+}
+function validAnswerReplace(value: unknown, id: string): value is AnswerReplaceEvent {
+  if (!validAnswerBase(value, id)) return false;
+  const ev = value as AnswerReplaceEvent;
+  return typeof ev.content === "string" &&
+    (ev.verificationStatus === undefined || ["direct", "pending", "unverified", "verified"].includes(ev.verificationStatus));
+}
 type ChatRecord = {
   id: string;
   conversationId?: string;
@@ -58,6 +111,7 @@ function withProgress(row: ChatRecord, previous?: ChatProgress[]): ChatRecord {
 }
 type ChatState = {
   rows: ChatRecord[];
+  streaming: Record<string, StreamingAnswer>;
   loading: boolean;
   loadingMore: boolean;
   nextCursor: string;
@@ -328,6 +382,7 @@ function snapshotMatches(citation: Citation) {
 export function createChat() {
   let state: ChatState = {
     rows: [],
+    streaming: {},
     loading: true,
     loadingMore: false,
     nextCursor: "",
@@ -347,14 +402,77 @@ export function createChat() {
     stopTask?: Promise<void>;
     terminal?: ChatRecord;
     disposed: boolean;
+    lastAnswerSeq: number;
+    bufferedDelta: string;
+    bufferedSeq: number;
+    rafId?: number;
   };
   let current: Pending | undefined;
   function update(change: Partial<ChatState>) {
     state = { ...state, ...change };
     listeners.forEach((listener) => listener());
   }
+  function cancelScheduledFlush(operation: Pending) {
+    if (operation.rafId !== undefined && typeof globalThis.cancelAnimationFrame === "function") {
+      globalThis.cancelAnimationFrame(operation.rafId);
+    }
+    operation.rafId = undefined;
+  }
+  function flushDelta(operation: Pending) {
+    cancelScheduledFlush(operation);
+    if (
+      !operation.bufferedDelta ||
+      current !== operation ||
+      operation.stopRequested ||
+      operation.terminal ||
+      !operation.id
+    ) {
+      operation.bufferedDelta = "";
+      return;
+    }
+    const id = operation.id;
+    const active = state.rows.find((item) => item.id === id);
+    if (!active || active.state !== "PROCESSING") {
+      operation.bufferedDelta = "";
+      return;
+    }
+    const prev = state.streaming[id];
+    const next: StreamingAnswer = {
+      messageId: id,
+      requestId: id,
+      content: (prev?.content ?? "") + operation.bufferedDelta,
+      sequence: operation.bufferedSeq,
+      verificationStatus: prev?.verificationStatus ?? "pending",
+      active: true,
+    };
+    operation.bufferedDelta = "";
+    update({ streaming: { ...state.streaming, [id]: next } });
+  }
+  function scheduleDeltaFlush(operation: Pending) {
+    if (typeof globalThis.requestAnimationFrame === "function") {
+      if (operation.rafId === undefined) {
+        operation.rafId = globalThis.requestAnimationFrame(() => flushDelta(operation));
+      }
+    } else {
+      flushDelta(operation);
+    }
+  }
+  function settleStreaming(id: string, terminalState: string): Record<string, StreamingAnswer> {
+    const prev = state.streaming[id];
+    if (!prev) return state.streaming;
+    if (terminalState === "CANCELLED" && prev.verificationStatus === "direct" && prev.content.trim()) {
+      return { ...state.streaming, [id]: { ...prev, active: false } };
+    }
+    const next = { ...state.streaming };
+    delete next[id];
+    return next;
+  }
   function receive(row: ChatRecord, operation: Pending) {
     if (current !== operation) return;
+    if (row.state !== "PROCESSING") {
+      cancelScheduledFlush(operation);
+      operation.bufferedDelta = "";
+    }
     row = withProgress(row, state.rows.find(old => old.id === row.id)?.progress);
     const view = chatView(row);
     if (row.state === "ANSWERED" && !view.answer) throw new ApiError("Phản hồi trợ lý không hợp lệ", 502);
@@ -365,6 +483,7 @@ export function createChat() {
       ...(row.state === "PROCESSING"
         ? {}
         : {
+            streaming: settleStreaming(row.id, row.state),
             observed:
               row.state === "CLARIFY"
                 ? "clarify"
@@ -433,6 +552,7 @@ export function createChat() {
         const records = rows.map(row => withProgress(row));
         update({
           rows: more ? [...state.rows, ...records.filter(row => !known.has(row.id))] : records,
+          ...(more ? {} : { streaming: {} }),
           nextCursor,
         });
       })
@@ -472,6 +592,9 @@ export function createChat() {
       controller: new AbortController(),
       stopRequested: false,
       disposed: false,
+      lastAnswerSeq: 0,
+      bufferedDelta: "",
+      bufferedSeq: 0,
     };
     current = operation;
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
@@ -501,7 +624,7 @@ export function createChat() {
         }
         if (chunk.done) break;
         bytes += chunk.value.byteLength;
-        if (bytes > 512 * 1024) throw new ApiError("Phản hồi trợ lý vượt giới hạn dung lượng", 502);
+        if (bytes > 2 * 1024 * 1024) throw new ApiError("Phản hồi trợ lý vượt giới hạn dung lượng", 502);
         try {
           buffer += decoder.decode(chunk.value, { stream: true });
         } catch {
@@ -531,6 +654,57 @@ export function createChat() {
                   if (index < 0) steps.push(row);
                   else steps[index] = row;
                   update({ rows: state.rows.map(item => item === active ? { ...item, progress: steps } : item) });
+                }
+              }
+              event = "";
+              payload = "";
+              continue;
+            }
+            if (event === "answer_start" || event === "answer_delta" || event === "answer_replace") {
+              const active = state.rows.find(item => item.id === operation.id);
+              if (current === operation && !operation.stopRequested && !operation.terminal &&
+                  active?.state === "PROCESSING") {
+                if (event === "answer_start" && validAnswerStart(row, active.id) && row.sequence > operation.lastAnswerSeq) {
+                  cancelScheduledFlush(operation);
+                  operation.bufferedDelta = "";
+                  operation.lastAnswerSeq = row.sequence;
+                  update({
+                    streaming: {
+                      ...state.streaming,
+                      [active.id]: {
+                        messageId: active.id,
+                        requestId: active.id,
+                        content: "",
+                        sequence: row.sequence,
+                        verificationStatus: row.verificationStatus,
+                        active: true,
+                      },
+                    },
+                  });
+                } else if (event === "answer_delta" && validAnswerDelta(row, active.id) && row.sequence > operation.lastAnswerSeq) {
+                  operation.lastAnswerSeq = row.sequence;
+                  operation.bufferedDelta += row.delta;
+                  operation.bufferedSeq = row.sequence;
+                  scheduleDeltaFlush(operation);
+                } else if (event === "answer_replace" && validAnswerReplace(row, active.id) && row.sequence > operation.lastAnswerSeq) {
+                  cancelScheduledFlush(operation);
+                  operation.bufferedDelta = "";
+                  operation.lastAnswerSeq = row.sequence;
+                  const next = { ...state.streaming };
+                  if (!row.content) {
+                    delete next[active.id];
+                  } else {
+                    const prev = next[active.id];
+                    next[active.id] = {
+                      messageId: active.id,
+                      requestId: active.id,
+                      content: row.content,
+                      sequence: row.sequence,
+                      verificationStatus: row.verificationStatus ?? prev?.verificationStatus ?? "pending",
+                      active: true,
+                    };
+                  }
+                  update({ streaming: next });
                 }
               }
               event = "";
@@ -597,11 +771,14 @@ export function createChat() {
       if (unavailable) await loadHistory(false, conversationId);
       return false;
     } finally {
+      cancelScheduledFlush(operation);
+      operation.bufferedDelta = "";
       operation.controller.abort();
       await reader?.cancel().catch(() => {});
       if (current === operation) {
         current = undefined;
-        update({ busy: false, stopping: false });
+        const streaming = operation.id ? settleStreaming(operation.id, operation.terminal?.state ?? "UNAVAILABLE") : state.streaming;
+        update({ busy: false, stopping: false, streaming });
       }
     }
   }
@@ -635,20 +812,31 @@ export function createChat() {
       await api(`/chat/${encodeURIComponent(id)}`, send("DELETE"));
       // A concurrent reply can trigger a history refresh that still includes this conversation.
       await history;
+      const removedIds = new Set(
+        state.rows.filter((row) => (row.conversationId ?? row.id) === id).map((row) => row.id),
+      );
+      const nextStreaming = { ...state.streaming };
+      for (const turnId of removedIds) delete nextStreaming[turnId];
       update({
         rows: state.rows.filter((row) => (row.conversationId ?? row.id) !== id),
+        streaming: nextStreaming,
         ...(state.currentId === id ? { currentId: undefined, requestError: "", observed: "idle" } : {}),
       });
     },
     cancel: async () => {
       if (current) {
         current.stopRequested = true;
-        update({ stopping: true, requestError: "" });
+        cancelScheduledFlush(current);
+        current.bufferedDelta = "";
+        const streaming = current.id ? settleStreaming(current.id, "CANCELLED") : state.streaming;
+        update({ stopping: true, requestError: "", streaming });
         await stop(current);
       }
     },
     dispose: () => {
       if (current) {
+        cancelScheduledFlush(current);
+        current.bufferedDelta = "";
         current.disposed = true;
         current.controller.abort();
         current = undefined;

@@ -202,20 +202,32 @@ const badges: Partial<Record<Status, [string, string]>> = {
   stalled: ["Chưa có kết quả", "text-muted"],
 };
 
-function ActivityTimeline({ steps, state, live, understood }: { steps: ChatProgress[]; state: string; live: boolean; understood?: string }) {
+function ActivityTimeline({ steps, state, live, understood, streaming = false }: {
+  steps: ChatProgress[]; state: string; live: boolean; understood?: string; streaming?: boolean;
+}) {
   const id = useId();
-  const [choice, setChoice] = useState<{ state: string; open: boolean }>();
-  // Each new turn state resets the user's choice once: open while processing, collapsed when finished.
-  const open = choice?.state === state ? choice.open : state === "PROCESSING";
+  const [choice, setChoice] = useState<{ phase: string; open: boolean }>();
+  const phase = state === "PROCESSING" && streaming ? "STREAMING" : state;
+  // Each new phase resets the user's choice once: open while analyzing/retrieving, collapsed once streaming or finished.
+  const open = choice?.phase === phase ? choice.open : state === "PROCESSING" && !streaming;
   const items = activityTimeline(steps, state, live, understood);
+  const hasLookup = items.some((item) =>
+    item.kind === "retrieval" || (item.kind === "step" && ["selection", "synthesis", "checks"].includes(item.stage)),
+  );
   const active = [...items].reverse().find(item => item.status === "running");
   const activeTitle = active && (active.kind === "retrieval" ? stageTitles.retrieval[1] : active.title);
   const running = state === "PROCESSING" && live;
-  const heading = running ? (open || !activeTitle ? "Đang phân tích và tra cứu" : `${activeTitle}…`)
-    : ["ANSWERED", "CLARIFY", "KAG_ABSTAINED"].includes(state) ? "Đã hoàn thành phân tích và tra cứu"
+  const heading = running
+    ? (streaming
+        ? (hasLookup ? "Đang tổng hợp và kiểm chứng…" : "Đã phân tích câu hỏi")
+        : (open || !activeTitle ? (hasLookup ? "Đang phân tích và tra cứu" : "Đang phân tích câu hỏi") : `${activeTitle}…`))
+    : ["ANSWERED", "CLARIFY", "KAG_ABSTAINED"].includes(state)
+      ? (hasLookup ? "Đã hoàn thành phân tích và tra cứu" : "Đã hoàn thành xử lý")
     : state === "CANCELLED" ? "Đã dừng xử lý"
     : state === "UNAVAILABLE" ? "Tra cứu bị gián đoạn" : "Quá trình phân tích và tra cứu";
-  const icon = running ? (open
+  const icon = running ? (streaming && !hasLookup
+      ? <span className="text-accent-strong"><Glyph paths={glyphs.check} /></span>
+      : open
       ? <span className="activity-twinkle grid text-accent-strong"><Glyph paths={glyphs.sparkles} /></span>
       : <span className="block h-3.5 w-3.5 rounded-full border-[1.5px] border-accent/30 border-t-accent-strong motion-safe:animate-spin" />)
     : state === "CANCELLED" ? <span className="text-muted"><Glyph paths={glyphs.stop} /></span>
@@ -226,10 +238,10 @@ function ActivityTimeline({ steps, state, live, understood }: { steps: ChatProgr
   return (
     <section className="mb-4" aria-label="Quá trình phân tích và tra cứu">
       <h3>
-        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChoice({ state, open: !open })}
+        <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setChoice({ phase, open: !open })}
           className="-ml-2 flex min-h-8 max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-[13.5px] font-medium text-navy-light hover:bg-hover focus-visible:outline-2 focus-visible:outline-accent-strong">
           <span aria-hidden className="grid h-4 w-4 shrink-0 place-items-center">{icon}</span>
-          <span key={running && !open ? heading : "heading"} className={`min-w-0 ${running && !open ? "activity-shimmer activity-in" : ""}`}>{heading}</span>
+          <span key={running && !open && !(streaming && !hasLookup) ? heading : "heading"} className={`min-w-0 ${running && !open && !(streaming && !hasLookup) ? "activity-shimmer activity-in" : ""}`}>{heading}</span>
           <Chevron open={open} />
         </button>
       </h3>

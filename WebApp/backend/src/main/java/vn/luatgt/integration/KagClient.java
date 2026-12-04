@@ -1563,6 +1563,9 @@ public class KagClient {
     }
 
     public ChatContext chatContext(Map<String,Object> request,String summary,List<Map<String,String>> earlier,List<Map<String,String>> recent,long deadline) {
+        return chatContext(request,summary,earlier,recent,deadline,null,null);
+    }
+    public ChatContext chatContext(Map<String,Object> request,String summary,List<Map<String,String>> earlier,List<Map<String,String>> recent,long deadline,UUID requestId,java.util.function.Consumer<JsonNode> answerEvent) {
         try {
             var admitted=admit(request,null);
             var body=(com.fasterxml.jackson.databind.node.ObjectNode)json.readTree(admitted.body());
@@ -1570,6 +1573,18 @@ public class KagClient {
             body.set("earlier",json.valueToTree(earlier));
             body.set("recent",json.valueToTree(recent));
             var context=new Admitted(json.writeValueAsBytes(body),admitted.token(),admitted.date(),admitted.pins());
+            if(answerEvent!=null&&requestId!=null) {
+                String localId=requestId.toString();
+                return post("/v1/chat/context/stream",context,deadline)
+                    .header("X-Chat-Request-ID",localId).accept(MediaType.APPLICATION_NDJSON)
+                    .exchange((req,res)->{
+                        if(res.getStatusCode().value()!=200) throw new IOException("Context stream unavailable");
+                        var media=res.getHeaders().getContentType();
+                        if(media==null||!MediaType.APPLICATION_NDJSON.includes(media)||res.getHeaders().containsKey(HttpHeaders.CONTENT_ENCODING))
+                            throw new IOException("Invalid context stream media");
+                        return readContextStream(res,admitted,localId,earlier,answerEvent);
+                    });
+            }
             return post("/v1/chat/context",context,deadline).exchange((req,res)->{
                 if(res.getStatusCode().value()!=200) throw new IOException("Context unavailable");
                 var media=res.getHeaders().getContentType();
@@ -1578,28 +1593,94 @@ public class KagClient {
                 byte[] bytes=res.getBody().readNBytes(32*1024+1);
                 if(bytes.length>32*1024) throw new IOException("Context response too large");
                 var result=parse(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString(),admitted.token());
-                if(!fields(result).equals(Set.of("question","clarification","summary","reply","search_queries"))||
-                    !text(result.path("question"),4000,false)||!text(result.path("clarification"),500,false)||
-                    !text(result.path("summary"),1600,false)||!text(result.path("reply"),500,false)||
-                    !searchQueries(result.path("search_queries"))) throw new IOException("Invalid context response");
-                var value=new ChatContext(result.path("question").asText().strip(),result.path("clarification").asText().strip(),
-                    result.path("summary").asText().strip(),result.path("reply").asText().strip(),result.path("search_queries").valueStream().map(q->q.asText().strip()).toList());
-                if(List.of(value.question(),value.clarification(),value.reply()).stream().filter(s->!s.isEmpty()).count()!=1||
-                    value.summary().isEmpty()!=earlier.isEmpty()||value.question().isEmpty()&&!value.searchQueries().isEmpty())
-                    throw new IOException("Invalid context outcome");
+                var value=validateChatContext(result,earlier);
                 currentDate(admitted.date());
                 return value;
             });
         } catch(Exception e) {throw unavailable();}
+    }
+    private ChatContext validateChatContext(JsonNode result,List<Map<String,String>> earlier) throws IOException {
+        if(!fields(result).equals(Set.of("question","clarification","summary","reply","search_queries"))||
+            !text(result.path("question"),4000,false)||!text(result.path("clarification"),500,false)||
+            !text(result.path("summary"),1600,false)||!text(result.path("reply"),500,false)||
+            !searchQueries(result.path("search_queries"))) throw new IOException("Invalid context response");
+        var value=new ChatContext(result.path("question").asText().strip(),result.path("clarification").asText().strip(),
+            result.path("summary").asText().strip(),result.path("reply").asText().strip(),result.path("search_queries").valueStream().map(q->q.asText().strip()).toList());
+        if(List.of(value.question(),value.clarification(),value.reply()).stream().filter(s->!s.isEmpty()).count()!=1||
+            value.summary().isEmpty()!=earlier.isEmpty()||value.question().isEmpty()&&!value.searchQueries().isEmpty())
+            throw new IOException("Invalid context outcome");
+        return value;
+    }
+    private boolean acceptAnswerFrame(String type,JsonNode frame,String id,int[] state,int maxFrames,
+                                      java.util.function.Consumer<JsonNode> answerEvent) throws IOException {
+        if(!fields(frame).equals(Set.of("type","answer"))||!Set.of("answer_start","answer_delta","answer_replace").contains(type))
+            return false;
+        if(++state[1]>maxFrames) throw new IOException("Too many answer stream frames");
+        var event=frame.path("answer");
+        if(!event.isObject()||!bounded(event.path("schemaVersion"),1,1)||
+            !bounded(event.path("sequence"),state[0]+1,maxFrames)||!id.equals(event.path("requestId").asText()))
+            return true;
+        if("answer_start".equals(type)) {
+            if(!fields(event).equals(Set.of("schemaVersion","requestId","sequence","verificationStatus"))||
+                !Set.of("direct","pending","unverified").contains(event.path("verificationStatus").asText()))
+                return true;
+        } else if("answer_delta".equals(type)) {
+            if(!fields(event).equals(Set.of("schemaVersion","requestId","sequence","delta"))||
+                !text(event.path("delta"),4000,false)||event.path("delta").asText().isEmpty())
+                return true;
+            if(state[2]+event.path("delta").asText().length()>20000) return true;
+            state[2]+=event.path("delta").asText().length();
+        } else {
+            var expected=new HashSet<>(Set.of("schemaVersion","requestId","sequence","content"));
+            if(event.has("verificationStatus")) expected.add("verificationStatus");
+            if(!fields(event).equals(expected)||!text(event.path("content"),20000,false)||
+                (event.has("verificationStatus")&&!Set.of("direct","pending","unverified","verified").contains(event.path("verificationStatus").asText())))
+                return true;
+            state[2]=event.path("content").asText().length();
+        }
+        state[0]=event.path("sequence").intValue();
+        answerEvent.accept(frame);
+        return true;
+    }
+    private ChatContext readContextStream(ClientHttpResponse response,Admitted admitted,String id,
+                                          List<Map<String,String>> earlier,java.util.function.Consumer<JsonNode> answerEvent) throws IOException {
+        var input=new BufferedInputStream(response.getBody());
+        ChatContext result=null;
+        int[] answerState=new int[3]; // [sequence, frames, totalChars]
+        while(true) {
+            var line=new ByteArrayOutputStream();
+            int next;
+            while((next=input.read())!=-1&&next!='\n') {
+                if(line.size()>=64*1024) throw new IOException("Context frame too large");
+                line.write(next);
+            }
+            if(next==-1&&line.size()==0&&result!=null) break;
+            if(next==-1||result!=null) throw new IOException("Invalid context stream ending");
+            var frame=parse(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(line.toByteArray())).toString(),admitted.token());
+            String type=frame.path("type").asText();
+            if(fields(frame).equals(Set.of("type","result"))&&"result".equals(type)) {
+                result=validateChatContext(frame.path("result"),earlier);
+            } else if(fields(frame).equals(Set.of("type","error"))&&"error".equals(type)) {
+                throw new IOException("Context stream failed");
+            } else if(!acceptAnswerFrame(type,frame,id,answerState,1024,answerEvent)) {
+                throw new IOException("Invalid context frame");
+            }
+        }
+        currentDate(admitted.date());
+        return result;
     }
 
     public JsonNode query(Object request) {
         return query(request,UUID.randomUUID(),0);
     }
     public JsonNode query(Object request,UUID requestId,long deadline) {
-        return query(request,requestId,deadline,null);
+        return query(request,requestId,deadline,null,null);
     }
     public JsonNode query(Object request,UUID requestId,long deadline,java.util.function.Consumer<JsonNode> progress) {
+        return query(request,requestId,deadline,progress,null);
+    }
+    public JsonNode query(Object request,UUID requestId,long deadline,java.util.function.Consumer<JsonNode> progress,
+                          java.util.function.Consumer<JsonNode> answerEvent) {
         long started=System.nanoTime();
         String localId=Objects.requireNonNull(requestId).toString();
         var diagnostic=new HashMap<String,Object>();
@@ -1609,7 +1690,10 @@ public class KagClient {
             diagnostic.put("stage","transport");
             diagnostic.put("status",0); diagnostic.put("remote_id","none");
             var outgoing=post(progress==null?"/v1/query":"/v1/query/stream",admitted,deadline);
-            if(progress!=null) outgoing.header("X-Chat-Request-ID",localId).accept(MediaType.APPLICATION_NDJSON);
+            if(progress!=null) {
+                outgoing.header("X-Chat-Request-ID",localId).accept(MediaType.APPLICATION_NDJSON);
+                if(answerEvent!=null) outgoing.header("X-Chat-Answer-Stream","1");
+            }
             return breaker.executeSupplier(() -> outgoing.exchange((req,res) -> {
                 diagnostic.put("status",res.getStatusCode().value());
                 String remoteId=res.getHeaders().getFirst("X-Request-ID");
@@ -1618,7 +1702,7 @@ public class KagClient {
                 if(!res.getStatusCode().is2xxSuccessful()) return queryError(res,admitted);
                 if(progress!=null) {
                     verifyHeaders(res.getHeaders(),admitted,MediaType.APPLICATION_NDJSON);
-                    return readQueryStream(res,admitted,localId,progress);
+                    return readQueryStream(res,admitted,localId,progress,answerEvent);
                 }
                 verifyHeaders(res.getHeaders(),admitted,MediaType.APPLICATION_JSON);
                 byte[] bytes=res.getBody().readNBytes(256*1024+1);
@@ -1639,10 +1723,12 @@ public class KagClient {
         "CHAT_AUTH_FAILED","CHAT_MODEL_NOT_FOUND","CHAT_RATE_LIMITED","CHAT_PROVIDER_ERROR","CHAT_NETWORK_ERROR","CHAT_TIMEOUT",
         "EMBEDDING_PROVIDER_ERROR","EMBEDDING_BLOCKED","EMBEDDING_PROXY_POLICY_UNVERIFIED");
     private JsonNode readQueryStream(ClientHttpResponse response,Admitted admitted,String id,
-                                     java.util.function.Consumer<JsonNode> progress) throws IOException {
+                                     java.util.function.Consumer<JsonNode> progress,
+                                     java.util.function.Consumer<JsonNode> answerEvent) throws IOException {
         var input=new BufferedInputStream(response.getBody());
         JsonNode result=null;
         int sequence=0, frames=0;
+        int[] answerState=new int[3];
         Set<String> started=new HashSet<>(),finished=new HashSet<>();
         while(true) {
             var line=new ByteArrayOutputStream();
@@ -1654,15 +1740,18 @@ public class KagClient {
             if(next==-1&&line.size()==0&&result!=null) break;
             if(next==-1||result!=null) throw new IOException("Invalid KAG stream ending");
             var frame=parse(StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(line.toByteArray())).toString(),admitted.token());
-            if(fields(frame).equals(Set.of("type","result"))&&frame.path("type").asText().equals("result")) {
+            String type=frame.path("type").asText();
+            if(fields(frame).equals(Set.of("type","result"))&&"result".equals(type)) {
                 result=frame.path("result");
                 validateResult(result,admitted);
-            } else if(fields(frame).equals(Set.of("type","error"))&&frame.path("type").asText().equals("error")) {
+            } else if(fields(frame).equals(Set.of("type","error"))&&"error".equals(type)) {
                 String code=frame.path("error").path("code").asText();
                 if(MODEL_ERRORS.contains(code)) throw codedError(HttpStatus.SERVICE_UNAVAILABLE,code,"Không kết nối được model trợ lý.");
                 throw new IOException("KAG stream failed");
+            } else if(answerEvent!=null&&acceptAnswerFrame(type,frame,id,answerState,8192,answerEvent)) {
+                continue;
             } else {
-                if(!fields(frame).equals(Set.of("type","progress"))||!frame.path("type").asText().equals("progress"))
+                if(!fields(frame).equals(Set.of("type","progress"))||!"progress".equals(type))
                     throw new IOException("Invalid KAG frame");
                 var event=frame.path("progress");
                 if(++frames>24) throw new IOException("Too many KAG frames");

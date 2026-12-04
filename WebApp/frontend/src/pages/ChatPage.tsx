@@ -4,6 +4,7 @@ import { useAdmin } from "../admin/store";
 import { Notice, useTask } from "./shared/shared";
 import CitationDocument from "./shared/CitationDocument";
 import ActivityTimeline from "./shared/ChatActivity";
+import MarkdownContent from "./shared/MarkdownContent";
 import {
   citationAnswerPrefix,
   citationOriginalUrl,
@@ -11,6 +12,7 @@ import {
   chatStateLabel,
   chatView,
   type ChatProgress,
+  type StreamingAnswer,
   loadCitationDocument,
   loadCitationSource,
 } from "./shared/chat-state";
@@ -18,6 +20,7 @@ import LogoMark from "../components/LogoMark";
 import { Button, LoadingIndicator, Modal, inputCls } from "../admin/ui";
 import {
   Fragment,
+  memo,
   useCallback,
   useEffect,
   useId,
@@ -200,12 +203,15 @@ export default function ChatPage() {
   const deleteBlocked = (id: string) => historyBusy || (data.busy && data.currentId === id);
   const scrollRef = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
+  const [showScrollBottom, setShowScrollBottom] = useState(false);
   const taRef = useRef<HTMLTextAreaElement>(null);
   const citationTriggerRef = useRef<HTMLButtonElement | null>(null);
   const citationCloseRef = useRef<HTMLButtonElement>(null);
 
   const active = sessions.find((s) => s.id === activeId) ?? null;
   const messages = active?.messages ?? [];
+  const activeStreamText =
+    activeId && data.currentTurnId ? data.streaming[data.currentTurnId]?.content : undefined;
   const citationTurn = citeMatch?.[1] ?? activeId;
   const references = messages.find((message) => message.role === "bot" && message.turnId === citationTurn)
     ?.citations;
@@ -219,11 +225,12 @@ export default function ChatPage() {
 
   useLayoutEffect(() => {
     followLatest.current = true;
+    setShowScrollBottom(false);
   }, [activeId]);
   useLayoutEffect(() => {
     const container = scrollRef.current;
     if (container && followLatest.current) container.scrollTop = container.scrollHeight;
-  }, [active]);
+  }, [active, activeStreamText]);
 
   useEffect(() => {
     if (!selectedCitation) return;
@@ -263,103 +270,20 @@ export default function ChatPage() {
     });
   }
 
-  function openCitation(turnId: string, index: number, trigger: HTMLButtonElement) {
-    citationTriggerRef.current = trigger;
-    if (turnId === citationTurn && index === citeIndex) citationCloseRef.current?.focus();
-    else updateUrl({ cite: `${turnId}:${index}` });
-  }
+  const openCitation = useCallback(
+    (turnId: string, index: number, trigger: HTMLButtonElement) => {
+      citationTriggerRef.current = trigger;
+      if (turnId === citationTurn && index === citeIndex) citationCloseRef.current?.focus();
+      else updateUrl({ cite: `${turnId}:${index}` });
+    },
+    [citationTurn, citeIndex],
+  );
 
   function closeCitation() {
     updateUrl({ cite: null });
     const trigger = citationTriggerRef.current;
     const summary = trigger?.closest("details:not([open])")?.querySelector("summary");
     (summary ?? trigger)?.focus();
-  }
-
-  function answerText(message: Message, text = message.text) {
-    const citations = message.citations ?? [];
-    const prefix = citationAnswerPrefix(
-      text,
-      citations.map((citation) => citation.raw),
-    );
-    if (prefix === undefined) {
-      if (!citations.length || !/\[\d+\]/.test(text)) return text;
-      return text.split(/(\[\d+\])/g).map((part, index) => {
-        const reference = /^\[(\d+)\]$/.exec(part);
-        const citationIndex = reference ? Number(reference[1]) - 1 : -1;
-        const citation = citations[citationIndex];
-        return citation ? (
-          <button
-            type="button"
-            key={index}
-            onClick={(event) => openCitation(message.turnId, citationIndex, event.currentTarget)}
-            aria-label={"Trích dẫn " + (citationIndex + 1) + " – " + citation.label}
-            className="mx-1 inline-block text-sm font-semibold text-accent-strong underline"
-          >
-            {part}
-          </button>
-        ) : part;
-      });
-    }
-    return (
-      <>
-        {prefix}
-        {citations.map((citation, index) => (
-          <Fragment key={index}>
-            {index > 0 && "\n\n"}
-            {citation.raw.quote}
-            <button
-              type="button"
-              onClick={(event) => openCitation(message.turnId, index, event.currentTarget)}
-              aria-label={`Trích dẫn ${index + 1} – ${citation.label}`}
-              aria-expanded={citationTurn === message.turnId && citeIndex === index}
-              aria-controls={
-                citationTurn === message.turnId && citeIndex === index
-                  ? "legal-citation-panel"
-                  : undefined
-              }
-              title={`${citation.title}\n${citation.raw.quote.slice(0, 180)}${citation.raw.quote.length > 180 ? "…" : ""}`}
-              className={`mx-1 inline-block rounded px-1.5 py-0.5 align-super text-xs font-semibold leading-none hover:bg-accent hover:text-navy focus-visible:outline-2 focus-visible:outline-accent-strong ${
-                citationTurn === message.turnId && citeIndex === index
-                  ? "bg-accent text-navy"
-                  : "bg-selected text-accent-strong"
-              }`}
-            >
-              {index + 1}
-            </button>
-          </Fragment>
-        ))}
-      </>
-    );
-  }
-
-  function answerBody(message: Message) {
-    if (message.mode === "cases") {
-      return message.text.split("\n\n").map((group, index) => {
-        const headingEnd = group.indexOf("\n");
-        if (headingEnd < 0) return <p key={index}>{answerText(message, group)}</p>;
-        return (
-          <section key={index}>
-            <h3 className="font-semibold">{group.slice(0, headingEnd)}</h3>
-            <p>{answerText(message, group.slice(headingEnd + 1))}</p>
-          </section>
-        );
-      });
-    }
-    if (message.mode === "related") {
-      const [sources, ...notes] = message.text.split("\n\n");
-      return (
-        <>
-          <ul className="list-disc pl-5">
-            {sources.split("\n").map((source, index) => (
-              <li key={index}>{answerText(message, source)}</li>
-            ))}
-          </ul>
-          {notes.map((note, index) => <p key={index}>{answerText(message, note)}</p>)}
-        </>
-      );
-    }
-    return <p>{answerText(message)}</p>;
   }
 
   function messageAction(action: string, message: Message, question: string) {
@@ -693,7 +617,9 @@ export default function ChatPage() {
           <>
             <div ref={scrollRef} className="flex-1 overflow-y-auto" onScroll={event => {
               const el = event.currentTarget;
-              followLatest.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+              const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 48;
+              followLatest.current = nearBottom;
+              setShowScrollBottom((prev) => (prev === !nearBottom ? prev : !nearBottom));
             }}>
               <div className="mx-auto w-full max-w-2xl px-4 py-8 space-y-10">
                 {messages.length === 0 && (
@@ -704,90 +630,41 @@ export default function ChatPage() {
                 {messages.map(m =>
                   m.role === "user" ? (
                     <div key={`user-${m.turnId}`} className="flex justify-end">
-                      <div className="max-w-[78%] px-4 py-3 rounded-[20px] rounded-br-md bg-selected border border-accent/20 text-[15px] leading-relaxed text-navy">
+                      <div className="max-w-[78%] px-4 py-3 rounded-[20px] rounded-br-md bg-selected border border-accent/20 text-[15px] leading-relaxed text-navy whitespace-pre-wrap break-words">
                         {m.text}
                       </div>
                     </div>
                   ) : (
-                    <div key={`bot-${m.turnId}`}>
-                      <div className="mb-3 flex items-center gap-2 text-[12.5px] font-semibold text-navy">
-                        <span className="w-7 h-7 grid place-items-center rounded-lg bg-surface border border-line shadow-2xs">
-                          <LogoMark size={15} />
-                        </span>
-                        Trợ lý LuậtGT
-                        {m.citations && m.citations.length > 0 && (
-                          <span className="font-normal text-muted">
-                            · {m.citations.length} trích dẫn
-                          </span>
-                        )}
-                      </div>
-                      {!!m.progress?.length && (
-                        <ActivityTimeline steps={m.progress} state={m.state!} understood={m.understood} live={thinking && m.state === "PROCESSING" && m.turnId === data.currentTurnId} />
-                      )}
-                      {m.status && m.status !== chatStateLabel("ANSWERED") && !(m.state === "PROCESSING" && m.progress?.length) && (
-                        <p role="status" className="text-xs text-muted">
-                          {m.state === "PROCESSING" && !(thinking && m.turnId === data.currentTurnId)
-                            ? "Chưa có kết quả. Tải lại lịch sử để kiểm tra."
-                            : m.status}
-                        </p>
-                      )}
-                      <div className="space-y-3 font-sans text-[16px] leading-[1.7] text-navy whitespace-pre-wrap break-words">
-                        {answerBody(m)}
-                      </div>
-                      {!!m.citations?.length && (
-                        <details className="mt-3 text-sm text-navy">
-                          <summary className="cursor-pointer font-medium">Nguyên văn trích dẫn</summary>
-                          <div className="mt-3 flex flex-wrap gap-2">
-                            {m.citations.map((citation, referenceIndex) => {
-                              const isSelected =
-                                citationTurn === m.turnId && citeIndex === referenceIndex;
-                              return (
-                                <div
-                                  key={`${citation.title}-${citation.clause}-${referenceIndex}`}
-                                  className="inline-flex max-w-full items-center gap-1"
-                                >
-                                  <button
-                                    type="button"
-                                    onClick={(event) =>
-                                      openCitation(m.turnId, referenceIndex, event.currentTarget)
-                                    }
-                                    aria-controls={isSelected ? "legal-citation-panel" : undefined}
-                                    aria-expanded={isSelected}
-                                    className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-left text-xs text-accent-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
-                                      isSelected
-                                        ? "border-accent bg-selected"
-                                        : "border-line bg-surface hover:border-accent/60 hover:bg-selected"
-                                    }`}
-                                  >
-                                    <span className="shrink-0 font-semibold">
-                                      [{referenceIndex + 1}]
-                                    </span>
-                                    <span className="[overflow-wrap:anywhere]">{citation.label}</span>
-                                  </button>
-                                  {citation.originalUrl && (
-                                    <a
-                                      href={citation.originalUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      aria-label={`Mở văn bản gốc: ${citation.title}, trích dẫn ${referenceIndex + 1}`}
-                                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-strong hover:bg-selected hover:underline focus-visible:outline-2 focus-visible:outline-accent-strong"
-                                    >
-                                      Bản gốc <span aria-hidden="true">↗</span>
-                                    </a>
-                                  )}
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </details>
-                      )}
-                    </div>
+                    <AssistantTurn
+                      key={`bot-${m.turnId}`}
+                      message={m}
+                      stream={data.streaming[m.turnId]}
+                      live={thinking && m.state === "PROCESSING" && m.turnId === data.currentTurnId}
+                      activeCitationIndex={citationTurn === m.turnId ? citeIndex : null}
+                      onOpenCitation={openCitation}
+                    />
                   ),
                 )}
               </div>
             </div>
 
-            <div className="mx-auto w-full max-w-2xl px-4 pb-3">
+            <div className="relative mx-auto w-full max-w-2xl px-4 pb-3">
+              {showScrollBottom && (
+                <div className="pointer-events-none absolute -top-11 left-0 right-0 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = scrollRef.current;
+                      followLatest.current = true;
+                      setShowScrollBottom(false);
+                      el?.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+                    }}
+                    className="pointer-events-auto inline-flex items-center gap-1 rounded-full border border-line bg-surface/95 px-3 py-1 text-xs font-medium text-navy shadow-sm hover:bg-selected focus-visible:outline-2 focus-visible:outline-accent-strong"
+                  >
+                    Xuống cuối ↓
+                  </button>
+                </div>
+              )}
               {composer}
               <p className="mt-2 text-center text-[11px] text-muted">
                 Nội dung mang tính tham khảo, không thay thế tư vấn pháp lý chính thức.
@@ -810,6 +687,238 @@ export default function ChatPage() {
     </div>
   );
 }
+
+const AssistantTurn = memo(function AssistantTurn({
+  message,
+  stream,
+  live,
+  activeCitationIndex,
+  onOpenCitation,
+}: {
+  message: Message;
+  stream?: StreamingAnswer;
+  live: boolean;
+  activeCitationIndex: number | null;
+  onOpenCitation: (turnId: string, index: number, trigger: HTMLButtonElement) => void;
+}) {
+  const citations = message.citations ?? [];
+  const openTurnCitation = useCallback(
+    (index: number, trigger: HTMLButtonElement) => onOpenCitation(message.turnId, index, trigger),
+    [message.turnId, onOpenCitation],
+  );
+  const isStreaming = Boolean(live && stream?.active && message.state === "PROCESSING");
+  const stoppedPreview = Boolean(
+    !isStreaming &&
+      message.state === "CANCELLED" &&
+      stream &&
+      !stream.active &&
+      stream.verificationStatus === "direct" &&
+      stream.content.trim(),
+  );
+
+  function renderAnswerBody() {
+    if (isStreaming && stream) {
+      return (
+        <>
+          {(stream.verificationStatus === "pending" || stream.verificationStatus === "unverified") && (
+            <p className="text-xs font-medium text-muted">
+              Đang soạn câu trả lời · Chưa kiểm chứng
+            </p>
+          )}
+          <MarkdownContent text={stream.content} streaming={true} />
+        </>
+      );
+    }
+    if (stoppedPreview && stream) {
+      return (
+        <div className="space-y-2 opacity-75">
+          <MarkdownContent text={stream.content} streaming={false} />
+          <p className="text-xs text-muted">Nội dung chưa hoàn chỉnh do đã dừng.</p>
+        </div>
+      );
+    }
+    if (!message.text) return null;
+
+    const prefix = citationAnswerPrefix(
+      message.text,
+      citations.map((citation) => citation.raw),
+    );
+    if (prefix !== undefined) {
+      return (
+        <p className="whitespace-pre-wrap">
+          {prefix}
+          {citations.map((citation, index) => (
+            <Fragment key={index}>
+              {index > 0 && "\n\n"}
+              {citation.raw.quote}
+              <button
+                type="button"
+                onClick={(event) => openTurnCitation(index, event.currentTarget)}
+                aria-label={`Trích dẫn ${index + 1} – ${citation.label}`}
+                aria-expanded={activeCitationIndex === index}
+                aria-controls={activeCitationIndex === index ? "legal-citation-panel" : undefined}
+                title={`${citation.title}\n${citation.raw.quote.slice(0, 180)}${citation.raw.quote.length > 180 ? "…" : ""}`}
+                className={`mx-1 inline-block rounded px-1.5 py-0.5 align-super text-xs font-semibold leading-none hover:bg-accent hover:text-navy focus-visible:outline-2 focus-visible:outline-accent-strong ${
+                  activeCitationIndex === index
+                    ? "bg-accent text-navy"
+                    : "bg-selected text-accent-strong"
+                }`}
+              >
+                {index + 1}
+              </button>
+            </Fragment>
+          ))}
+        </p>
+      );
+    }
+
+    if (message.mode === "cases") {
+      return message.text.split("\n\n").map((group, index) => {
+        const headingEnd = group.indexOf("\n");
+        if (headingEnd < 0) {
+          return (
+            <MarkdownContent
+              key={index}
+              text={group}
+              citations={citations}
+              onOpenCitation={openTurnCitation}
+            />
+          );
+        }
+        return (
+          <section key={index} className="space-y-1.5">
+            <h3 className="font-semibold">
+              <MarkdownContent
+                text={group.slice(0, headingEnd)}
+                inline
+                citations={citations}
+                onOpenCitation={openTurnCitation}
+              />
+            </h3>
+            <MarkdownContent
+              text={group.slice(headingEnd + 1)}
+              citations={citations}
+              onOpenCitation={openTurnCitation}
+            />
+          </section>
+        );
+      });
+    }
+
+    if (message.mode === "related") {
+      const [sources, ...notes] = message.text.split("\n\n");
+      return (
+        <>
+          <ul className="list-disc space-y-1 pl-5">
+            {sources.split("\n").map((source, index) => (
+              <li key={index}>
+                <MarkdownContent
+                  text={source}
+                  inline
+                  citations={citations}
+                  onOpenCitation={openTurnCitation}
+                />
+              </li>
+            ))}
+          </ul>
+          {notes.map((note, index) => (
+            <MarkdownContent
+              key={index}
+              text={note}
+              citations={citations}
+              onOpenCitation={openTurnCitation}
+            />
+          ))}
+        </>
+      );
+    }
+
+    return (
+      <MarkdownContent
+        text={message.text}
+        citations={citations}
+        onOpenCitation={openTurnCitation}
+      />
+    );
+  }
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-2 text-[12.5px] font-semibold text-navy">
+        <span className="w-7 h-7 grid place-items-center rounded-lg bg-surface border border-line shadow-2xs">
+          <LogoMark size={15} />
+        </span>
+        Trợ lý LuậtGT
+        {citations.length > 0 && (
+          <span className="font-normal text-muted">· {citations.length} trích dẫn</span>
+        )}
+      </div>
+      {!!message.progress?.length && (
+        <ActivityTimeline
+          steps={message.progress}
+          state={message.state!}
+          understood={message.understood}
+          live={live}
+          streaming={isStreaming}
+        />
+      )}
+      {message.status &&
+        message.status !== chatStateLabel("ANSWERED") &&
+        !(message.state === "PROCESSING" && (message.progress?.length || isStreaming)) && (
+          <p role="status" className="text-xs text-muted">
+            {message.state === "PROCESSING" && !live
+              ? "Chưa có kết quả. Tải lại lịch sử để kiểm tra."
+              : message.status}
+          </p>
+        )}
+      <div className="space-y-3 font-sans text-[16px] leading-[1.7] text-navy break-words">
+        {renderAnswerBody()}
+      </div>
+      {citations.length > 0 && (
+        <details className="mt-3 text-sm text-navy">
+          <summary className="cursor-pointer font-medium">Nguyên văn trích dẫn</summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {citations.map((citation, referenceIndex) => {
+              const isSelected = activeCitationIndex === referenceIndex;
+              return (
+                <div
+                  key={`${citation.title}-${citation.clause}-${referenceIndex}`}
+                  className="inline-flex max-w-full items-center gap-1"
+                >
+                  <button
+                    type="button"
+                    onClick={(event) => openTurnCitation(referenceIndex, event.currentTarget)}
+                    aria-controls={isSelected ? "legal-citation-panel" : undefined}
+                    aria-expanded={isSelected}
+                    className={`inline-flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-1.5 font-medium text-left text-xs text-accent-strong transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 ${
+                      isSelected
+                        ? "border-accent bg-selected"
+                        : "border-line bg-surface hover:border-accent/60 hover:bg-selected"
+                    }`}
+                  >
+                    <span className="shrink-0 font-semibold">[{referenceIndex + 1}]</span>
+                    <span className="[overflow-wrap:anywhere]">{citation.label}</span>
+                  </button>
+                  {citation.originalUrl && (
+                    <a
+                      href={citation.originalUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`Mở văn bản gốc: ${citation.title}, trích dẫn ${referenceIndex + 1}`}
+                      className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-accent-strong hover:bg-selected hover:underline focus-visible:outline-2 focus-visible:outline-accent-strong"
+                    >
+                      Bản gốc <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+});
 
 function CitationSource({ reference, citations, historyRef, closeRef, onClose }: {
   reference: LegalReference;
