@@ -119,6 +119,47 @@ class Retriever:
                          or (item['entity_type'],item['unit_id']) in priority)]
         return _same_article_referrers(self._units.values(), selected)
 
+    def _law_identity_source(self, question, wanted, kind):
+        from kag.legal_prompts import _fold_reference_keyword
+
+        query = _fold_reference_keyword(question)
+        intent = r'\bluat\s+(?:nao|(?:so\s+)?bao\s+nhieu)\b'
+        if not re.search(intent, query):
+            return None
+        query = re.sub(intent + r'|\b(?:dieu|khoan|diem)\s+[\da-z]+\b', ' ', query)
+
+        def phrases(text):
+            words = re.findall(r'[a-z]+', text)
+            return set(zip(words, words[1:]))
+
+        topic = phrases(query)
+        laws = {record.doc_id for record in self.source_records
+                if record.entity_type == self.namespace+'.LegalDocument'
+                and record.field == 'title' and (record.metadata.get('loai') or '').casefold() == 'luật'}
+        types = ('Dieu', 'Khoan') if kind == 'Dieu' else (kind,)
+        ranked = []
+        for record in self._units.values():
+            metadata = record.metadata
+            if record.doc_id not in laws or metadata.get('unit_type') not in types or not all(
+                value is None or str(metadata.get(key) or '').casefold() == value
+                for key, value in wanted.items()
+            ):
+                continue
+            score = len(topic & phrases(_fold_reference_keyword(record.source_text)))
+            if score >= 2:
+                ranked.append((record, score))
+        # Prefer a matching clause over repeating its whole article.
+        scoped = {record.doc_id for record, _ in ranked if record.metadata.get('unit_type') != 'Dieu'}
+        ranked = [(record, score) for record, score in ranked
+                  if record.metadata.get('unit_type') != 'Dieu' or record.doc_id not in scoped]
+        if not ranked:
+            return None
+        best = max(score for _, score in ranked)
+        candidates = [record for record, score in ranked if score == best]
+        if len({record.doc_id for record in candidates}) != 1:
+            return None
+        return min(candidates, key=lambda record: (len(record.source_text), record.entity_id))
+
     def _exact_keys(self, question, top_k):
         if not self.source_records:
             return []
@@ -155,17 +196,23 @@ class Retriever:
         if not bindings or any(len({b[i] for b in bindings if b[i] is not None}) > 1 for i in range(4)):
             return keys
         document, article, clause, point = max(bindings, key=lambda b: sum(v is not None for v in b))
-        if not document or not article:
+        # if not document or not article:
+        if not article:
             return keys
         wanted = dict(zip(('dieu_number','khoan_number','diem_letter'),
                           (value.split(' ',1)[1] if value else None for value in (article,clause,point))))
         kind = 'Diem' if point else 'Khoan' if clause else 'Dieu'
-        matches = [r for r in self._units.values() if (r.metadata.get('so_hieu') or '').casefold() == document.casefold()
-                   and r.metadata.get('unit_type') == kind
-                   and all(str(r.metadata.get(key) or '').casefold() == (value or '') for key,value in wanted.items())]
-        if len(matches) != 1:
-            return keys
-        record = matches[0]
+        if document:
+            matches = [r for r in self._units.values() if (r.metadata.get('so_hieu') or '').casefold() == document.casefold()
+                       and r.metadata.get('unit_type') == kind
+                       and all(str(r.metadata.get(key) or '').casefold() == (value or '') for key,value in wanted.items())]
+            if len(matches) != 1:
+                return keys
+            record = matches[0]
+        else:
+            record = self._law_identity_source(question, wanted, kind)
+            if record is None:
+                return keys
         chain = [record.entity_id, *unit_chain(record.entity_id, self._unit_link)]
         keys = list(dict.fromkeys([*keys, *((record.entity_type, identity) for identity in chain)]))
         return keys if len(keys) <= top_k else []

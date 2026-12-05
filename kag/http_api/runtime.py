@@ -751,6 +751,20 @@ def _diagnostic_sink(runtime):
     return emit
 
 
+def _accent_only_question(message, question):
+    from kag.legal_prompts import _fold_reference_keyword, material_constraints
+
+    original, revised = (normalize('NFC', text.strip()).casefold() for text in (message, question))
+    if (original == revised or len(original) != len(revised)
+            or _fold_reference_keyword(original) != _fold_reference_keyword(revised)):
+        return False
+    # Only unmarked Vietnamese letters may gain a diacritic.
+    if any(before != after and before not in 'aeiouyd' for before, after in zip(original, revised)):
+        return False
+    before, after = material_constraints(original), material_constraints(revised)
+    return all(before[key] == after[key] for key in ('documents', 'identities', 'numbers', 'references'))
+
+
 def _context_question_allowed(message, question, summary, earlier, recent):
     from kag.legal_prompts import material_constraints
     from kag.legal_solver import _VEHICLE_ALIASES, normalized_scope
@@ -1516,6 +1530,12 @@ class RuntimeSupervisor:
                     'Câu có nội dung hỏi luật, kể cả kèm lời chào hoặc còn thiếu loại xe như '
                     '“vượt đèn đỏ phạt bao nhiêu”, dùng question, không reply hay clarification. '
                     'Question giữ lời người dùng. Nếu câu phụ thuộc ngữ cảnh, viết lại thành câu độc lập. '
+                    'Nếu câu hỏi thiếu dấu và ngữ cảnh đủ rõ, dùng bản khôi phục dấu làm cụm đầu tiên trong search_queries. '
+                    'Ở lượt đầu, cũng trả bản khôi phục dấu trong question, giữ nguyên thứ tự từ và dấu câu. '
+                    'Chỉ thêm dấu cho từ đã có và giữ nguyên ý hỏi, phủ định, loại xe, thời điểm và điều kiện. '
+                    'Chỉ thêm dấu cho “dieu”, “khoan”, “diem” khi chúng chỉ điều khoản. Giữ nguyên mọi số, '
+                    'ký hiệu điểm, số hiệu văn bản và mã biển báo. Nếu chưa chắc cách đặt dấu, giữ nguyên từ gốc. '
+                    'Nếu người dùng chưa nêu số điều hoặc số hiệu luật, không tự điền. '
                     'Giữ phương tiện, hành vi, điều khoản, thời điểm, điều kiện và phủ định. Ưu tiên lượt gần '
                     'nhất và đính chính mới. “còn ô tô thì sao” tiếp tục đúng hành vi đang hỏi và thay xe cũ '
                     'bằng ô tô. Lượt lỗi, thiếu nguồn hoặc lời chào không xóa chủ đề. Khi đổi hành '
@@ -1640,11 +1660,13 @@ class RuntimeSupervisor:
                     text = normalize('NFC', value[field])
                     if text.strip() and (legal_topic or re.search(r'\d',text) or _UNSOURCED_LEGAL.search(text)):
                         value.update({field: '', 'question': parsed.message})
-                if not (parsed.recent or parsed.earlier or parsed.summary) and value['question'].strip():
-                    value['question'] = parsed.message
-                if value['question'].strip() and value['question'].strip()!=parsed.message.strip():
-                    if not _context_question_allowed(parsed.message,value['question'],parsed.summary,
-                                                     parsed.earlier,parsed.recent):
+                if value['question'].strip():
+                    if not (parsed.recent or parsed.earlier or parsed.summary):
+                        if not _accent_only_question(parsed.message, value['question']):
+                            value['question'] = parsed.message
+                    elif (value['question'].strip() != parsed.message.strip()
+                          and not _context_question_allowed(parsed.message, value['question'], parsed.summary,
+                                                            parsed.earlier, parsed.recent)):
                         value['question'] = ''
                         value['clarification'] = 'Bạn có thể nêu rõ tình huống hoặc điều khoản bạn muốn hỏi thêm không?'
                 vehicles = _direct_vehicle_scope(normalized_scope(value['question'],group_aliases=True))

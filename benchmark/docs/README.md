@@ -16,8 +16,11 @@ Mốc pháp luật tham chiếu là **27/11/2026**. Bộ câu hỏi, hành vi k�
 Mã nội dung do validator tính trên các bản ghi chuẩn hóa theo thứ tự:
 
 ```text
-025bcf2dcdd2732c43c25f16b1f6c5809cb945e8b0cd8494a4752b027997519e
+b1eaaaf8e677f07a393854c3c0602e3856d0a5a7a28a7e7dac97d57332050846
 ```
+
+Mã trên phản ánh lần đồng bộ `gold_evidence` của 13 câu từ CSV sang JSON.
+Câu hỏi, đáp án, ý bắt buộc và hành vi kỳ vọng được giữ theo bộ trước đó.
 
 Đối chiếu mã này trước mỗi lần thực nghiệm. Dùng điểm để cải thiện hệ thống
 KAG. Chỉ sửa bộ chuẩn khi có lỗi khách quan kèm bằng chứng hoặc khi cập nhật

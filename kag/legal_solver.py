@@ -725,6 +725,64 @@ def _direct_source_rows(question, payload, as_of):
     return rows
 
 
+_ANSWER_DOCUMENT_KIND = r'(?:luật|nghị định|thông tư|văn bản hợp nhất)(?:\s+số)?\s+'
+_ANSWER_LEGAL_REFERENCE = re.compile(
+    r'\b(?:' + _ANSWER_DOCUMENT_KIND + r'(?P<document_before>' + _DOCUMENT.pattern +
+    r')(?:\s*,\s*|\s+(?:(?:tại|ở|theo)\s+)?))?'
+    r'(?:điểm\s+(?P<point_before>[a-zđ])\s+)?'
+    r'(?:khoản\s+(?P<clause_before>\d+[a-zđ]?)\s+)?'
+    r'điều\s+(?P<article>\d+[a-zđ]?)'
+    r'(?:\s+khoản\s+(?P<clause_after>\d+[a-zđ]?))?'
+    r'(?:\s+điểm\s+(?P<point_after>[a-zđ]))?'
+    r'(?:\s+(?:của\s+)?' + _ANSWER_DOCUMENT_KIND +
+    r'(?P<document_after>' + _DOCUMENT.pattern + r'))?\b',
+    re.I,
+)
+
+
+def _cited_reference_matches(match, used, rows, documents):
+    ref = {key: (value or '').casefold() for key, value in match.groupdict().items()}
+    clause = ref['clause_before'] or ref['clause_after']
+    point = ref['point_before'] or ref['point_after']
+    if ((ref['clause_before'] and ref['clause_after'] not in ('', clause))
+            or (ref['point_before'] and ref['point_after'] not in ('', point))):
+        return False
+    for number in used:
+        item, citation, *_ = rows[int(number) - 1]
+        if not item['unit_id'] or item['sign_id']:
+            continue
+        if any(doc and not document_number_matches(documents[item['doc_id']], doc)
+               for doc in (ref['document_before'], ref['document_after'])):
+            continue
+        metadata = item['metadata']
+        article, source_clause, source_point = (
+            str(metadata.get(key) or '').casefold() for key in ('dieu_number', 'khoan_number', 'diem_letter')
+        )
+        if article != ref['article']:
+            continue
+        text = citation.quote
+        if clause and clause != source_clause:
+            # A citation of a whole article can support a clause printed in that article.
+            references = _unit_references(metadata, text).casefold()
+            if source_clause or not re.search(r'\bkhoản ' + re.escape(clause) + r'\b', references):
+                continue
+            parts = re.split(r'^[ \t]*(\d+[a-zđ]?)[.)][ \t]+', text, flags=re.I | re.M)
+            matches = [body for label, body in zip(parts[1::2], parts[2::2]) if label.casefold() == clause]
+            if len(matches) != 1:
+                continue
+            text = matches[0]
+        if point:
+            if source_point:
+                if source_point != point:
+                    continue
+            elif not (clause or source_clause) or not re.search(
+                r'^[ \t]*' + re.escape(point) + r'\)\s', text, re.I | re.M
+            ):
+                continue
+        return True
+    return False
+
+
 def _direct_result(value, rows, payload, as_of, question):
     mode = value['mode']
     if mode == 'clarify':
@@ -763,14 +821,35 @@ def _direct_result(value, rows, payload, as_of, question):
 
         cleaned = re.sub(r'[ \t]+([.!?;,])', r'\1', _MARKER.sub(marker, text)).strip()
         prose = _MARKER.sub(' ', cleaned)
-        missing = _answer_numbers(prose) - question_numbers.union(*(sources[n] for n in used))
+        # missing = _answer_numbers(prose) - question_numbers.union(*(sources[n] for n in used))
+        references_valid = all(
+            _cited_reference_matches(match, used, rows, payload['documents'])
+            for match in _ANSWER_LEGAL_REFERENCE.finditer(prose)
+        )
+        numeric_prose = _ANSWER_LEGAL_REFERENCE.sub(' ', prose) if references_valid else prose
+        document_numbers = _DOCUMENT.findall(prose)
+        if references_valid and document_numbers and not material_constraints(prose)['references']:
+            cited_documents = [payload['documents'][rows[int(n) - 1][0]['doc_id']] for n in used]
+            references_valid = all(
+                any(document_number_matches(doc, number) for doc in cited_documents)
+                for number in document_numbers
+            )
+            if references_valid:
+                numeric_prose = _DOCUMENT.sub(' ', numeric_prose)
+        missing = _answer_numbers(numeric_prose) - question_numbers.union(*(sources[n] for n in used))
         selected.update(used)
-        if used and prose.strip(' .!?:;-\t\n') and not missing:
+        # if used and prose.strip(' .!?:;-\t\n') and not missing:
+        if used and prose.strip(' .!?:;-\t\n') and references_valid and not missing:
             cited.update(used)
             sections.append(cleaned)
         else:
+            # legal_trace('direct.section_removed', text=text, missing=sorted(map(str, missing)),
+            #             reason='unsupported_numbers' if used else 'no_valid_citation')
+            reason = 'no_valid_citation'
+            if used:
+                reason = 'unsupported_numbers' if references_valid else 'unsupported_legal_reference'
             legal_trace('direct.section_removed', text=text, missing=sorted(map(str, missing)),
-                        reason='unsupported_numbers' if used else 'no_valid_citation')
+                        reason=reason)
 
     if sections:
         numbers = sorted(map(int, cited))

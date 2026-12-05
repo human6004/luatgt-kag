@@ -552,7 +552,33 @@ def exact_source_question(query):
 
 _NUMBER = re.compile(r'(?<!\w)[+−-]?\d+(?:[.,/:–-]\d+)*(?:\s*%)?', re.UNICODE)
 _IDENTIFIER = re.compile(r'\b(?=[\w:/@.-]*[^\W\d_])\w+(?:(?:::|[_:@./-])\w+)+\b')
-_REFERENCE = re.compile(r'\b(?:Điều\s+\d+[a-zđ]?|khoản\s+\d+[a-zđ]?|điểm\s+[a-zđ])\b', re.I)
+# _REFERENCE = re.compile(r'\b(?:Điều\s+\d+[a-zđ]?|khoản\s+\d+[a-zđ]?|điểm\s+[a-zđ])\b', re.I)
+def _fold_reference_keyword(text):
+    return re.sub(r'[\u0300-\u036f]', '', normalize('NFD', text.casefold())).replace('đ', 'd')
+
+
+_REFERENCE_LABELS = {
+    _fold_reference_keyword(label): label for label in ('Điều', 'khoản', 'điểm')
+}
+
+
+def _reference_word(label):
+    return rf'(?:{label}|{_fold_reference_keyword(label)})'
+
+
+_REFERENCE = re.compile(
+    rf'\b(?:{_reference_word("Điều")}\s+\d+[a-zđ]?'
+    rf'|{_reference_word("khoản")}\s+\d+[a-zđ]?'
+    rf'|{_reference_word("điểm")}\s+[a-zđ])\b',
+    re.I,
+)
+
+
+def _reference_text(match):
+    word, locator = match.group().split(maxsplit=1)
+    return f'{_REFERENCE_LABELS[_fold_reference_keyword(word)]} {locator}'
+
+
 _SCOPE = re.compile(r'\b(?:xe mô tô|xe gắn máy|ô tô|xe ô tô|xe đạp điện|xe đạp|'
                     r'xe máy điện|xe máy chuyên dùng|xe máy|xe số|xe tay ga|xe tải|xe khách|người đi bộ|người điều khiển|'
                     r'người lái xe|chủ xe|cá nhân|tổ chức(?!\s+giao thông\b)|doanh nghiệp|trẻ em|'
@@ -565,7 +591,8 @@ def material_constraints(text):
         'documents': set(_DOCUMENT.findall(text)),
         'identities': set(_IDENTIFIER.findall(text)),
         'numbers': set(_NUMBER.findall(text)),
-        'references': set(_REFERENCE.findall(text)),
+        # 'references': set(_REFERENCE.findall(text)),
+        'references': {_reference_text(match) for match in _REFERENCE.finditer(text)},
         'scope': {v.casefold() for v in _SCOPE.findall(text)},
         'negation': {v.casefold() for v in _NEGATION.findall(text)},
     }
@@ -585,7 +612,8 @@ def _reference_bindings(text):
     for part in _clauses(text):
         references = list(_REFERENCE.finditer(part))
         docs = list(_DOCUMENT.finditer(part))
-        articles = [match for match in references if match.group().casefold().startswith('điều')]
+        # articles = [match for match in references if match.group().casefold().startswith('điều')]
+        articles = [match for match in references if _reference_text(match).casefold().startswith('điều')]
         owners = {}
         prefix = docs and articles and docs[0].start() < articles[0].start()
         for index, match in enumerate(articles):
@@ -597,21 +625,26 @@ def _reference_bindings(text):
         article = clause = None
         article_document = current_document
         for index, match in enumerate(references):
-            reference = match.group().casefold()
+            # reference = match.group().casefold()
+            reference = _reference_text(match).casefold()
             if reference.startswith('điều'):
                 article, clause = reference, None
                 article_document = owners[match.start()]
                 bindings.add((article_document, article, None, None))
             else:
-                future = next((m for m in references[index+1:] if m.group().casefold().startswith('điều')), None)
-                owner = article or (future.group().casefold() if future else None)
+                # future = next((m for m in references[index+1:] if m.group().casefold().startswith('điều')), None)
+                future = next((m for m in references[index+1:] if _reference_text(m).casefold().startswith('điều')), None)
+                # owner = article or (future.group().casefold() if future else None)
+                owner = article or (_reference_text(future).casefold() if future else None)
                 doc = article_document if article else owners[future.start()] if future else docs[0].group() if len(docs)==1 else current_document
                 if reference.startswith('khoản'):
                     clause = reference
                     bindings.add((doc, owner, clause, None))
                 else:
-                    parent = clause or next((m.group().casefold() for m in references[index+1:]
-                                            if m.group().casefold().startswith('khoản')), None)
+                    # parent = clause or next((m.group().casefold() for m in references[index+1:]
+                    #                         if m.group().casefold().startswith('khoản')), None)
+                    following = (_reference_text(m).casefold() for m in references[index+1:])
+                    parent = clause or next((value for value in following if value.startswith('khoản')), None)
                     bindings.add((doc, owner, parent, reference))
         if docs:
             current_document = docs[-1].group()

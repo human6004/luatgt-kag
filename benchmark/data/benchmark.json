@@ -205,6 +205,15 @@
         "quote": "Đường ưu tiên là đường mà trên đó phương tiện tham gia giao thông đường \nbộ được các phương tiện tham gia giao thông đường bộ đến từ hướng khác nhường \nđường khi qua nơi đường giao nhau, được cắm biển báo hiệu đường ưu tiên.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "identity"
+      },
+      {
+        "doc_id": "55_VBHN_VPQH",
+        "unit_id": "55_VBHN_VPQH::D2::K4",
+        "sign_id": null,
+        "field": "text",
+        "quote": "4. Đường ưu tiên là đường mà trên đó phương tiện tham gia giao thông đường \nbộ được các phương tiện tham gia giao thông đường bộ đến từ hướng khác nhường \nđường khi qua nơi đường giao nhau, được cắm biển báo hiệu đường ưu tiên.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "identity"
       }
     ]
   },
@@ -670,6 +679,15 @@
         "quote": "Biển không có giá trị cấm rẽ trái để đi sang hướng đường khác",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": "51_2024_TT_BGTVT::QCVN41_2024_BGTVT::D84",
+        "sign_id": "QCVN 41:2024/BGTVT::P.124",
+        "field": "moTa",
+        "quote": "a) Để báo cấm các loại xe quay đầu (theo kiểu chữ U), đặt biển số P.124a \"Cấm quay đầu xe\". Chiều mũi tên phù hợp với chiều cấm quay đầu xe. b) Để báo cấm xe ô tô quay đầu (theo kiểu chữ U), đặt biển số P.124b \"Cấm ô tô quay đầu xe\". Chiều mũi tên phù hợp với chiều cấm xe ô tô quay đầu. c) Để báo cấm các loại xe rẽ trái đồng thời cấm quay đầu, đặt biển số P.124c “Cấm rẽ trái và quay đầu xe”.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -1070,6 +1088,42 @@
         "quote": "không sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ \nngày hôm sau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ \nxe ưu tiên.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D6::K1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "đ) Sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm \nsau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ các xe ưu \ntiên đang đi làm nhiệm vụ theo quy định.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D6::K1::Pđ",
+        "sign_id": null,
+        "field": "text",
+        "quote": "đ) Sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm \nsau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ các xe ưu \ntiên đang đi làm nhiệm vụ theo quy định.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D7::K1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "i) Sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm \nsau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ các xe ưu \ntiên đang đi làm nhiệm vụ theo quy định;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D7::K1::Pi",
+        "sign_id": null,
+        "field": "text",
+        "quote": "i) Sử dụng còi trong thời gian từ 22 giờ ngày hôm trước đến 05 giờ ngày hôm \nsau trong khu đông dân cư, khu vực cơ sở khám bệnh, chữa bệnh, trừ các xe ưu \ntiên đang đi làm nhiệm vụ theo quy định;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -1243,6 +1297,15 @@
         "quote": "Điều 1. Phạm vi điều chỉnh\n   Luật này quy định về hoạt động đường bộ và quản lý nhà nước về hoạt động\nđường bộ.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-35-2024-qh15-42568.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "49_VBHN_VPQH",
+        "unit_id": "49_VBHN_VPQH::D1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "Điều 1. Phạm vi điều chỉnh  \nLuật này quy định về hoạt động đường bộ và quản lý nhà nước về hoạt động \nđường bộ.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-28601.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -1274,6 +1337,15 @@
         "field": "text",
         "quote": "3. Sửa đổi, bổ sung khoản 3 Điều 10 như sau:",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-118-2025-qh15-468680.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "55_VBHN_VPQH",
+        "unit_id": "55_VBHN_VPQH::D10::K3",
+        "sign_id": null,
+        "field": "text",
+        "quote": "3. Khi chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe ô tô, người \nlái xe không được cho trẻ em ngồi cùng hàng ghế, trừ xe ô tô chỉ có một hàng ghế; \nngười lái xe phải sử dụng, hướng dẫn sử dụng thiết bị an toàn phù hợp cho trẻ em, \ntrừ xe ô tô kinh doanh vận tải hành khách.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
         "requirement_group": "main"
       }
     ]
@@ -1726,6 +1798,24 @@
         "field": "text",
         "quote": "2. Điều khiển phương tiện tham gia giao thông đường bộ mà trong máu hoặc \nhơi thở có nồng độ cồn.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D7::K6",
+        "sign_id": null,
+        "field": "text",
+        "quote": "a) Điều khiển xe trên đường mà trong máu hoặc hơi thở có nồng độ cồn nhưng \nchưa vượt quá 50 miligam/100 mililít máu hoặc chưa vượt quá 0,25 miligam/1 lít \nkhí thở;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "168_2024_ND_CP",
+        "unit_id": "168_2024_ND_CP::D7::K6::Pa",
+        "sign_id": null,
+        "field": "text",
+        "quote": "a) Điều khiển xe trên đường mà trong máu hoặc hơi thở có nồng độ cồn nhưng \nchưa vượt quá 50 miligam/100 mililít máu hoặc chưa vượt quá 0,25 miligam/1 lít \nkhí thở;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/nghi-dinh-so-168-2024-nd-cp-43733/54010.htm",
         "requirement_group": "main"
       }
     ]
@@ -2628,6 +2718,15 @@
         "quote": "a) Đến hết đoạn đường mà nhiều biển báo cấm cùng hết hiệu lực, đặt biển số DP.135 \"Hết tất cả các lệnh cấm\". b) Biển có giá trị báo cho người tham gia giao thông biết hiệu lực của biển số P.121 và nhiều biển cấm khác từ biển số P.125 đến biển số P.131 (a,b,c) được đặt trước đó cùng hết tác dụng",
         "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": "51_2024_TT_BGTVT::QCVN41_2024_BGTVT::D26",
+        "sign_id": null,
+        "field": "text",
+        "quote": "26.5. Biển số P.121 và biển số P.128 có hiệu lực đến hết khoảng cách cấm ghi \ntrên biển phụ số S.501 hoặc đến vị trí đặt biển số DP.135 \"Hết tất cả các lệnh cấm\". \n26.6. Biển số P.123 (a,b) và biển số P.129 có hiệu lực tại khu vực đặt biển. \n26.7. Biển số P.124 (a,b,c,d, e, f) có hiệu lực ở vị trí nơi đường giao nhau, chỗ \nmở dải phân cách nhưng không cho phép quay đầu xe hoặc căn cứ vào biển phụ \nsố S.503. \n\n27 \n \n26.8. Biển số P.125, P.126, P.127(a,b,c), P.130, P.131(a,b,c) có hiệu lực đến \nnơi đường giao nhau tiếp giáp hoặc đến vị trí đặt biển hết cấm (các biển số DP.133, \nDP.134, DP.135, DP.127d).",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -3056,6 +3155,15 @@
         "quote": "1. Người lái xe tham gia giao thông đường bộ phải đủ tuổi, sức khỏe theo quy \nđịnh của pháp luật; có giấy phép lái xe đang còn điểm, còn hiệu lực phù hợp với \nloại xe đang điều khiển do cơ quan có thẩm quyền cấp, trừ người lái xe gắn máy \nquy định tại khoản 4 Điều này. Khi tham gia giao thông đường bộ, người lái xe \nphải mang theo các giấy tờ sau đây: \na) Chứng nhận đăng ký xe hoặc bản sao Chứng nhận đăng ký xe có chứng thực \nkèm bản gốc giấy tờ xác nhận của tổ chức tín dụng, chi nhánh ngân hàng nước \nngoài còn hiệu lực trong trường hợp xe đang được thế chấp tại tổ chức tín dụng, \nchi nhánh ngân hàng nước ngoài; \nb) Giấy phép lái xe phù hợp với loại xe đang điều khiển; \nc) Chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường đối với xe cơ \ngiới theo quy định của pháp luật; \nd) Chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe cơ giới.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "55_VBHN_VPQH",
+        "unit_id": "55_VBHN_VPQH::D56::K1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "1. Người lái xe tham gia giao thông đường bộ phải đủ tuổi, sức khỏe theo \nquy định của pháp luật; có giấy phép lái xe đang còn điểm, còn hiệu lực phù hợp \nvới loại xe đang điều khiển do cơ quan có thẩm quyền cấp, trừ người lái xe gắn \nmáy quy định tại khoản 4 Điều này. Khi tham gia giao thông đường bộ, người lái \nxe phải mang theo các giấy tờ sau đây: \na) Chứng nhận đăng ký xe hoặc bản sao Chứng nhận đăng ký xe có chứng \nthực kèm bản gốc giấy tờ xác nhận của tổ chức tín dụng, chi nhánh ngân hàng \nnước ngoài còn hiệu lực trong trường hợp xe đang được thế chấp tại tổ chức tín \ndụng, chi nhánh ngân hàng nước ngoài; \nb) Giấy phép lái xe phù hợp với loại xe đang điều khiển; \nc) Chứng nhận kiểm định an toàn kỹ thuật và bảo vệ môi trường đối với xe \ncơ giới theo quy định của pháp luật; \nd) Chứng nhận bảo hiểm bắt buộc trách nhiệm dân sự của chủ xe cơ giới.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -3127,6 +3235,15 @@
         "sign_id": null,
         "field": "text",
         "quote": "1. Bổ sung khoản 1a vào trước khoản 1 như sau:\n\"1a. Phạt cảnh cáo đối với người điều khiển xe ô tô thực hiện hành vi chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe mà không sử dụng thiết bị an toàn phù hợp cho trẻ em theo quy định (trừ xe ô tô kinh doanh vận tải hành khách).\".",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469913.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "238_2026_ND_CP",
+        "unit_id": "238_2026_ND_CP::D2::K1::Q6K1a",
+        "sign_id": null,
+        "field": "text",
+        "quote": "\"1a. Phạt cảnh cáo đối với người điều khiển xe ô tô thực hiện hành vi chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe mà không sử dụng thiết bị an toàn phù hợp cho trẻ em theo quy định (trừ xe ô tô kinh doanh vận tải hành khách).\"",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469913.htm",
         "requirement_group": "main"
       }
@@ -3745,6 +3862,15 @@
         "quote": "3. Khi chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe ô tô, người \nlái xe không được cho trẻ em ngồi cùng hàng ghế, trừ xe ô tô chỉ có một hàng ghế; \nngười lái xe phải sử dụng, hướng dẫn sử dụng thiết bị an toàn phù hợp cho trẻ em, \ntrừ xe ô tô kinh doanh vận tải hành khách.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "238_2026_ND_CP",
+        "unit_id": "238_2026_ND_CP::D2::K1",
+        "sign_id": null,
+        "field": "text",
+        "quote": "1. Bổ sung khoản 1a vào trước khoản 1 như sau:\n\"1a. Phạt cảnh cáo đối với người điều khiển xe ô tô thực hiện hành vi chở trẻ em dưới 10 tuổi và chiều cao dưới 1,35 mét trên xe mà không sử dụng thiết bị an toàn phù hợp cho trẻ em theo quy định (trừ xe ô tô kinh doanh vận tải hành khách).\".",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469913.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -3787,6 +3913,24 @@
         "sign_id": null,
         "field": "text",
         "quote": "4. Người điều khiển phương tiện tham gia giao thông đường bộ không được \ndừng xe, đỗ xe tại các vị trí sau đây: \na) Bên trái đường một chiều; \nb) Trên đoạn đường cong hoặc gần đầu dốc mà tầm nhìn bị che khuất; \nc) Trên cầu, trừ những trường hợp tổ chức giao thông cho phép; \nd) Gầm cầu vượt, trừ những nơi cho phép dừng xe, đỗ xe; \nđ) Song song cùng chiều với một xe khác đang dừng, đỗ trên đường; \ne) Cách xe ô tô đang đỗ ngược chiều dưới 20 mét trên đường phố hẹp,  \ndưới 40 mét trên đường có một làn xe cơ giới trên một chiều đường; \ng) Trên phần đường dành cho người đi bộ qua đường; \nh) Nơi đường giao nhau và trong phạm vi 05 mét tính từ mép đường giao nhau; \ni) Điểm đón, trả khách;   \nk) Trước cổng và trong phạm vi 05 mét hai bên cổng trụ sở cơ quan, tổ chức \ncó bố trí đường cho xe ra, vào; \nl) Tại nơi phần đường có chiều rộng chỉ đủ cho một làn xe cơ giới; \nm) Trong phạm vi an toàn của đường sắt; \nn) Che khuất biển báo hiệu đường bộ, đèn tín hiệu giao thông; \no) Trên đường dành riêng cho xe buýt, trên miệng cống thoát nước, miệng \nhầm của đường điện thoại, điện cao thế, chỗ dành riêng cho xe chữa cháy lấy \nnước; trên lòng đường, vỉa hè trái quy định của pháp luật.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D18::K4::Ph",
+        "sign_id": null,
+        "field": "text",
+        "quote": "h) Nơi đường giao nhau và trong phạm vi 05 mét tính từ mép đường giao nhau;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "55_VBHN_VPQH",
+        "unit_id": "55_VBHN_VPQH::D18::K4::Ph",
+        "sign_id": null,
+        "field": "text",
+        "quote": "h) Nơi đường giao nhau và trong phạm vi 05 mét tính từ mép đường giao nhau;",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
         "requirement_group": "main"
       }
@@ -4165,6 +4309,24 @@
         "quote": "2. Người lái xe, người điều khiển xe máy chuyên dùng phải tắt đèn chiếu xa, \nbật đèn chiếu gần trong các trường hợp sau đây: \na) Khi gặp người đi bộ qua đường; \nb) Khi đi trên các đoạn đường qua khu đông dân cư có hệ thống chiếu sáng \nđang hoạt động; \nc) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng \nchống chói; \nd) Khi chuyển hướng xe tại nơi đường giao nhau.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
         "requirement_group": "main"
+      },
+      {
+        "doc_id": "36_2024_QH15",
+        "unit_id": "36_2024_QH15::D20::K2::Pc",
+        "sign_id": null,
+        "field": "text",
+        "quote": "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng chống chói;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/luat-so-36-2024-qh15-42555/51486.htm",
+        "requirement_group": "main"
+      },
+      {
+        "doc_id": "55_VBHN_VPQH",
+        "unit_id": "55_VBHN_VPQH::D20::K2::Pc",
+        "sign_id": null,
+        "field": "text",
+        "quote": "c) Khi gặp xe đi ngược chiều, trừ trường hợp dải phân cách có khả năng \nchống chói;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "main"
       }
     ]
   },
@@ -4372,6 +4534,24 @@
         "field": "text",
         "quote": "c) Tín hiệu đèn màu đỏ là cấm đi.",
         "source_url": "https://congbao.chinhphu.vn/van-ban/x-469185.htm",
+        "requirement_group": "red_light"
+      },
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": "51_2024_TT_BGTVT::QCVN41_2024_BGTVT::D6",
+        "sign_id": null,
+        "field": "text",
+        "quote": "6.3.1. Tín hiệu xanh: tín hiệu đèn màu xanh là được đi; trường hợp người đi bộ, \nxe lăn của người khuyết tật đang đi ở lòng đường, người điều khiển phương tiện \ntham gia giao thông đường bộ phải giảm tốc độ hoặc dừng lại nhường đường cho \nngười đi bộ, xe lăn của người khuyết tật qua đường;",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
+        "requirement_group": "green_light"
+      },
+      {
+        "doc_id": "51_2024_TT_BGTVT",
+        "unit_id": "51_2024_TT_BGTVT::QCVN41_2024_BGTVT::D6",
+        "sign_id": null,
+        "field": "text",
+        "quote": "6.3.3. Tín hiệu đèn màu đỏ là cấm đi: báo hiệu phải dừng lại trước vạch dừng. \nNếu không có vạch dừng thì phải dừng trước đèn tín hiệu theo chiều đi.",
+        "source_url": "https://congbao.chinhphu.vn/van-ban/thong-tu-so-51-2024-tt-bgtvt-43387.htm",
         "requirement_group": "red_light"
       }
     ]
